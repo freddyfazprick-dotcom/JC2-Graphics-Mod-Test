@@ -4,7 +4,7 @@ from jc2bundle import read
 import sm4patch as P
 import jc2_lambert_pbr as L
 from sm4interp import Machine
-v9 = {s['name']: s['data'] for s in read('/home/user/JC2-Clean-Remaster/Engine Remaster v9/DX10_Shaders_F.shader_bundle')['fs']}
+v9 = {s['name']: s['data'] for s in read('/tmp/claude-0/s/369473292985/scratchpad/engine_v9.shader_bundle')['fs']}
 rep = json.load(open('/tmp/claude-0/s/369473292985/scratchpad/engine_v10.json'))['patched']
 L.HEIGHT_M = 0.0; L.SPEC = 0.0; L.BUMP_M = 0.0
 def build(n):

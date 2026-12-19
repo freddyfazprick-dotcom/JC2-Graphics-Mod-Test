@@ -31,6 +31,8 @@ HEIGHT_M = 0.025       # full relief depth (m): corrugated metal ~2 cm, brick jo
 FADE_M = 30.0          # parallax fades out by this distance
 N_STEPS = 6
 MAX_UV = 0.05          # offset clamp (UV units)
+TEXELS = 1024.0        # nominal texels per UV unit (the pack's textures are ~1024): relief fades out as the texture minifies
+MINIFY = (f"{-TEXELS / 3.0:.9g}", f"{4.0 / 3.0:.9g}")   # fade = saturate((4 - texels per pixel) / 3): full up to 1, gone by 4
 SPEC = 1.0             # 0 = no specular (test switch)
 
 def enable_world_pos(pr):
@@ -64,6 +66,8 @@ def pom_code(T, wp='v4', nrm='v2', face='v10'):
           f'mul {B}.xyz, {B}.xyzx, {C}.xxxx', f'mul {C}.y, {B}.w, {C}.x']                         # B = V, C.y = distance
     r += [f'deriv_rtx {G}.xyz, {wp}.xyzx', f'deriv_rty {H}.xyz, {wp}.xyzx',
           f'deriv_rtx {D}.xy, v1.xyxx', f'deriv_rty {D}.zw, v1.xxxy']                               # dp1, dp2, duv1, duv2
+    r += [f'dp2 {H}.w, {D}.xyxx, {D}.xyxx', f'dp2 {E}.w, {D}.zwzz, {D}.zwzz', f'max {H}.w, {H}.w, {E}.w',
+          f'sqrt {H}.w, {H}.w', f'mad_sat {H}.w, {H}.w, l({MINIFY[0]}), l({MINIFY[1]})']           # H.w = minification fade (anti-sparkle)
     r += [f'mul {E}.xyz, {H}.zxyz, {A}.yzxy', f'mad {E}.xyz, {H}.yzxy, {A}.zxyz, -{E}.xyzx']       # E = cross(dp2, N)
     r += [f'mul {H}.xyz, {A}.zxyz, {G}.yzxy', f'mad {H}.xyz, {A}.yzxy, {G}.zxyz, -{H}.xyzx']       # H = cross(N, dp1)
     r += [f'dp3 {C}.z, {G}.xyzx, {E}.xyzx']                                                          # det
@@ -74,7 +78,7 @@ def pom_code(T, wp='v4', nrm='v2', face='v10'):
           f'mul {D}.xy, {D}.xyxx, {C}.wwww']                                                         # (grad_u.V, grad_v.V)
     r += [f'dp3 {C}.z, {A}.xyzx, {B}.xyzx', f'max {C}.z, {C}.z, l(0.25)',
           f'mad_sat {C}.y, {C}.y, l({f(-1.0 / FADE_M)}), l(1)',
-          f'div {C}.x, l({f(-HEIGHT_M)}), {C}.z', f'mul {C}.x, {C}.x, {C}.y',
+          f'div {C}.x, l({f(-HEIGHT_M)}), {C}.z', f'mul {C}.x, {C}.x, {C}.y', f'mul {C}.x, {C}.x, {H}.w',
           f'mul {D}.xy, {D}.xyxx, {C}.xxxx',
           f'max {D}.xy, {D}.xyxx, l({f(-MAX_UV)}, {f(-MAX_UV)}, 0, 0)', f'min {D}.xy, {D}.xyxx, l({f(MAX_UV)}, {f(MAX_UV)}, 0, 0)']
     # march: A.xy prev uv, A.z prev diff, A.w found, PU result
@@ -196,10 +200,10 @@ def flat_bump(pr, wp):
     h = luminance * BUMP_M;  R1 = cross(dP/dy, N), R2 = cross(N, dP/dx), det = dP/dx . R1
     N' = normalize(|det| N - sign(det) (dh/dx R1 + dh/dy R2))   (faded out by FADE_M)"""
     t = pr.text()
-    col = [(k, m.group(1)) for k, l in enumerate(t) for m in [re.fullmatch(r'sample (r\d+)\.xyzw, (?:v1|r\d+)\.xyxx, t0\.xyzw, s0', l)] if m]
+    col = [(k, m.group(1), m.group(2)) for k, l in enumerate(t) for m in [re.fullmatch(r'sample (r\d+)\.xyzw, (v1|r\d+)\.xyxx, t0\.xyzw, s0', l)] if m]
     face = [k for k, l in enumerate(t) if FACE.fullmatch(l)]
     if len(col) != 1 or len(face) != 1: return None
-    k0, C = col[0]; i0 = face[0]
+    k0, C, UV = col[0]; i0 = face[0]
     # the normalisation right after the face sign: dp3 len2, N, N / rsq / mul OUT.mask, rsq, N  (within the next 8 instructions)
     j = next((q for q in range(i0 + 1, min(i0 + 9, len(t) - 2))
               if t[q].startswith('dp3') and t[q + 1].startswith('rsq') and NORM5.fullmatch(t[q + 2])), None)
@@ -208,10 +212,12 @@ def flat_bump(pr, wp):
     m = NORM5.fullmatch(t[i + 4])
     OUT, mask = m.group(1), m.group(2)
     if k0 > i: return None                       # the colour must be sampled before the normal is built
-    T = pr.temps(); A, B, E, G, H, K = (f'r{T + q}' for q in range(6))
+    T = pr.temps(); A, B, E, G, H, K, M = (f'r{T + q}' for q in range(7))
     n0 = f'{OUT}.{mask}{mask[0]}'
     back = ''.join({c: 'xyz'[mask.index(c)] for c in mask}.get(c, 'x') for c in 'xyzw')
-    lum = [f'dp3 {A}.x, {C}.xyzx, l(0.212599993, 0.715200007, 0.0722000003, 0)', f'mul {A}.x, {A}.x, l({f(BUMP_M)})']   # at the sample
+    lum = [f'dp3 {A}.x, {C}.xyzx, l(0.212599993, 0.715200007, 0.0722000003, 0)', f'mul {A}.x, {A}.x, l({f(BUMP_M)})',   # at the sample
+           f'deriv_rtx {M}.xy, {UV}.xyxx', f'deriv_rty {M}.zw, {UV}.xxxy', f'dp2 {M}.x, {M}.xyxx, {M}.xyxx', f'dp2 {M}.y, {M}.zwzz, {M}.zwzz',
+           f'max {M}.x, {M}.x, {M}.y', f'sqrt {M}.x, {M}.x', f'mad_sat {M}.x, {M}.x, l({MINIFY[0]}), l({MINIFY[1]})']   # minification fade
     code = [f'deriv_rtx {A}.y, {A}.x', f'deriv_rty {A}.z, {A}.x',
             f'deriv_rtx {B}.xyz, {wp}.xyzx', f'deriv_rty {E}.xyz, {wp}.xyzx', f'mov {G}.xyz, {n0}',
             f'mul {H}.xyz, {E}.zxyz, {G}.yzxy', f'mad {H}.xyz, {E}.yzxy, {G}.zxyz, -{H}.xyzx',          # R1
@@ -220,13 +226,13 @@ def flat_bump(pr, wp):
             f'mul {H}.xyz, {H}.xyzx, {A}.yyyy', f'mad {H}.xyz, {K}.xyzx, {A}.zzzz, {H}.xyzx',
             f'lt {K}.x, {A}.w, l(0)', f'movc {K}.x, {K}.x, l(-1), l(1)', f'mul {H}.xyz, {H}.xyzx, {K}.xxxx',
             f'add {B}.xyz, cb0[5].xyzx, -{wp}.xyzx', f'dp3 {B}.x, {B}.xyzx, {B}.xyzx', f'sqrt {B}.x, {B}.x',
-            f'mad_sat {B}.x, {B}.x, l({f(-1.0 / FADE_M)}), l(1)', f'mul {H}.xyz, {H}.xyzx, {B}.xxxx',
+            f'mad_sat {B}.x, {B}.x, l({f(-1.0 / FADE_M)}), l(1)', f'mul {B}.x, {B}.x, {M}.x', f'mul {H}.xyz, {H}.xyzx, {B}.xxxx',
             f'max {K}.y, {A}.w, -{A}.w', f'mul {G}.xyz, {G}.xyzx, {K}.yyyy', f'add {G}.xyz, {G}.xyzx, -{H}.xyzx',
             f'dp3 {G}.w, {G}.xyzx, {G}.xyzx', f'max {G}.w, {G}.w, l(1e-30)', f'rsq {G}.w, {G}.w', f'mul {G}.xyz, {G}.xyzx, {G}.wwww',
             f'mov {OUT}.{mask}, {G}.{back}']
     pr.ins[i + 5:i + 5] = [P.asm(x) for x in code]
     pr.ins[k0 + 1:k0 + 1] = [P.asm(x) for x in lum]           # height from the colour exactly as sampled (fresh register)
-    set_temps(pr, T + 6)
+    set_temps(pr, T + 7)
     return True
 
 def main():

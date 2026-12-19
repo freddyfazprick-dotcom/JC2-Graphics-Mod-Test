@@ -1,0 +1,9 @@
+Engine Remaster v11 (replaces v10, installed the same way)
+
+1. Anti-sparkle: parallax (POM) and generated bump fade out as a texture shrinks on screen (full below one texel per
+   pixel, gone by four). Fixes black/white speckle on distant vehicles, camo, dirt and fine detail.
+2. Eye adaptation: JC2 stores an exposure (key / luminance), not a brightness, so v9/v10 had the speeds swapped. Now light
+   adaptation 0.5 s, dark adaptation 3 s, and only half of a quick glance's swing is applied (a 20 s slow average in .y holds
+   the rest), approximating the eye's local adaptation.
+Verified: 322/322 patched shaders reproduce v9 with the new effects at zero (SM4 interpreter, 8 random pixels each);
+adaptation simulated over a sky glance against v10.
