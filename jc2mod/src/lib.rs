@@ -47,6 +47,7 @@ fn start() {
     flight::start(&cfg);
     crashdump::install(&cfg);
     mods::crtguard::install(&cfg);
+    mods::dialogs::install();
     mods::nocuda::install(&cfg);
     mods::bootprof::start(&cfg);
     let build = gamebuild::identify();

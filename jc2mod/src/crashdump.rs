@@ -129,7 +129,12 @@ fn game_callers() -> String {
             if i % 1024 == 0 && windows_sys::Win32::System::Memory::VirtualQuery(a as *const c_void, &mut mb, core::mem::size_of_val(&mb)) == 0 { break; }
             if i % 1024 == 0 && mb.State != windows_sys::Win32::System::Memory::MEM_COMMIT { break; }
             let v = *(a as *const usize);
-            if v > exe + 0x1000 && v < exe + 0x0099_2000 { out.push(format!("JustCause2.exe+{:#x}", v - exe)); if out.len() >= 16 { break; } }
+            // a real return address sits right after a call instruction (e8 rel32, or ff /2 with any operand form)
+            if v > exe + 0x1008 && v < exe + 0x0099_2000 {
+                let b = core::slice::from_raw_parts((v - 7) as *const u8, 7);
+                let is_call = b[2] == 0xE8 || (0..6).any(|k| b[k] == 0xFF && (b[k + 1] >> 3) & 7 == 2);
+                if is_call { out.push(format!("JustCause2.exe+{:#x}", v - exe)); if out.len() >= 16 { break; } }
+            }
         }
     }
     if out.is_empty() { "none found".into() } else { out.join(" < ") }
