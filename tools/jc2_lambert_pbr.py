@@ -27,10 +27,10 @@ from jc2bundle import read
 from jc2_shaderpatch import write_patched
 from jc2_engine_remaster import set_temps
 
-HEIGHT_M = 0.025       # full relief depth (m): corrugated metal ~2 cm, brick joints ~1 cm, rough stone 2-4 cm
-FADE_M = 30.0          # parallax fades out by this distance
+HEIGHT_M = 0.05        # full relief depth (m): v13 5 cm so relief reads at normal viewing distance (rough stone and brick reach 2-5 cm)
+FADE_M = 50.0          # parallax fades out by this distance
 N_STEPS = 6
-MAX_UV = 0.05          # offset clamp (UV units)
+MAX_UV = 0.08          # offset clamp (UV units)
 TEXELS = 1024.0        # nominal texels per UV unit (the pack's textures are ~1024): relief fades out as the texture minifies
 MINIFY = (f"{-TEXELS / 3.0:.9g}", f"{4.0 / 3.0:.9g}")   # fade = saturate((4 - texels per pixel) / 3): full up to 1, gone by 4
 SPEC = 1.0             # 0 = no specular (test switch)
