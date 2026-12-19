@@ -21,3 +21,10 @@ __pycache__/
 dropzone/
 # secrets
 .env*
+# MGSV game data (never committed)
+*.dat
+*.fpk
+*.fpkd
+*.fox2
+*.lua.mgsv
+mgsv_x/
