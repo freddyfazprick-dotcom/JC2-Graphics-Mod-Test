@@ -11,7 +11,7 @@ use core::ffi::c_void;
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::Mutex;
-use windows_sys::Win32::Foundation::{BOOL, HANDLE, INVALID_HANDLE_VALUE, CloseHandle};
+use windows_sys::Win32::Foundation::{BOOL, HANDLE, INVALID_HANDLE_VALUE, CloseHandle, GetLastError, SetLastError};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, ReadFile, SetFilePointerEx, FILE_BEGIN, FILE_CURRENT, FILE_FLAG_SEQUENTIAL_SCAN, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, FILE_GENERIC_READ};
 use windows_sys::Win32::System::IO::OVERLAPPED;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleA;
@@ -31,7 +31,7 @@ fn freq() -> f64 { let mut f = 0i64; unsafe { QueryPerformanceFrequency(&mut f);
 
 fn on_open(h: HANDLE, path: String, ticks: i64) {
     if h == INVALID_HANDLE_VALUE || h.is_null() { return; }
-    let mut g = ST.lock().unwrap();
+    let mut g = ST.lock().unwrap_or_else(|p| p.into_inner());
     let Some(s) = g.as_mut() else { return };
     if !s.active { return; }
     s.open_ticks += ticks;
@@ -41,7 +41,7 @@ fn on_open(h: HANDLE, path: String, ticks: i64) {
     s.handles.insert(h as usize, i);
 }
 fn on_read(h: HANDLE, off: u64, len: u64, ticks: i64) {
-    let mut g = ST.lock().unwrap();
+    let mut g = ST.lock().unwrap_or_else(|p| p.into_inner());
     let Some(s) = g.as_mut() else { return };
     if !s.active { return; }
     let Some(&i) = s.handles.get(&(h as usize)) else { return };
@@ -60,26 +60,32 @@ type RFX = unsafe extern "system" fn(HANDLE, *mut c_void, u32, *mut OVERLAPPED, 
 type MVF = unsafe extern "system" fn(HANDLE, u32, u32, u32, usize) -> *mut c_void;
 
 unsafe extern "system" fn h_cfw(n: *const u16, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: HANDLE) -> HANDLE {
-    let t0 = now(); let h = core::mem::transmute::<usize, CFW>(O_CFW)(n, a, sh, sa, cd, fl, t); on_open(h, wide(n), now() - t0); h
+    let t0 = now(); let h = core::mem::transmute::<usize, CFW>(O_CFW)(n, a, sh, sa, cd, fl, t);
+    let e = GetLastError(); on_open(h, wide(n), now() - t0); SetLastError(e); h
 }
 unsafe extern "system" fn h_cfa(n: *const u8, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: HANDLE) -> HANDLE {
-    let t0 = now(); let h = core::mem::transmute::<usize, CFA>(O_CFA)(n, a, sh, sa, cd, fl, t); on_open(h, narrow(n), now() - t0); h
+    let t0 = now(); let h = core::mem::transmute::<usize, CFA>(O_CFA)(n, a, sh, sa, cd, fl, t);
+    let e = GetLastError(); on_open(h, narrow(n), now() - t0); SetLastError(e); h
 }
 unsafe fn offset_of(h: HANDLE, ov: *const OVERLAPPED) -> u64 {
     if !ov.is_null() { let o = &(*ov).Anonymous.Anonymous; return o.Offset as u64 | (o.OffsetHigh as u64) << 32; }
-    let mut pos = 0i64; if SetFilePointerEx(h, 0, &mut pos, FILE_CURRENT) != 0 { pos as u64 } else { u64::MAX }
+    let e = GetLastError();
+    let mut pos = 0i64; let r = if SetFilePointerEx(h, 0, &mut pos, FILE_CURRENT) != 0 { pos as u64 } else { u64::MAX };
+    SetLastError(e); r
 }
 unsafe extern "system" fn h_rf(h: HANDLE, b: *mut c_void, n: u32, got: *mut u32, ov: *mut OVERLAPPED) -> BOOL {
     let off = offset_of(h, ov); let t0 = now();
     let r = core::mem::transmute::<usize, RF>(O_RF)(h, b, n, got, ov);
+    let e = GetLastError();                       // e.g. ERROR_IO_PENDING for the game's asynchronous archive reads
     if off != u64::MAX { on_read(h, off, n as u64, now() - t0); }
-    r
+    SetLastError(e); r
 }
 unsafe extern "system" fn h_rfx(h: HANDLE, b: *mut c_void, n: u32, ov: *mut OVERLAPPED, cb: usize) -> BOOL {
     let off = offset_of(h, ov); let t0 = now();
     let r = core::mem::transmute::<usize, RFX>(O_RFX)(h, b, n, ov, cb);
+    let e = GetLastError();
     if off != u64::MAX { on_read(h, off, n as u64, now() - t0); }
-    r
+    SetLastError(e); r
 }
 unsafe extern "system" fn h_mvf(m: HANDLE, acc: u32, hi: u32, lo: u32, n: usize) -> *mut c_void {
     core::mem::transmute::<usize, MVF>(O_MVF)(m, acc, hi, lo, n)
@@ -87,7 +93,7 @@ unsafe extern "system" fn h_mvf(m: HANDLE, acc: u32, hi: u32, lo: u32, n: usize)
 
 /// Called when the title screen asks about the logos: the boot load is over.
 pub fn boot_finished(reason: &str) {
-    let mut g = ST.lock().unwrap();
+    let mut g = ST.lock().unwrap_or_else(|p| p.into_inner());
     let Some(s) = g.as_mut() else { return };
     if !s.active { return; }
     s.active = false;
@@ -158,7 +164,7 @@ pub fn start(cfg: &crate::config::Config) {
         } else { crate::log!("Prefetch: nothing learned yet - this launch is profiled, the next one is prefetched"); }
     }
     if !cfg.flag("BootProfile", true) { return; }
-    *ST.lock().unwrap() = Some(State { active: true, start: now(), ..Default::default() });
+    *ST.lock().unwrap_or_else(|p| p.into_inner()) = Some(State { active: true, start: now(), ..Default::default() });
     let mut n = 0;
     for m in [&b"JustCause2.exe\0"[..], b"MSVCR80.dll\0", b"MSVCP80.dll\0"] {
         let base = unsafe { GetModuleHandleA(m.as_ptr()) } as usize;
@@ -166,7 +172,7 @@ pub fn start(cfg: &crate::config::Config) {
             for (f, new, slot) in [("CreateFileW", h_cfw as *const () as usize, &raw mut O_CFW), ("CreateFileA", h_cfa as *const () as usize, &raw mut O_CFA),
                                    ("ReadFile", h_rf as *const () as usize, &raw mut O_RF), ("ReadFileEx", h_rfx as *const () as usize, &raw mut O_RFX),
                                    ("MapViewOfFile", h_mvf as *const () as usize, &raw mut O_MVF)] {
-                if let Some(old) = crate::iat::hook(base, "KERNEL32.dll", f, new) { if *slot == 0 { *slot = old; } n += 1; }
+                if crate::iat::hook_into(base, "KERNEL32.dll", f, new, slot).is_some() { n += 1; }
             }
         }
     }

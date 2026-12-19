@@ -1,0 +1,7 @@
+Windows Registry Editor Version 5.00
+
+; Turns on Windows' own crash dumps for JustCause2.exe (saved in %LOCALAPPDATA%\CrashDumps).
+; These catch the one kind of crash no program can catch from the inside ("fail fast", e.g. heap corruption).
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\JustCause2.exe]
+"DumpType"=dword:00000001
+"DumpCount"=dword:0000000a

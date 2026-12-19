@@ -7,6 +7,7 @@
 //! Nothing of the game is copied: hooks redirect the game's own functions to the code in `mods/`.
 
 mod config;
+mod crashdump;
 mod gamebuild;
 mod hook;
 mod iat;
@@ -37,9 +38,12 @@ static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 fn start() {
     if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
     log::open(&module_dir().join("JC2Mod.log"));
+    // a panic aborts the process at once (panic=abort, nothing may unwind through the game): say where, first
+    std::panic::set_hook(Box::new(|info| { log!("FATAL: JC2Mod panicked: {info} - the game will close now"); crashdump::on_panic(); }));
     log!("JC2Mod {} loaded", env!("CARGO_PKG_VERSION"));
     let cfg = config::Config::load(&module_dir().join("JC2Mod.ini"));
     // build-independent (import-table hooks): these run on any exe
+    crashdump::install(&cfg);
     mods::nocuda::install(&cfg);
     mods::bootprof::start(&cfg);
     let build = gamebuild::identify();

@@ -1,0 +1,4 @@
+Windows Registry Editor Version 5.00
+
+; Turns Windows' crash dumps for JustCause2.exe off again.
+[-HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\JustCause2.exe]
