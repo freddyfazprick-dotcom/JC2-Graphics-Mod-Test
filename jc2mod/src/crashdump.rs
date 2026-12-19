@@ -66,8 +66,29 @@ unsafe extern "system" fn writer_thread(p: *mut c_void) -> u32 {
     CloseHandle(h);
     crate::flight::event(format!("dump written: {}", job.reason));
     crate::flight::save(&name);
-    crate::log!("CrashDumps: {} -> {} (+ _events.txt: the last events before it)", job.reason, if ok != 0 { name } else { format!("{name} FAILED") });
+    crate::log!("CrashDumps: {} -> {} (+ _events.txt: the last events before it)", job.reason, if ok != 0 { name.clone() } else { format!("{name} FAILED") });
+    prune_dumps(KEEP_DUMPS.load(Ordering::Relaxed) as usize);
     0
+}
+
+/// 0.6.4: old dumps are removed whenever a new one is written - the newest DumpsKeep (default 3) stay, each with its
+/// _events.txt. Only JC2Mod's own JC2Mod_*.dmp files next to JC2Mod.dll are touched.
+pub static KEEP_DUMPS: AtomicU32 = AtomicU32::new(3);
+fn prune_dumps(keep: usize) {
+    let dir = crate::module_dir();
+    let Ok(rd) = std::fs::read_dir(&dir) else { return };
+    let mut dumps: Vec<(std::time::SystemTime, std::path::PathBuf)> = rd.filter_map(|e| e.ok()).filter_map(|e| {
+        let n = e.file_name().to_string_lossy().to_string();
+        if n.starts_with("JC2Mod_") && n.ends_with(".dmp") { Some((e.metadata().and_then(|m| m.modified()).ok()?, e.path())) } else { None }
+    }).collect();
+    dumps.sort_by(|a, b| b.0.cmp(&a.0));                                 // newest first
+    let mut removed = 0;
+    for (_, p) in dumps.into_iter().skip(keep.max(1)) {
+        let ev = p.with_file_name(p.file_name().map(|n| n.to_string_lossy().replace(".dmp", "_events.txt")).unwrap_or_default());
+        if std::fs::remove_file(&p).is_ok() { removed += 1; }
+        let _ = std::fs::remove_file(ev);
+    }
+    if removed > 0 { crate::log!("CrashDumps: removed {removed} older dump(s), kept the newest {}", keep.max(1)); }
 }
 
 /// "module+offset" for an address (or "outside every module").
@@ -247,6 +268,7 @@ unsafe extern "system" fn hang_watch(_: *mut c_void) -> u32 {
 }
 
 pub fn install(cfg: &crate::config::Config) {
+    KEEP_DUMPS.store(cfg.float("DumpsKeep", 3.0).max(1.0) as u32, Ordering::Relaxed);
     if !cfg.flag("CrashDumps", true) { crate::log!("CrashDumps: off in JC2Mod.ini"); return; }
     HANG_SECONDS.store(cfg.float("HangSeconds", 10.0) as u32, Ordering::Relaxed);
     EXIT_DUMPS.store(cfg.flag("ExitDumps", true), Ordering::Relaxed);

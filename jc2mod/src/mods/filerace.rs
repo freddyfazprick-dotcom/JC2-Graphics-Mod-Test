@@ -97,12 +97,36 @@ unsafe fn real_close(f: usize) -> i32 {
     r
 }
 
+/// The path of a FILE that was opened before JC2Mod started (JC2FX starts it when the game creates its graphics device,
+/// and the game opens its first archives before that). Asked from Windows through the file handle behind the FILE.
+unsafe fn path_from_file(f: *mut c_void) -> Option<String> {
+    use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
+    let crt = GetModuleHandleA(b"MSVCR80.dll\0".as_ptr());
+    if crt.is_null() { return None; }
+    let get = GetProcAddress(crt, b"_get_osfhandle\0".as_ptr())?;
+    let get: unsafe extern "C" fn(i32) -> isize = core::mem::transmute(get);
+    let fd = *((f as usize + 16) as *const i32);                     // FILE::_file
+    if fd < 0 || fd > 2048 { return None; }
+    let h = get(fd);
+    if h == -1 || h == 0 { return None; }
+    let mut buf = [0u16; 520];
+    let n = GetFinalPathNameByHandleW(h as _, buf.as_mut_ptr(), buf.len() as u32, 0) as usize;
+    if n == 0 || n >= buf.len() { return None; }
+    let p = String::from_utf16_lossy(&buf[..n]);
+    let p = p.strip_prefix("\\\\?\\").unwrap_or(&p).to_string();        // "\\?\D:\..." -> "D:\..."
+    Some(norm(&p))
+}
+
 unsafe extern "C" fn h_fclose(f: *mut c_void) -> i32 {
     if f.is_null() { return real_close(0); }
     let flag = *((f as usize + 12) as *const u32);
     let read_only = flag & IOREAD != 0 && flag & (IOWRT | IORW) == 0;
-    // only the game's own data files: read-only, opened through the hooks, inside the Just Cause 2 folder
-    let path = PATHS.lock().unwrap_or_else(|p| p.into_inner()).as_mut().and_then(|m| m.remove(&(f as usize)));
+    // only the game's own data files: read-only, inside the Just Cause 2 folder. Files opened through the hooks are
+    // known by path; files opened before JC2Mod started are looked up from their handle (0.6.4: these were closed at
+    // once, so the start-up race - fread on a closed FILE, then garbage at JustCause2.exe+0x55064d - could still happen)
+    let known = PATHS.lock().unwrap_or_else(|p| p.into_inner()).as_mut().and_then(|m| m.remove(&(f as usize)));
+    let path = match known { Some(p) => Some(p), None if read_only => path_from_file(f), None => None };
     let game_data = path.as_ref().map(|p| p.starts_with(&*(&raw const GAME_DIR))).unwrap_or(false);
     if !read_only || !game_data { return real_close(f as usize); }
     let mut q = PENDING.lock().unwrap_or_else(|p| p.into_inner());
