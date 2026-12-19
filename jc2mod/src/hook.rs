@@ -14,6 +14,20 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcess
 
 pub struct Target { pub name: &'static str, pub addr: usize, pub expect: &'static [u8], pub steal: usize }
 
+/// The Steam version of JustCause2.exe is protected by Steam's copy protection (CEG). It checks the game's own code in
+/// memory while the game runs, and if any byte has changed it quits the game silently from a worker thread
+/// (ExitProcess with the marker 0x8000dead on the stack). So patching the exe's code is refused unless the user turns
+/// AllowCodePatches on (for a test). Hooks in other DLLs, and import-table hooks, are not affected.
+pub static ALLOW_EXE_PATCHES: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+unsafe fn in_exe(addr: usize) -> bool {
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    let base = GetModuleHandleW(core::ptr::null()) as usize;
+    if base == 0 || *(base as *const u16) != 0x5A4D { return false; }
+    let pe = base + *((base + 0x3c) as *const u32) as usize;
+    let size = *((pe + 0x50) as *const u32) as usize; // SizeOfImage
+    addr >= base && addr < base + size
+}
+
 /// Suspends every other thread of the process for the lifetime of the guard.
 struct Frozen(Vec<windows_sys::Win32::Foundation::HANDLE>);
 impl Frozen {
@@ -57,6 +71,9 @@ fn jmp(from: usize, to: usize) -> [u8; 5] {
 /// Installs `detour` on `t`. Returns the trampoline (call it to run the original function).
 pub unsafe fn install(t: &Target, detour: usize) -> Result<usize, String> {
     if t.steal < 5 || t.expect.len() < t.steal { return Err(format!("{}: bad map entry", t.name)); }
+    if in_exe(t.addr) && !ALLOW_EXE_PATCHES.load(core::sync::atomic::Ordering::Relaxed) {
+        return Err(format!("{}: not hooked - it would change the game's own code, which Steam's copy protection detects and answers by quitting the game (AllowCodePatches=1 to force, for a test)", t.name));
+    }
     let have = core::slice::from_raw_parts(t.addr as *const u8, t.expect.len());
     if have != t.expect {
         return Err(format!("{}: bytes at {:#x} are {:02x?}, expected {:02x?} - not hooked", t.name, t.addr, have, t.expect));

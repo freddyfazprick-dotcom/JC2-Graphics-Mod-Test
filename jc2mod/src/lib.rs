@@ -45,6 +45,7 @@ fn start() {
     let cfg = config::Config::load(&module_dir().join("JC2Mod.ini"));
     // build-independent (import-table hooks): these run on any exe
     flight::start(&cfg);
+    hook::ALLOW_EXE_PATCHES.store(cfg.flag("AllowCodePatches", false), core::sync::atomic::Ordering::Relaxed);
     crashdump::install(&cfg);
     mods::crtguard::install(&cfg);
     mods::dialogs::install();

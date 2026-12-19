@@ -1,8 +1,5 @@
 //! ErrorSweep: every place the game, its libraries or Windows report a problem, in one log.
 //!
-//!   - failed GAME ASSERTIONS: the game's assertion handler is compiled out in the release build but still called,
-//!     only when a check fails, with the condition, function, source file and line. Each distinct one is logged
-//!     (first time in full, then a count), so null objects, missing resources and broken states show up by name.
 //!   - OutputDebugString text from every module (the game, DXVK, Steam, drivers) - libraries print their errors there.
 //!   - FIRST-CHANCE EXCEPTIONS: every exception any code raises, even ones that are caught and hidden (benign
 //!     thread-naming / debug-print exceptions skipped), deduplicated by code and place.
@@ -38,14 +35,6 @@ unsafe fn cstr(p: *const u8, max: usize) -> String {
     if windows_sys::Win32::System::Memory::VirtualQuery(p as *const c_void, &mut mb, core::mem::size_of_val(&mb)) == 0 || mb.State != 0x1000 { return "?".into(); }
     let mut n = 0; while n < max && *p.add(n) != 0 { n += 1; }
     String::from_utf8_lossy(core::slice::from_raw_parts(p, n)).into_owned()
-}
-
-// ---- failed game assertions
-unsafe extern "C" fn on_assert(expr: *const u8, func: *const u8, file: *const u8, line: u32) {
-    let e = cstr(expr, 200); let f = cstr(func, 300); let fl = cstr(file, 200);
-    let short = fl.rsplit(['\\', '/']).next().unwrap_or(&fl).to_string();
-    let caller = crate::crashdump::game_callers().split(" < ").next().unwrap_or("").to_string();
-    once("GameAssert", format!("{e}|{short}|{line}|{caller}"), || format!("FAILED CHECK \"{e}\" in {f} ({short}:{line}), called from {caller}"));
 }
 
 // ---- OutputDebugString
@@ -105,11 +94,8 @@ pub fn install(cfg: &crate::config::Config, map: Option<&'static crate::map::Map
         AddVectoredExceptionHandler(0, Some(first_chance));           // last in line: sees what the others pass on
         let a = crate::iat::hook_all_modules("KERNEL32.dll", "OutputDebugStringA", h_odsa as *const () as usize, &raw mut O_ODSA);
         let w = crate::iat::hook_all_modules("KERNEL32.dll", "OutputDebugStringW", h_odsw as *const () as usize, &raw mut O_ODSW);
-        let asrt = match map {
-            Some(m) => match crate::hook::install(&m.assert_fn, on_assert as *const () as usize) { Ok(_) => "hooked".to_string(), Err(e) => e },
-            None => "no map for this build".into(),
-        };
-        crate::log!("ErrorSweep: on - game assertions {asrt}; debug text from {} modules; first-chance exceptions logged", a + w);
+        let _ = map; // (0.6.1 hooked a "game assertion" function: it was a shared empty stub, its arguments were noise, and patching it tripped Steam's copy protection)
+        crate::log!("ErrorSweep: on - debug text from {} modules; first-chance exceptions logged", a + w);
         inventory("at start");
         let h = windows_sys::Win32::System::Threading::CreateThread(core::ptr::null(), 0, Some(later), core::ptr::null(), 0, core::ptr::null_mut());
         if !h.is_null() { windows_sys::Win32::Foundation::CloseHandle(h); }

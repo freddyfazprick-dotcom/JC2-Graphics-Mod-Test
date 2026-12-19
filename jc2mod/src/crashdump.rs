@@ -160,8 +160,28 @@ pub fn game_callers() -> String {
     if out.is_empty() { "none (called from the very top of the thread: the game's main loop ended normally)".into() } else { out.join(" < ") }
 }
 
+/// Steam's copy protection (CEG) quits with ExitProcess from a game worker thread, leaving its marker 0x8000dead just
+/// above the call (as the exit code or as a fake return address), when it finds the game's code changed in memory or
+/// a debugger attached. Recognising it tells a protection exit apart from a real quit.
+unsafe fn ceg_marker(code: u32) -> bool {
+    if code == 0x8000_DEAD { return true; }
+    let mut probe = 0u32;
+    let mut p = (&mut probe as *mut u32) as usize;
+    let end = p + 0x400;
+    while p < end {
+        if !crate::iat::readable(p, 4) { break; }
+        if *(p as *const u32) == 0x8000_DEAD { return true; }
+        p += 4;
+    }
+    false
+}
+
 unsafe extern "system" fn h_exit(code: u32) -> ! {
     EXITING.store(true, Ordering::SeqCst);
+    if ceg_marker(code) {
+        crate::flight::event("ExitProcess by Steam's copy protection (marker 0x8000dead)".into());
+        crate::log!("CrashDumps: STEAM COPY PROTECTION ended the game (exit marker 0x8000dead, thread {}). It does this when the game's own code was changed in memory or a debugger is seen - a mod that patches JustCause2.exe's code (or a CPU debug-register breakpoint) is the usual cause. JC2Mod does neither unless AllowCodePatches=1 / QuitFlag=1.", windows_sys::Win32::System::Threading::GetCurrentThreadId());
+    }
     let who = game_callers();
     let why = exit_state();
     crate::flight::event(format!("ExitProcess({code}) called from {who}; {why}"));
