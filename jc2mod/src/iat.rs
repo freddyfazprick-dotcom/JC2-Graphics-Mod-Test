@@ -15,29 +15,50 @@ pub unsafe fn hook(module: usize, dll: &str, func: &str, new: usize) -> Option<u
     hook_impl(module, dll, func, new, core::ptr::null_mut())
 }
 unsafe fn hook_impl(module: usize, dll: &str, func: &str, new: usize, out_orig: *mut usize) -> Option<usize> {
-    if module == 0 { return None; }
+    if module == 0 || !readable(module, 0x400) { return None; }
     let dos = &*(module as *const IMAGE_DOS_HEADER);
-    let nt = &*((module + dos.e_lfanew as usize) as *const IMAGE_NT_HEADERS32);
+    if dos.e_magic != 0x5A4D { return None; }
+    let nt_at = module + dos.e_lfanew as usize;
+    if !readable(nt_at, core::mem::size_of::<IMAGE_NT_HEADERS32>()) { return None; }
+    let nt = &*(nt_at as *const IMAGE_NT_HEADERS32);
+    if nt.Signature != 0x4550 { return None; }
     let dir = nt.OptionalHeader.DataDirectory[1];
-    if dir.VirtualAddress == 0 { return None; }
+    if dir.VirtualAddress == 0 || dir.Size == 0 { return None; }
+    let image_end = module + nt.OptionalHeader.SizeOfImage as usize;
+    let inside = |a: usize, n: usize| a >= module && a + n <= image_end && readable(a, n);
+    // the real function, to match imports whose names are not available (bound or name-less import tables)
+    let target = {
+        let mut dn: Vec<u8> = dll.bytes().collect(); dn.push(0);
+        let m = windows_sys::Win32::System::LibraryLoader::GetModuleHandleA(dn.as_ptr());
+        let mut fnm: Vec<u8> = func.bytes().collect(); fnm.push(0);
+        if m.is_null() { 0 } else { windows_sys::Win32::System::LibraryLoader::GetProcAddress(m, fnm.as_ptr()).map(|f| f as usize).unwrap_or(0) }
+    };
     let mut d = (module + dir.VirtualAddress as usize) as *const IMAGE_IMPORT_DESCRIPTOR;
-    while (*d).Name != 0 {
-        let name = cstr(module + (*d).Name as usize);
-        if name.eq_ignore_ascii_case(dll) {
+    for _ in 0..1024 {
+        if !inside(d as usize, core::mem::size_of::<IMAGE_IMPORT_DESCRIPTOR>()) || (*d).Name == 0 { break; }
+        let name_at = module + (*d).Name as usize;
+        if inside(name_at, 1) && cstr_bounded(name_at, image_end).eq_ignore_ascii_case(dll) {
             let orig = (*d).Anonymous.OriginalFirstThunk;
-            let mut names = (module + if orig != 0 { orig } else { (*d).FirstThunk } as usize) as *const u32;
             let mut slots = (module + (*d).FirstThunk as usize) as *mut usize;
-            while *names != 0 {
-                if *names & 0x8000_0000 == 0 && cstr(module + *names as usize + 2) == func {
+            let mut names = if orig != 0 { (module + orig as usize) as *const u32 } else { core::ptr::null() };
+            for _ in 0..8192 {
+                if !inside(slots as usize, 4) || *slots == 0 { break; }
+                let by_name = !names.is_null() && inside(names as usize, 4) && *names != 0 && *names & 0x8000_0000 == 0 && {
+                    let nm = module + *names as usize + 2;
+                    inside(nm, 1) && cstr_bounded(nm, image_end) == func
+                };
+                let by_addr = target != 0 && *slots == target;
+                if by_name || by_addr {
                     let old = *slots; let mut prot = 0u32;
                     if old == new { return Some(old); }
                     if !out_orig.is_null() && core::ptr::read_volatile(out_orig) == 0 { core::ptr::write_volatile(out_orig, old); }
-                    VirtualProtect(slots as *const c_void, 4, PAGE_READWRITE, &mut prot);
+                    if VirtualProtect(slots as *const c_void, 4, PAGE_READWRITE, &mut prot) == 0 { return None; }
                     core::ptr::write_volatile(slots, new);
                     VirtualProtect(slots as *const c_void, 4, prot, &mut prot);
                     return Some(old);
                 }
-                names = names.add(1); slots = slots.add(1);
+                slots = slots.add(1);
+                if !names.is_null() { names = names.add(1); }
             }
         }
         d = d.add(1);
@@ -45,9 +66,22 @@ unsafe fn hook_impl(module: usize, dll: &str, func: &str, new: usize, out_orig: 
     None
 }
 
-unsafe fn cstr(p: usize) -> &'static str {
-    let mut n = 0; while *((p + n) as *const u8) != 0 { n += 1; }
-    core::str::from_utf8(core::slice::from_raw_parts(p as *const u8, n)).unwrap_or("")
+/// True if [p, p+n) is committed, readable memory.
+pub fn readable(p: usize, n: usize) -> bool {
+    unsafe {
+        let mut a = p; let end = p.saturating_add(n);
+        while a < end {
+            let mut mb: windows_sys::Win32::System::Memory::MEMORY_BASIC_INFORMATION = core::mem::zeroed();
+            if windows_sys::Win32::System::Memory::VirtualQuery(a as *const c_void, &mut mb, core::mem::size_of_val(&mb)) == 0 { return false; }
+            if mb.State != 0x1000 || mb.Protect & 0x01 != 0 || mb.Protect & 0x100 != 0 { return false; }   // committed, not NOACCESS / GUARD
+            a = mb.BaseAddress as usize + mb.RegionSize;
+        }
+        true
+    }
+}
+unsafe fn cstr_bounded(p: usize, end: usize) -> String {
+    let mut n = 0; while p + n < end && n < 256 && *((p + n) as *const u8) != 0 { n += 1; }
+    String::from_utf8_lossy(core::slice::from_raw_parts(p as *const u8, n)).into_owned()
 }
 
 /// Hook one import in every module of the process (except JC2Mod itself). Returns how many modules were patched.
