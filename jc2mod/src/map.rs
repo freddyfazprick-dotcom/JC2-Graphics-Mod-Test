@@ -8,6 +8,11 @@ pub struct Map {
     /// It reads a one-shot flag, writes it to *out and clears it. The title-screen script skips the
     /// Eidos/Avalanche/legal screens when *out is true.
     pub skip_title_logos: Target,
+    /// The game's paged file reader (JustCause2.exe+0xdc7c0) caches the FILE* it last read in this global and runs
+    /// under the file-system lock whose CRITICAL_SECTION* is stored at `file_lock_ptr`. The close path
+    /// (JustCause2.exe+0xd1e90) calls fclose BEFORE taking that lock, then clears the cache: the race.
+    pub file_cache: usize,
+    pub file_lock_ptr: usize,
 }
 
 static STEAM_2026_12: Map = Map {
@@ -17,6 +22,8 @@ static STEAM_2026_12: Map = Map {
         expect: &[0x55, 0x8B, 0xEC, 0x53, 0xBB, 0x01, 0x00, 0x00, 0x00], // push ebp; mov ebp,esp; push ebx; mov ebx,1
         steal: 9,
     },
+    file_cache: 0x0108_1b6c,
+    file_lock_ptr: 0x0129_db88,
 };
 
 pub fn for_build(b: &Build) -> Option<&'static Map> {

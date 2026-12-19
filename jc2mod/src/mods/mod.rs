@@ -3,10 +3,12 @@ pub mod bootprof;
 pub mod crtguard;
 pub mod nocuda;
 mod skip_logos;
+mod filerace;
 
 use crate::config::Config;
 use crate::map::Map;
 
 pub fn install_all(cfg: &Config, map: &'static Map) {
+    filerace::install(cfg, map);
     skip_logos::install(cfg, map);
 }

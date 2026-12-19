@@ -13,7 +13,8 @@ use core::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HANDLE, HWND, LPARAM, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_WRITE};
-use windows_sys::Win32::System::Diagnostics::Debug::{SetUnhandledExceptionFilter, EXCEPTION_POINTERS, LPTOP_LEVEL_EXCEPTION_FILTER};
+use windows_sys::Win32::System::Diagnostics::Debug::{AddVectoredExceptionHandler, SetUnhandledExceptionFilter, EXCEPTION_POINTERS, LPTOP_LEVEL_EXCEPTION_FILTER};
+use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress, LoadLibraryA};
 use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 use windows_sys::Win32::System::Threading::{CreateThread, GetCurrentProcess, GetCurrentProcessId, GetCurrentThreadId, GetProcessId, Sleep, WaitForSingleObject, INFINITE};
@@ -88,6 +89,25 @@ unsafe extern "system" fn h_exit(code: u32) -> ! {
     core::mem::transmute::<usize, unsafe extern "system" fn(u32) -> !>(O_EXIT)(code)
 }
 
+/// First-chance faults that no handler can recover from: running code outside every loaded module (the game jumped
+/// into garbage) and stack overflow. Those often end the process before any filter runs, so the dump is written here,
+/// at the first such fault. Everything else is left to the game's own handlers.
+unsafe extern "system" fn fatal_veh(ep: *mut EXCEPTION_POINTERS) -> i32 {
+    if ep.is_null() || (*ep).ExceptionRecord.is_null() || DUMPED_FATAL.load(Ordering::SeqCst) { return 0; }
+    let rec = &*(*ep).ExceptionRecord;
+    let code = rec.ExceptionCode as u32;
+    let fatal = if code == 0xC00000FD { true }                                     // stack overflow
+        else if code == 0xC0000005 || code == 0xC000001D || code == 0xC0000096 {  // access violation, illegal/privileged instruction
+            let mut m = core::ptr::null_mut();
+            GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, rec.ExceptionAddress as *const u16, &mut m) == 0
+        } else { false };
+    if fatal && !DUMPED_FATAL.swap(true, Ordering::SeqCst) {
+        crate::log!("CrashDumps: fatal fault {code:#010x} at {:p} (code outside every module, or stack overflow) - writing a dump", rec.ExceptionAddress);
+        write("crash", ep);
+    }
+    0 // EXCEPTION_CONTINUE_SEARCH
+}
+
 /// Called by the panic hook: dump before the abort.
 pub fn on_panic() { if !DUMPED_FATAL.swap(true, Ordering::SeqCst) { write("panic", core::ptr::null_mut()); } }
 
@@ -122,6 +142,7 @@ pub fn install(cfg: &crate::config::Config) {
     if !cfg.flag("CrashDumps", true) { crate::log!("CrashDumps: off in JC2Mod.ini"); return; }
     HANG_SECONDS.store(cfg.float("HangSeconds", 10.0) as u32, Ordering::Relaxed);
     unsafe {
+        AddVectoredExceptionHandler(1, Some(fatal_veh));
         let prev = SetUnhandledExceptionFilter(Some(our_filter));
         if let Some(p) = prev { GAME_FILTER.store(p as usize, Ordering::SeqCst); }
         let mut n = 0;
