@@ -14,7 +14,8 @@ Two places to change the image:
 | Parallax occlusion mapping (with self-shadowing) | Engine v13 + DXT5 height maps | Update 27 shows it is live (27% of parallax draws). Update 28 bakes height maps into every container |
 | Detail / micro-normals | Engine v10 generated normals | a close-range tiling micro-normal layer is planned (below) |
 | Screen-space ray-traced GI with temporal accumulation | JC2FX | hybrid world-space cache planned (below) |
-| Ray-traced AO in screen space (RTAO-style) | JC2FX | GTAO planned |
+| GTAO (ground-truth AO) + bent normals | JC2FX v4.32 | Jimenez et al. 2016 horizon integral, 2 slices x 6 steps per side at half res, 16-frame accumulation; bent normals drive cone-based specular occlusion. `GTAO=0` returns to ray-counted AO |
+| Frame budget (Fox Engine style) | JC2FX v4.31 | GPU timestamps + frame time; GI rays step down only when frames miss `TargetFPS` and it helps |
 | SSR | JC2FX | strength 0.15 since v4.20 |
 | Volumetric sun shafts, aerial perspective | JC2FX | uses the real sun direction from v4.21 |
 | ACES and AgX colour management | JC2FX v4.21 | `ToneMapper=2` (ACES, AP1 working space) or `3` (AgX); `1` = stable colour (default) |
@@ -27,13 +28,11 @@ Two places to change the image:
 3. **Sheen / fuzz**: a Charlie sheen lobe for cloth on characters (clothing texture sets).
 4. **Anisotropy**: anisotropic GGX for hair and brushed metal (Kajiya-Kay-style highlight shift on hair cards).
 5. **PCSS soft shadows**: JC2's shadow sampling, inside its own shaders, gets a blocker search and variable PCF kernel, so contact-hard / distance-soft shadows.
-6. **GTAO**: horizon-based AO with cosine weighting and multi-bounce colour, replacing the current AO.
 7. **Micro-normals**: a tiling detail normal blended in under ~8 m for terrain, rock, concrete and fabric.
 8. **ReSTIR-style resampling for screen-space GI and emissive light**: reservoirs per pixel, temporal + spatial reuse, so lamps, fires and neon light their surroundings with far less noise.
 9. **Hybrid GI (Lumen/DDGI idea)**: a world-space irradiance probe grid around the camera, fed by the screen-space GI hits and kept between frames. Off-screen bounce light then survives turning the camera.
 10. **Water caustics**: an analytic caustic pattern projected along the sun direction onto geometry below the water surface.
 11. **Thin-film interference**: only where a surface really has it (puddle oil sheen, soap, coated glass) – needs a material flag, so it comes after the per-material work.
-12. **Bent normals**: GTAO also gives the average unoccluded direction per pixel. GI, sky light and specular occlusion use it instead of the plain normal, so creases and corners stop leaking light.
 13. **Physical sky and aerial perspective (Hillaire 2020 / Bruneton 2008 models)**: transmittance and multiple-scattering tables computed from Earth's real Rayleigh, Mie and ozone coefficients, driven by the sun direction JC2FX now reads. Used first for aerial perspective (haze colour by distance and sun angle); the sky itself is drawn by JC2 together with its clouds, so it is blended over JC2's sky gradient, never replacing the clouds.
 14. **Gobos / light cookies**: a projected pattern for JC2's spotlights (searchlights, car headlights, street lamps), patched into the engine's spotlight shader.
 15. **IES-like light profiles**: JC2's spot and point lights get a measured-style angular falloff curve (no real IES data exists for JC2's lights).
