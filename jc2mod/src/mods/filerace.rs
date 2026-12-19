@@ -53,6 +53,7 @@ unsafe extern "C" fn h_fclose(f: *mut c_void) -> i32 {
     drop(q);
     if let Some((g, _)) = over { real_close(g); }
     let n = DEFERRED.fetch_add(1, Ordering::Relaxed) + 1;
+    crate::flight::event(format!("fclose deferred: FILE {:p} (#{n})", f));
     if n <= 3 { crate::log!("FileRaceFix: read-only file close deferred (#{n}) - late readers keep valid data"); }
     0
 }

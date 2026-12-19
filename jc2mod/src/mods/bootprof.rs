@@ -39,7 +39,10 @@ fn on_open(h: HANDLE, path: String, ticks: i64) {
     let i = match s.by_path.get(&key) { Some(&i) => i, None => { s.files.push(FileStat { path, ..Default::default() }); s.by_path.insert(key, s.files.len() - 1); s.files.len() - 1 } };
     s.files[i].opens += 1;
     s.handles.insert(h as usize, i);
+    drop(g);
+    crate::flight::event(format!("open {}", path_for_event(i)));
 }
+fn path_for_event(i: usize) -> String { ST.lock().unwrap_or_else(|p| p.into_inner()).as_ref().map(|s| s.files[i].path.clone()).unwrap_or_default() }
 fn on_read(h: HANDLE, off: u64, len: u64, ticks: i64) {
     let mut g = ST.lock().unwrap_or_else(|p| p.into_inner());
     let Some(s) = g.as_mut() else { return };

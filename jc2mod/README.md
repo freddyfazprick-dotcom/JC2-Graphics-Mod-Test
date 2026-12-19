@@ -15,6 +15,7 @@ code does at runtime; it contains none of the game's code or data.
 ## Mods
 | Mod | What it does | Hook |
 |---|---|---|
+| Flight recorder | heartbeat every HeartbeatSeconds (address space used/free, largest free block, handles) and the last 512 events (file opens, deferred closes, CrtGuard hits, faults, hangs), saved as `_events.txt` with every dump | none |
 | CrashDumps | a dump for every unhandled crash, TerminateProcess, JC2Mod panic and hang (window "Not Responding" for HangSeconds); normal quits are only logged | unhandled-exception filter kept in front of the game's; import tables: `SetUnhandledExceptionFilter`, `TerminateProcess`, `ExitProcess`; `JC2Mod_enable_windows_dumps.reg` adds Windows' own dumps for fail-fast crashes |
 | FileRaceFix | JC2 reads files another of its threads already closed: read-only files are closed DeferSeconds late, inside the game's file lock (clearing its cached FILE*); write files close at once | import tables `MSVCR80!fclose` (exe, MSVCP80); map: cache 0x1081b6c, lock 0x129db88 |
 | CrtGuard | the game's MSVCR80 returns an error instead of terminating on an invalid parameter (JC2 freads a FILE another thread just closed) | `MSVCR80!_set_invalid_parameter_handler` |

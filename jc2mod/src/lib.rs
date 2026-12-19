@@ -8,6 +8,7 @@
 
 mod config;
 pub mod crashdump;
+pub mod flight;
 mod gamebuild;
 mod hook;
 mod iat;
@@ -43,6 +44,7 @@ fn start() {
     log!("JC2Mod {} loaded", env!("CARGO_PKG_VERSION"));
     let cfg = config::Config::load(&module_dir().join("JC2Mod.ini"));
     // build-independent (import-table hooks): these run on any exe
+    flight::start(&cfg);
     crashdump::install(&cfg);
     mods::crtguard::install(&cfg);
     mods::nocuda::install(&cfg);

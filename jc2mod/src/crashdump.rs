@@ -48,7 +48,9 @@ unsafe extern "system" fn writer_thread(p: *mut c_void) -> u32 {
     let kind = 0x0000_0001 | 0x0000_0040 | 0x0000_0004 | 0x0000_1000 | 0x0000_0020;
     let ok = f(GetCurrentProcess(), GetCurrentProcessId(), h, kind, if job.ep.is_null() { core::ptr::null() } else { &info }, core::ptr::null(), core::ptr::null());
     CloseHandle(h);
-    crate::log!("CrashDumps: {} -> {}", job.reason, if ok != 0 { name } else { format!("{name} FAILED") });
+    crate::flight::event(format!("dump written: {}", job.reason));
+    crate::flight::save(&name);
+    crate::log!("CrashDumps: {} -> {} (+ _events.txt: the last events before it)", job.reason, if ok != 0 { name } else { format!("{name} FAILED") });
     0
 }
 
@@ -64,6 +66,7 @@ pub fn write(reason: &'static str, ep: *mut EXCEPTION_POINTERS) {
 unsafe extern "system" fn our_filter(ep: *const EXCEPTION_POINTERS) -> i32 {
     if !DUMPED_FATAL.swap(true, Ordering::SeqCst) {
         let code = if !ep.is_null() && !(*ep).ExceptionRecord.is_null() { (*(*ep).ExceptionRecord).ExceptionCode } else { 0 };
+        crate::flight::event(format!("unhandled exception {:#010x}", code as u32));
         crate::log!("CrashDumps: unhandled exception {:#010x} - writing a dump", code as u32);
         write("crash", ep as *mut _);
     }
@@ -102,6 +105,7 @@ unsafe extern "system" fn fatal_veh(ep: *mut EXCEPTION_POINTERS) -> i32 {
             GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, rec.ExceptionAddress as *const u16, &mut m) == 0
         } else { false };
     if fatal && !DUMPED_FATAL.swap(true, Ordering::SeqCst) {
+        crate::flight::event(format!("FATAL fault {code:#010x} at {:p}", rec.ExceptionAddress));
         crate::log!("CrashDumps: fatal fault {code:#010x} at {:p} (code outside every module, or stack overflow) - writing a dump", rec.ExceptionAddress);
         write("crash", ep);
     }
@@ -128,6 +132,7 @@ unsafe extern "system" fn hang_watch(_: *mut c_void) -> u32 {
         if IsHungAppWindow(wnd) != 0 {
             hung_for += 1;
             if hung_for >= limit && !dumped {
+                crate::flight::event(format!("not responding for {hung_for} s"));
                 crate::log!("CrashDumps: the game has not responded for {hung_for} s - writing a dump of every thread");
                 write("hang", core::ptr::null_mut()); dumped = true;
             }
