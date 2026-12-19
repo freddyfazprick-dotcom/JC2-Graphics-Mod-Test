@@ -41,7 +41,8 @@ fn exit_state() -> String {
         let state = *(st as *const u32); let flag = *(fl as *const u8);
         let wq = WM_QUIT_SEEN.load(Ordering::SeqCst);
         format!("quit byte {qb}, app state {state}, app flag {flag}, WM_QUIT received {wq}x -> ended by {}",
-            if wq > 0 { "a WM_QUIT message" } else if qb > 0 { "the game object's quit byte" } else if state == 1 && flag != 0 { "the app-state condition" } else { "none of the known conditions" })
+            if wq > 0 { "a WM_QUIT message" } else if qb > 0 { "the game object's quit byte" } else if state == 1 && flag != 0 { "the app-state condition" }
+            else if game == 0 { "a normal quit (the game had already shut its game object down; quit byte -1 = object gone)" } else { "none of the known conditions" })
     }
 }
 
