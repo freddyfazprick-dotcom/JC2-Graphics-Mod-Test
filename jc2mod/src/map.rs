@@ -17,6 +17,12 @@ pub struct Map {
     /// byte is set: `game = *(0x11922fc)`, quit byte at `game + 0x5c` (read by 0x476e60: mov al,[ecx+0x5c]; ret).
     pub game_ptr: usize,
     pub quit_byte_offset: usize,
+    /// The main loop also ends when app_state == 1 and app_flag != 0 (JustCause2.exe+0x21cdf).
+    pub app_state: usize,
+    pub app_flag: usize,
+    /// The game's assertion handler: assert(expr, function, file, line), cdecl. Compiled to a bare `ret` in the release
+    /// build, but still called (20,934 call sites) - only when a check FAILS - with the failed condition's text.
+    pub assert_fn: Target,
 }
 
 static STEAM_2026_12: Map = Map {
@@ -30,6 +36,9 @@ static STEAM_2026_12: Map = Map {
     file_lock_ptr: 0x0129_db88,
     game_ptr: 0x0119_22fc,
     quit_byte_offset: 0x5c,
+    app_state: 0x0119_2324,
+    app_flag: 0x0119_273d,
+    assert_fn: Target { name: "assert handler", addr: 0x0067_7ff0, expect: &[0xC3, 0xCC, 0xCC, 0xCC, 0xCC], steal: 5 },
 };
 
 pub fn for_build(b: &Build) -> Option<&'static Map> {

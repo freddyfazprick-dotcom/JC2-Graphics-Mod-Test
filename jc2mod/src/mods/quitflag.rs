@@ -83,7 +83,7 @@ unsafe extern "system" fn watcher(p: *mut c_void) -> u32 {
 }
 
 pub fn install(cfg: &crate::config::Config, map: &'static crate::map::Map) {
-    if !cfg.flag("QuitFlag", true) { crate::log!("QuitFlag: off in JC2Mod.ini"); return; }
+    if !cfg.flag("QuitFlag", false) { crate::log!("QuitFlag: off (CPU debug registers made the game quit on its own; QuitFlag=1 to force)"); return; }
     unsafe {
         AddVectoredExceptionHandler(1, Some(veh));
         let h = windows_sys::Win32::System::Threading::CreateThread(core::ptr::null(), 0, Some(watcher), map as *const _ as *const c_void, 0, core::ptr::null_mut());

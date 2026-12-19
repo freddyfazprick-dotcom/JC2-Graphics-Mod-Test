@@ -2,6 +2,7 @@
 pub mod bootprof;
 pub mod crtguard;
 pub mod dialogs;
+pub mod errorsweep;
 pub mod quitwatch;
 pub mod nocuda;
 mod skip_logos;
@@ -12,6 +13,8 @@ use crate::config::Config;
 use crate::map::Map;
 
 pub fn install_all(cfg: &Config, map: &'static Map) {
+    *crate::crashdump::EXIT_PROBE.lock().unwrap_or_else(|p| p.into_inner()) = Some((map.game_ptr, map.quit_byte_offset, map.app_state, map.app_flag));
+    errorsweep::install(cfg, Some(map));
     filerace::install(cfg, map);
     quitflag::install(cfg, map);
     skip_logos::install(cfg, map);

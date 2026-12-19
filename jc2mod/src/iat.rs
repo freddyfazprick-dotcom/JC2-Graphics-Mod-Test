@@ -49,3 +49,15 @@ unsafe fn cstr(p: usize) -> &'static str {
     let mut n = 0; while *((p + n) as *const u8) != 0 { n += 1; }
     core::str::from_utf8(core::slice::from_raw_parts(p as *const u8, n)).unwrap_or("")
 }
+
+/// Hook one import in every module of the process (except JC2Mod itself). Returns how many modules were patched.
+pub unsafe fn hook_all_modules(dll: &str, func: &str, new: usize, out_orig: *mut usize) -> usize {
+    use windows_sys::Win32::System::ProcessStatus::EnumProcessModules;
+    let mut mods = [core::ptr::null_mut(); 512]; let mut need = 0u32;
+    if EnumProcessModules(windows_sys::Win32::System::Threading::GetCurrentProcess(), mods.as_mut_ptr(), core::mem::size_of_val(&mods) as u32, &mut need) == 0 { return 0; }
+    let n = (need as usize / core::mem::size_of::<usize>()).min(512);
+    let me = windows_sys::Win32::System::LibraryLoader::GetModuleHandleA(b"JC2Mod.dll\0".as_ptr());
+    let mut hooked = 0;
+    for &m in &mods[..n] { if m != me && hook_into(m as usize, dll, func, new, out_orig).is_some() { hooked += 1; } }
+    hooked
+}

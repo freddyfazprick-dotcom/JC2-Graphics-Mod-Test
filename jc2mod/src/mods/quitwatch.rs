@@ -11,6 +11,42 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{CallWindowProcW, SetWindowLong
 static mut O_PQM: usize = 0; static mut O_DW: usize = 0;
 static mut O_PMA: usize = 0; static mut O_PMW: usize = 0; static mut O_SMA: usize = 0; static mut O_SMW: usize = 0;
 static OLD_PROC: AtomicIsize = AtomicIsize::new(0);
+static mut O_PEEK: usize = 0; static mut O_PQM_ALL: usize = 0; static mut O_PTMA: usize = 0; static mut O_PTMW: usize = 0;
+
+unsafe extern "system" fn h_peek(m: *mut windows_sys::Win32::UI::WindowsAndMessaging::MSG, h: HWND, a: u32, b: u32, r: u32) -> BOOL {
+    let ok = core::mem::transmute::<usize, unsafe extern "system" fn(*mut windows_sys::Win32::UI::WindowsAndMessaging::MSG, HWND, u32, u32, u32) -> BOOL>(O_PEEK)(m, h, a, b, r);
+    if ok != 0 && !m.is_null() && (*m).message == 0x12 {
+        crate::crashdump::WM_QUIT_SEEN.fetch_add(1, Ordering::SeqCst);
+        crate::flight::event(format!("WM_QUIT arrived in the game's message loop (exit code {})", (*m).wParam));
+        crate::log!("QuitWatch: WM_QUIT arrived in the game's message loop (exit code {}) - something posted a quit to the game's thread", (*m).wParam);
+    }
+    ok
+}
+unsafe extern "system" fn h_pqm_any(code: i32) {
+    note(format!("PostQuitMessage({code}) called (any module)"));
+    core::mem::transmute::<usize, unsafe extern "system" fn(i32)>(O_PQM_ALL)(code)
+}
+unsafe extern "system" fn h_ptma(t: u32, m: u32, w: WPARAM, l: LPARAM) -> BOOL {
+    if m == 0x12 || m == 0x10 { note(format!("PostThreadMessageA(thread {t}, {})", if m == 0x12 { "WM_QUIT" } else { "WM_CLOSE" })); }
+    core::mem::transmute::<usize, unsafe extern "system" fn(u32, u32, WPARAM, LPARAM) -> BOOL>(O_PTMA)(t, m, w, l)
+}
+unsafe extern "system" fn h_ptmw(t: u32, m: u32, w: WPARAM, l: LPARAM) -> BOOL {
+    if m == 0x12 || m == 0x10 { note(format!("PostThreadMessageW(thread {t}, {})", if m == 0x12 { "WM_QUIT" } else { "WM_CLOSE" })); }
+    core::mem::transmute::<usize, unsafe extern "system" fn(u32, u32, WPARAM, LPARAM) -> BOOL>(O_PTMW)(t, m, w, l)
+}
+/// Hook an import in every module loaded in the game (not only the exe).
+unsafe fn hook_everywhere(func: &str, new: usize, slot: *mut usize) -> usize {
+    use windows_sys::Win32::System::ProcessStatus::{EnumProcessModules};
+    let mut mods = [core::ptr::null_mut(); 512]; let mut need = 0u32;
+    if EnumProcessModules(windows_sys::Win32::System::Threading::GetCurrentProcess(), mods.as_mut_ptr(), core::mem::size_of_val(&mods) as u32, &mut need) == 0 { return 0; }
+    let n = (need as usize / core::mem::size_of::<usize>()).min(512); let mut hooked = 0;
+    let me = windows_sys::Win32::System::LibraryLoader::GetModuleHandleA(b"JC2Mod.dll\0".as_ptr());
+    for &m in &mods[..n] {
+        if m == me { continue; }
+        if crate::iat::hook_into(m as usize, "USER32.dll", func, new, slot).is_some() { hooked += 1; }
+    }
+    hooked
+}
 
 fn name(msg: u32, wp: usize) -> Option<&'static str> {
     match msg { 0x0002 => Some("WM_DESTROY"), 0x0010 => Some("WM_CLOSE"), 0x0012 => Some("WM_QUIT"), 0x0011 => Some("WM_QUERYENDSESSION"),
@@ -50,6 +86,14 @@ pub fn install() {
             if crate::iat::hook_into(exe, "USER32.dll", f, new, slot).is_some() { n += 1; }
         }
     }
-    crate::log!("QuitWatch: {n} quit-related imports watched; the game window is watched once it exists");
+    let (a, b, c, d) = unsafe {
+        let exe = windows_sys::Win32::System::LibraryLoader::GetModuleHandleA(core::ptr::null()) as usize;
+        (crate::iat::hook_into(exe, "USER32.dll", "PeekMessageA", h_peek as *const () as usize, &raw mut O_PEEK).is_some(),
+         hook_everywhere("PostQuitMessage", h_pqm_any as *const () as usize, &raw mut O_PQM_ALL),
+         hook_everywhere("PostThreadMessageA", h_ptma as *const () as usize, &raw mut O_PTMA),
+         hook_everywhere("PostThreadMessageW", h_ptmw as *const () as usize, &raw mut O_PTMW))
+    };
+    crate::log!("QuitWatch: {n} quit-related exe imports watched; WM_QUIT arrival {}; PostQuitMessage in {b} modules, PostThreadMessage in {} modules; the game window is watched once it exists",
+                if a { "watched" } else { "NOT watched" }, c + d);
     let _: Option<*mut c_void> = None;
 }

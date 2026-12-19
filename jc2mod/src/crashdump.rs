@@ -30,6 +30,20 @@ static DUMPED_FATAL: AtomicBool = AtomicBool::new(false);
 static mut O_TERMINATE: usize = 0; static mut O_EXIT: usize = 0; static mut O_SUEF: usize = 0;
 static HANG_SECONDS: AtomicU32 = AtomicU32::new(10);
 static EXIT_DUMPS: AtomicBool = AtomicBool::new(true);
+/// Set once the build is known: (game_ptr, quit_byte_offset, app_state, app_flag)
+pub static EXIT_PROBE: std::sync::Mutex<Option<(usize, usize, usize, usize)>> = std::sync::Mutex::new(None);
+pub static WM_QUIT_SEEN: AtomicU32 = AtomicU32::new(0);
+fn exit_state() -> String {
+    let Some((gp, off, st, fl)) = *EXIT_PROBE.lock().unwrap_or_else(|p| p.into_inner()) else { return "no map for this build".into() };
+    unsafe {
+        let game = *(gp as *const usize);
+        let qb = if game != 0 { *((game + off) as *const u8) as i32 } else { -1 };
+        let state = *(st as *const u32); let flag = *(fl as *const u8);
+        let wq = WM_QUIT_SEEN.load(Ordering::SeqCst);
+        format!("quit byte {qb}, app state {state}, app flag {flag}, WM_QUIT received {wq}x -> ended by {}",
+            if wq > 0 { "a WM_QUIT message" } else if qb > 0 { "the game object's quit byte" } else if state == 1 && flag != 0 { "the app-state condition" } else { "none of the known conditions" })
+    }
+}
 
 struct Job { reason: &'static str, tid: u32, ep: *mut EXCEPTION_POINTERS }
 
@@ -149,8 +163,10 @@ pub fn game_callers() -> String {
 unsafe extern "system" fn h_exit(code: u32) -> ! {
     EXITING.store(true, Ordering::SeqCst);
     let who = game_callers();
-    crate::flight::event(format!("ExitProcess({code}) called from {who}"));
+    let why = exit_state();
+    crate::flight::event(format!("ExitProcess({code}) called from {who}; {why}"));
     crate::log!("CrashDumps: the game is quitting (ExitProcess, code {code}); game code on the stack: {who}");
+    crate::log!("CrashDumps: main loop state at exit: {why}");
     if EXIT_DUMPS.load(Ordering::Relaxed) && !DUMPED_FATAL.swap(true, Ordering::SeqCst) { write("exit", core::ptr::null_mut()); }
     core::mem::transmute::<usize, unsafe extern "system" fn(u32) -> !>(O_EXIT)(code)
 }
