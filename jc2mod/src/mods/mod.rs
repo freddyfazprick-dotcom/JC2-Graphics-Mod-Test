@@ -2,6 +2,7 @@
 pub mod bootprof;
 pub mod crtguard;
 pub mod dialogs;
+pub mod quitwatch;
 pub mod nocuda;
 mod skip_logos;
 mod filerace;

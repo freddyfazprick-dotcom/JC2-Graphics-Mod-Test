@@ -117,27 +117,33 @@ unsafe extern "system" fn h_terminate(p: HANDLE, code: u32) -> BOOL {
     core::mem::transmute::<usize, unsafe extern "system" fn(HANDLE, u32) -> BOOL>(O_TERMINATE)(p, code)
 }
 /// Return addresses into game code found on the current stack (who asked for this exit / termination).
-fn game_callers() -> String {
+/// Only values that follow a real call instruction count: e8 rel32, ff 15 [abs32], ff d0-d7 (register),
+/// ff 50-57 disp8 and ff 90-97 disp32 (through a register, e.g. a virtual call).
+pub fn game_callers() -> String {
     let marker = 0u32;
     let sp = &marker as *const u32 as usize;
     let mut out = Vec::new();
     unsafe {
         let exe = GetModuleHandleA(core::ptr::null()) as usize;
-        for i in 0..2048usize {
-            let a = sp + i * 4;
-            let mut mb: windows_sys::Win32::System::Memory::MEMORY_BASIC_INFORMATION = core::mem::zeroed();
-            if i % 1024 == 0 && windows_sys::Win32::System::Memory::VirtualQuery(a as *const c_void, &mut mb, core::mem::size_of_val(&mb)) == 0 { break; }
-            if i % 1024 == 0 && mb.State != windows_sys::Win32::System::Memory::MEM_COMMIT { break; }
+        let mut mb: windows_sys::Win32::System::Memory::MEMORY_BASIC_INFORMATION = core::mem::zeroed();
+        if windows_sys::Win32::System::Memory::VirtualQuery(sp as *const c_void, &mut mb, core::mem::size_of_val(&mb)) == 0 { return "stack unreadable".into(); }
+        let top = mb.BaseAddress as usize + mb.RegionSize;
+        let mut a = sp;
+        while a + 4 <= top && out.len() < 16 {
             let v = *(a as *const usize);
-            // a real return address sits right after a call instruction (e8 rel32, or ff /2 with any operand form)
-            if v > exe + 0x1008 && v < exe + 0x0099_2000 {
+            if v > exe + 0x1010 && v < exe + 0x0099_2000 {
                 let b = core::slice::from_raw_parts((v - 7) as *const u8, 7);
-                let is_call = b[2] == 0xE8 || (0..6).any(|k| b[k] == 0xFF && (b[k + 1] >> 3) & 7 == 2);
-                if is_call { out.push(format!("JustCause2.exe+{:#x}", v - exe)); if out.len() >= 16 { break; } }
+                let call = b[2] == 0xE8
+                    || (b[1] == 0xFF && b[2] == 0x15)
+                    || (b[5] == 0xFF && (0xD0..=0xD7).contains(&b[6]))
+                    || (b[4] == 0xFF && (0x50..=0x57).contains(&b[5]))
+                    || (b[1] == 0xFF && (0x90..=0x97).contains(&b[2]));
+                if call { out.push(format!("JustCause2.exe+{:#x}", v - exe)); }
             }
+            a += 4;
         }
     }
-    if out.is_empty() { "none found".into() } else { out.join(" < ") }
+    if out.is_empty() { "none (called from the very top of the thread: the game's main loop ended normally)".into() } else { out.join(" < ") }
 }
 
 unsafe extern "system" fn h_exit(code: u32) -> ! {
@@ -188,6 +194,7 @@ unsafe extern "system" fn hang_watch(_: *mut c_void) -> u32 {
         let mut wnd: HWND = core::ptr::null_mut();
         EnumWindows(Some(find_window), &mut wnd as *mut HWND as LPARAM);
         if wnd.is_null() { continue; }
+        crate::mods::quitwatch::watch_window(wnd);
         if IsHungAppWindow(wnd) != 0 {
             hung_for += 1;
             if hung_for >= limit && !dumped {

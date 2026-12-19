@@ -48,6 +48,7 @@ fn start() {
     crashdump::install(&cfg);
     mods::crtguard::install(&cfg);
     mods::dialogs::install();
+    mods::quitwatch::install();
     mods::nocuda::install(&cfg);
     mods::bootprof::start(&cfg);
     let build = gamebuild::identify();
