@@ -59,19 +59,25 @@ def sarc_files(data):
     data, entries, compressed, ver = sarc_read(data)
     return [(n, data[o:o + s]) for n, o, s in entries], compressed, ver
 
-def sarc_write(files, compressed=False, ver=2):
-    """files: list of (name, bytes). Same layout rules as the game: 16-aligned index, 16-aligned data."""
-    def idx_size():
-        return sum(4 + len(n) + 8 for n, _ in files)
-    isz = (idx_size() + 15) & ~15
-    off = 16 + isz; table = b''; body = b''
+CHUNK = 0x300000   # the game reads containers in 3 MiB blocks: no file may cross a block boundary
+
+def sarc_write(files, compressed=False, ver=2, isz=None):
+    """files: list of (name, bytes). Same layout rules as the game's own packer (byte-identical rebuild of unchanged
+    containers): 16-aligned index, data 4-byte aligned, and a file that would straddle a 3 MiB block boundary starts
+    on the boundary instead. Compressed containers use zlib level 1 like the originals."""
+    need = sum(4 + len(n) + 8 for n, _ in files)
+    if isz is None or isz < need: isz = (need + 15) & ~15
+    off0 = 16 + isz; table = b''; body = bytearray()
     for n, d in files:
-        while (off + len(body)) % 16: body += b'\0'
-        table += struct.pack('<I', len(n)) + n.encode() + struct.pack('<II', off + len(body), len(d))
+        pos = off0 + len(body)
+        pos = (pos + 3) & ~3
+        if len(d) <= CHUNK and pos // CHUNK != (pos + len(d) - 1) // CHUNK: pos = (pos // CHUNK + 1) * CHUNK
+        body += b'\0' * (pos - off0 - len(body))
+        table += struct.pack('<I', len(n)) + n.encode() + struct.pack('<II', pos, len(d))
         body += d
     table += b'\0' * (isz - len(table))
-    out = struct.pack('<I4sII', 4, b'SARC', ver, isz) + table + body
-    return zlib.compress(out, 9) if compressed else out
+    out = struct.pack('<I4sII', 4, b'SARC', ver, isz) + table + bytes(body)
+    return zlib.compress(out, 1) if compressed else out
 
 # ---------------------------------------------------------------- CLI
 def main():
