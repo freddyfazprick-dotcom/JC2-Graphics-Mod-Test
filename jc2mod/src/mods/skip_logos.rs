@@ -1,0 +1,17 @@
+//! SkipLogos: answer "yes" whenever the title-screen script asks whether to skip the intro logos, so the game goes
+//! straight to the title screen. Replaces the earlier titlescreen.agui/.blz dropzone files.
+use crate::config::Config;
+use crate::map::Map;
+use core::ffi::c_void;
+
+unsafe extern "thiscall" fn detour(_this: *mut c_void, out: *mut u8) {
+    if !out.is_null() { *out = 1; }
+}
+
+pub fn install(cfg: &Config, map: &'static Map) {
+    if !cfg.flag("SkipLogos", true) { crate::log!("SkipLogos: off in JC2Mod.ini"); return; }
+    match unsafe { crate::hook::install(&map.skip_title_logos, detour as *const () as usize) } {
+        Ok(_) => crate::log!("SkipLogos: hooked {} at {:#x}", map.skip_title_logos.name, map.skip_title_logos.addr),
+        Err(e) => crate::log!("SkipLogos: {}", e),
+    }
+}

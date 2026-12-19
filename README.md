@@ -27,6 +27,7 @@ Build output (`dxgi.dll`, `.pdb`) is also left out. The tools rebuild everything
 
 | Path | Contents |
 |---|---|
+| `jc2mod/` | JC2Mod: Rust hook framework (build check, address map, hook engine, mods) - see jc2mod/README.md |
 | `jc2fx/` | `jc2fx.c`, `jc2fx_effects.hlsl` (source), `jc2fx_effects.h` (compiled shader bytecode, generated from the HLSL), `dxgi.def`, `JC2FX.ini`, README |
 | `jc2fx/history/` | earlier versions (v1 to v4.6) |
 | `tools/` | format readers and writers, plus the remaster and patch tools |

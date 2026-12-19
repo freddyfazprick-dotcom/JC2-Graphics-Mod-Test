@@ -1,0 +1,27 @@
+//! Address map: what each game function we use is, per game build. Every entry was found by our own analysis of the
+//! exe and carries the exact bytes expected at that address, so a wrong build or a wrong address is refused at runtime.
+use crate::gamebuild::Build;
+use crate::hook::Target;
+
+pub struct Map {
+    /// Game method behind the Lua call `Game:SkipTitleScreenLogos()` (thiscall, one argument: `bool *out`).
+    /// It reads a one-shot flag, writes it to *out and clears it. The title-screen script skips the
+    /// Eidos/Avalanche/legal screens when *out is true.
+    pub skip_title_logos: Target,
+}
+
+static STEAM_2026_12: Map = Map {
+    skip_title_logos: Target {
+        name: "Game::SkipTitleScreenLogos",
+        addr: 0x0056_3270,
+        expect: &[0x55, 0x8B, 0xEC, 0x53, 0xBB, 0x01, 0x00, 0x00, 0x00], // push ebp; mov ebp,esp; push ebx; mov ebx,1
+        steal: 9,
+    },
+};
+
+pub fn for_build(b: &Build) -> Option<&'static Map> {
+    match b.text_fnv {
+        0x2ba4f8a1_2fac3349 => Some(&STEAM_2026_12),
+        _ => None,
+    }
+}

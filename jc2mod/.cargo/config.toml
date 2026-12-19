@@ -1,0 +1,9 @@
+[build]
+target = "i686-pc-windows-gnu"
+
+[target.i686-pc-windows-gnu]
+linker = "tools/zigcc-i686.sh"
+rustflags = ["-C", "panic=abort", "-C", "target-feature=+crt-static"]
+
+[profile.release]
+panic = "abort"
