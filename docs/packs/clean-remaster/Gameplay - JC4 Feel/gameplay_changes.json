@@ -1,0 +1,513 @@
+[
+ {
+  "file": "grapplingparams.bin",
+  "path": "/0/#6e1a29fd/pull_force",
+  "old": 500.0,
+  "new": 800.0,
+  "why": "stronger grapple pull"
+ },
+ {
+  "file": "grapplingparams.bin",
+  "path": "/0/#6e1a29fd/#72104687",
+  "old": 8100.0,
+  "new": 14400.0,
+  "why": "grapple range 90 m -> 120 m (stored squared)"
+ },
+ {
+  "file": "grapplingparams.bin",
+  "path": "/0/#6e1a29fd/wire_durability",
+  "old": 120.0,
+  "new": 240.0,
+  "why": "tethers hold twice as long"
+ },
+ {
+  "file": "player.bin",
+  "path": "/0/player/HealthSystem/health",
+  "old": 400.0,
+  "new": 600.0,
+  "why": "Rico health 400 -> 600"
+ },
+ {
+  "file": "player.bin",
+  "path": "/0/player/HealthSystem/resistance_regen_rate",
+  "old": 50.0,
+  "new": 90.0,
+  "why": "faster recovery"
+ },
+ {
+  "file": "player.bin",
+  "path": "/0/player/HealthSystem/resistance_regen_delay",
+  "old": 5.0,
+  "new": 2.5,
+  "why": "recovery starts after 2.5 s instead of 5 s"
+ },
+ {
+  "file": "player.bin",
+  "path": "/0/player/PlayerMechanics/JumpAndFall/InputJumpVelocityGain",
+  "old": 5.0,
+  "new": 6.0,
+  "why": "higher jump"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_41/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_38/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_1/reloadtime",
+  "old": 0.800000011920929,
+  "new": 0.5600000083446502,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_42/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_37/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_36/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_34/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_6/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_28/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_15/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_20/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_7/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_25/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_44/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_27/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_2/reloadtime",
+  "old": 0.800000011920929,
+  "new": 0.5600000083446502,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_39/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_9/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_21/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_17/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_19/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_4/reloadtime",
+  "old": 1.2000000476837158,
+  "new": 0.8400000333786011,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_30/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_23/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_43/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_33/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_14/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_31/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_18/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_11/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_22/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_32/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_35/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_47/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_24/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_3/reloadtime",
+  "old": 0.800000011920929,
+  "new": 0.5600000083446502,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_12/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_48/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_45/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_5/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_40/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_29/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_16/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_10/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_26/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_8/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_0/reloadtime",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_46/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_13/reloadtime",
+  "old": 1.100000023841858,
+  "new": 0.7700000166893005,
+  "why": "faster reloads"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_41/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_38/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_37/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_36/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_34/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_25/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_39/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_21/ai_parameters/max_spread_angle",
+  "old": 2.0,
+  "new": 1.6,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_30/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_23/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_33/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_31/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_32/ai_parameters/max_spread_angle",
+  "old": 2.0,
+  "new": 1.6,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_35/ai_parameters/max_spread_angle",
+  "old": 2.0,
+  "new": 1.6,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_24/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_40/ai_parameters/max_spread_angle",
+  "old": 2.0,
+  "new": 1.6,
+  "why": "tighter aim"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_46/ai_parameters/max_spread_angle",
+  "old": 1.2000000476837158,
+  "new": 0.9600000381469727,
+  "why": "tighter aim"
+ }
+]

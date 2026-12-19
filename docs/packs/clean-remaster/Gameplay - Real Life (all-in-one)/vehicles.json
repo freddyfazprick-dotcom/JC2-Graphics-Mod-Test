@@ -1,0 +1,810 @@
+{
+ "lave.v001_sedan.ee": {
+  "spec": "v001_sedan",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v001_sedan.eez": {
+  "spec": "v001_sedan",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_combi.ee": {
+  "spec": "v002_combi",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_combi.eez": {
+  "spec": "v002_combi",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_police.ee": {
+  "spec": "v002_police",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_police.eez": {
+  "spec": "v002_police",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_sedan.ee": {
+  "spec": "v002_sedan",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_sedan.eez": {
+  "spec": "v002_sedan",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_sedan_taxi.ee": {
+  "spec": "v002_sedan_taxi",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_sedan_taxi.eez": {
+  "spec": "v002_sedan_taxi",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_sport.ee": {
+  "spec": "v002_sport",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v002_sport.eez": {
+  "spec": "v002_sport",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_cover.ee": {
+  "spec": "v003_cover",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_cover.eez": {
+  "spec": "v003_cover",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_hardtop.ee": {
+  "spec": "v003_hardtop",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_hardtop.eez": {
+  "spec": "v003_hardtop",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_icecream.ee": {
+  "spec": "v003_icecream",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_icecream.eez": {
+  "spec": "v003_icecream",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_icecreamdlc.ee": {
+  "spec": "v003_icecreamdlc",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 2
+ },
+ "lave.v003_icecreamdlc.eez": {
+  "spec": "v003_icecreamdlc",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 2
+ },
+ "lave.v003_lorry.ee": {
+  "spec": "v003_lorry",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_lorry.eez": {
+  "spec": "v003_lorry",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_tourist.ee": {
+  "spec": "v003_tourist",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_tourist.eez": {
+  "spec": "v003_tourist",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_work.ee": {
+  "spec": "v003_work",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v003_work.eez": {
+  "spec": "v003_work",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_busreavers.ee": {
+  "spec": "v004_truck",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_busreavers.eez": {
+  "spec": "v004_truck",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_buss.ee": {
+  "spec": "v004_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_buss.eez": {
+  "spec": "v004_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_garbage.ee": {
+  "spec": "v004_truck_garbage",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_garbage.eez": {
+  "spec": "v004_truck_garbage",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_regular.ee": {
+  "spec": "v004_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_regular.eez": {
+  "spec": "v004_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_transport.ee": {
+  "spec": "v004_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v004_truck_transport.eez": {
+  "spec": "v004_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v005_tuktuk_civ.ee": {
+  "spec": "v005_tuktuk",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v005_tuktuk_civ.eez": {
+  "spec": "v005_tuktuk",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v005_tuktuk_dlc.ee": {
+  "spec": "v005_tuktuk",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v005_tuktuk_dlc.eez": {
+  "spec": "v005_tuktuk",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v005_tuktuk_taxi.ee": {
+  "spec": "v005_tuktuk",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v005_tuktuk_taxi.eez": {
+  "spec": "v005_tuktuk",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v006_moped.ee": {
+  "spec": "v006_moped",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 0
+ },
+ "lave.v006_moped.eez": {
+  "spec": "v006_moped",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 0
+ },
+ "lave.v006_vespa.ee": {
+  "spec": "v006_vespa",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v006_vespa.eez": {
+  "spec": "v006_vespa",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v007_classic_mc.ee": {
+  "spec": "v007_classic_mc",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v007_classic_mc.eez": {
+  "spec": "v007_classic_mc",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v007_heavy.ee": {
+  "spec": "v007_heavy",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v007_heavy.eez": {
+  "spec": "v007_heavy",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v007_military.ee": {
+  "spec": "v007_military",
+  "textures": 3
+ },
+ "lave.v007_military.eez": {
+  "spec": "v007_military",
+  "textures": 3
+ },
+ "lave.v007_sport.ee": {
+  "spec": "v007_sport",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v007_sport.eez": {
+  "spec": "v007_sport",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v012_military_tank_small.ee": {
+  "spec": "v012_military_tank_small",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "armour",
+  "fields_changed": 6
+ },
+ "lave.v012_military_tank_small.eez": {
+  "spec": "v012_military_tank_small",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "armour",
+  "fields_changed": 6
+ },
+ "lave.v014_jeep.ee": {
+  "spec": "v014_jeep",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v014_jeep.eez": {
+  "spec": "v014_jeep",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v015_military_vehicle.ee": {
+  "spec": "v015_military_vehicle",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v015_military_vehicle.eez": {
+  "spec": "v015_military_vehicle",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v016_military_apc.ee": {
+  "spec": "v016_military_apc",
+  "textures": 8,
+  "handling": "JC2 (unchanged)",
+  "armour": "armour",
+  "fields_changed": 1
+ },
+ "lave.v016_military_apc.eez": {
+  "spec": "v016_military_apc",
+  "textures": 8,
+  "handling": "JC2 (unchanged)",
+  "armour": "armour",
+  "fields_changed": 1
+ },
+ "lave.v017_military_jeep.ee": {
+  "spec": "v017_military_jeep",
+  "textures": 9,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v017_military_jeep.eez": {
+  "spec": "v017_military_jeep",
+  "textures": 9,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v018_military_buggy.ee": {
+  "spec": "v018_military_buggy",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v018_military_buggy.eez": {
+  "spec": "v018_military_buggy",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v020_sugga.ee": {
+  "spec": "v020_sugga",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v020_sugga.eez": {
+  "spec": "v020_sugga",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v020_sugga_blaine.ee": {
+  "spec": "v020_sugga",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 3
+ },
+ "lave.v020_sugga_blaine.eez": {
+  "spec": "v020_sugga",
+  "textures": 7,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 3
+ },
+ "lave.v022_heavydrop_jeep.ee": {
+  "spec": "v022_heavydrop_jeep",
+  "textures": 9,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 6
+ },
+ "lave.v022_heavydrop_jeep.eez": {
+  "spec": "v022_heavydrop_jeep",
+  "textures": 9,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 6
+ },
+ "lave.v023_customcar.ee": {
+  "spec": "v023_customcar",
+  "textures": 8,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 6
+ },
+ "lave.v023_customcar.eez": {
+  "spec": "v023_customcar",
+  "textures": 8,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 6
+ },
+ "lave.v024_sportscar.ee": {
+  "spec": "v024_sportscar",
+  "textures": 9,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 6
+ },
+ "lave.v024_sportscar.eez": {
+  "spec": "v024_sportscar",
+  "textures": 9,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 6
+ },
+ "lave.v025_sportcar.ee": {
+  "spec": "v025_sportcar",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v025_sportcar.eez": {
+  "spec": "v025_sportcar",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v028_luxuary_sportcar.ee": {
+  "spec": "v028_luxuary_sportcar",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v028_luxuary_sportcar.eez": {
+  "spec": "v028_luxuary_sportcar",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v030_super_sportcar.ee": {
+  "spec": "v030_super_sportcar",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v030_super_sportcar.eez": {
+  "spec": "v030_super_sportcar",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v034_sport_buggy.ee": {
+  "spec": "v034_sport_buggy",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v034_sport_buggy.eez": {
+  "spec": "v034_sport_buggy",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v035_sport_custom.ee": {
+  "spec": "v035_sport_custom",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v035_sport_custom.eez": {
+  "spec": "v035_sport_custom",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v036_city_jeep.ee": {
+  "spec": "v036_city_jeep",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v036_city_jeep.eez": {
+  "spec": "v036_city_jeep",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v037_sheldon_truck.ee": {
+  "spec": "v037_sheldon_truck",
+  "textures": 8,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v037_sheldon_truck.eez": {
+  "spec": "v037_sheldon_truck",
+  "textures": 8,
+  "handling": "JC2 (unchanged)",
+  "armour": "mil",
+  "fields_changed": 1
+ },
+ "lave.v041_tractor.ee": {
+  "spec": "v041_tractor",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v041_tractor.eez": {
+  "spec": "v041_tractor",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v044truck.ee": {
+  "spec": "v044truck",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v044truck.eez": {
+  "spec": "v044truck",
+  "textures": 6,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v045_firetruck.ee": {
+  "spec": "v045_firetruck",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v045_firetruck.eez": {
+  "spec": "v045_firetruck",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v046_buscoach.ee": {
+  "spec": "v046_buscoach",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v046_buscoach.eez": {
+  "spec": "v046_buscoach",
+  "textures": 2,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v047_jeep_small.ee": {
+  "spec": "v047_jeep_small",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v047_jeep_small.eez": {
+  "spec": "v047_jeep_small",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v048_bus_civ.ee": {
+  "spec": "v048_bus_civ",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v048_bus_civ.eez": {
+  "spec": "v048_bus_civ",
+  "textures": 4,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v050_large_super_truck.ee": {
+  "spec": "v050_large_super_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v050_large_super_truck.eez": {
+  "spec": "v050_large_super_truck",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v052_classic.ee": {
+  "spec": "v052_classic",
+  "textures": 5
+ },
+ "lave.v052_classic.eez": {
+  "spec": "v052_classic",
+  "textures": 5
+ },
+ "lave.v052_motorcross.ee": {
+  "spec": "v052_motorcross",
+  "textures": 5
+ },
+ "lave.v052_motorcross.eez": {
+  "spec": "v052_motorcross",
+  "textures": 5
+ },
+ "lave.v055_vespa.ee": {
+  "spec": "v055_vespa",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v055_vespa.eez": {
+  "spec": "v055_vespa",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v056_atv.ee": {
+  "spec": "v056_atv",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 6
+ },
+ "lave.v056_atv.eez": {
+  "spec": "v056_atv",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 6
+ },
+ "lave.v056_atv_world.ee": {
+  "spec": "v056_atv",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v056_atv_world.eez": {
+  "spec": "v056_atv",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v108_armored_transport.ee": {
+  "spec": "v108_armored_transport",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "armour",
+  "fields_changed": 1
+ },
+ "lave.v108_armored_transport.eez": {
+  "spec": "v108_armored_transport",
+  "textures": 5,
+  "handling": "JC2 (unchanged)",
+  "armour": "armour",
+  "fields_changed": 1
+ },
+ "lave.v109_limo.ee": {
+  "spec": "v109_limo",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ },
+ "lave.v109_limo.eez": {
+  "spec": "v109_limo",
+  "textures": 3,
+  "handling": "JC2 (unchanged)",
+  "armour": "civ",
+  "fields_changed": 1
+ }
+}

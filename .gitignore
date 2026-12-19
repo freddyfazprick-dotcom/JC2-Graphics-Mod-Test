@@ -1,0 +1,23 @@
+# build output
+*.dll
+*.pdb
+*.lib
+*.exe
+*.zip
+__pycache__/
+*.pyc
+# game files and game-derived data (personal use only, never redistributed)
+*.shader_bundle
+*.arc
+*.tab
+*.blz
+*.ee
+*.eez
+*.nlz
+*.flz
+*.bin
+*.dds
+*.light_info
+dropzone/
+# secrets
+.env*

@@ -1,0 +1,860 @@
+[
+ {
+  "path": "/0/weapons/weapon_1/ammo_velocity",
+  "old": 750.0,
+  "new": 381.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) muzzle velocity 381 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_1/ammo_max_range",
+  "old": 100.0,
+  "new": 150.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) range 150 m"
+ },
+ {
+  "path": "/0/weapons/weapon_1/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_1/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 381.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_1/reloadtime",
+  "old": 0.800000011920929,
+  "new": 2.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_10/ammo_velocity",
+  "old": 500.0,
+  "new": 1175.0,
+  "why": "Flak: 35x228 mm Oerlikon muzzle velocity 1175 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_10/ammo_max_range",
+  "old": 1000.0,
+  "new": 1500.0,
+  "why": "Flak: 35x228 mm Oerlikon range 1500 m (real 4000 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_10/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Flak: 35x228 mm Oerlikon tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_10/tracer_fire_velocity",
+  "old": 500.0,
+  "new": 1175.0,
+  "why": "Flak: 35x228 mm Oerlikon tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_12/ammo_velocity",
+  "old": 1000.0,
+  "new": 1050.0,
+  "why": "Vulcan: 20x102 mm (M61 Vulcan) muzzle velocity 1050 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_12/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Vulcan: 20x102 mm (M61 Vulcan) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_12/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 1050.0,
+  "why": "Vulcan: 20x102 mm (M61 Vulcan) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_13/ammo_velocity",
+  "old": 200.0,
+  "new": 600.0,
+  "why": "RocketARVE: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_14/ammo_velocity",
+  "old": 2000.0,
+  "new": 850.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 muzzle velocity 850 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_14/ammo_max_range",
+  "old": 900.0,
+  "new": 1200.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 range 1200 m"
+ },
+ {
+  "path": "/0/weapons/weapon_14/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_14/tracer_fire_velocity",
+  "old": 600.0,
+  "new": 850.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_14/reloadtime",
+  "old": 1.100000023841858,
+  "new": 3.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 trained-shooter reload 3.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_14/recoil_camerafactor",
+  "old": 0.05999999865889549,
+  "new": 0.0591,
+  "why": "Sniper: 7.62x51 mm NATO M80 recoil from 15.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_15/ammo_velocity",
+  "old": 400.0,
+  "new": 840.0,
+  "why": "Sentry_Gun: 7.62x51 mm NATO muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_15/ammo_max_range",
+  "old": 300.0,
+  "new": 800.0,
+  "why": "Sentry_Gun: 7.62x51 mm NATO range 800 m"
+ },
+ {
+  "path": "/0/weapons/weapon_15/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Sentry_Gun: 7.62x51 mm NATO tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_15/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 840.0,
+  "why": "Sentry_Gun: 7.62x51 mm NATO tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_16/ammo_velocity",
+  "old": 70.0,
+  "new": 570.0,
+  "why": "SAM: 9K38 Igla, mean speed muzzle velocity 570 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_16/ammo_max_range",
+  "old": 500.0,
+  "new": 1500.0,
+  "why": "SAM: 9K38 Igla, mean speed range 1500 m (real 5200 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_17/ammo_velocity",
+  "old": 400.0,
+  "new": 800.0,
+  "why": "BigCannon: 155 mm howitzer muzzle velocity 800 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_17/ammo_max_range",
+  "old": 800.0,
+  "new": 1500.0,
+  "why": "BigCannon: 155 mm howitzer range 1500 m (real 8000 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_17/tracer_fire_velocity",
+  "old": 500.0,
+  "new": 800.0,
+  "why": "BigCannon: 155 mm howitzer tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_18/ammo_velocity",
+  "old": 750.0,
+  "new": 825.0,
+  "why": "MachineGun: 7.62x54R (PKM) muzzle velocity 825 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_18/ammo_max_range",
+  "old": 300.0,
+  "new": 1000.0,
+  "why": "MachineGun: 7.62x54R (PKM) range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_18/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MachineGun: 7.62x54R (PKM) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_18/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 825.0,
+  "why": "MachineGun: 7.62x54R (PKM) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_18/reloadtime",
+  "old": 1.100000023841858,
+  "new": 6.0,
+  "why": "MachineGun: 7.62x54R (PKM) trained-shooter reload 6.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_18/recoil_camerafactor",
+  "old": 0.05000000074505806,
+  "new": 0.0431,
+  "why": "MachineGun: 7.62x54R (PKM) recoil from 8.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_19/ammo_velocity",
+  "old": 800.0,
+  "new": 853.0,
+  "why": "MinigunARVE: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_19/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunARVE: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_19/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 853.0,
+  "why": "MinigunARVE: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_2/ammo_velocity",
+  "old": 750.0,
+  "new": 440.0,
+  "why": "Revolver: .44 Magnum muzzle velocity 440 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_2/ammo_max_range",
+  "old": 100.0,
+  "new": 200.0,
+  "why": "Revolver: .44 Magnum range 200 m"
+ },
+ {
+  "path": "/0/weapons/weapon_2/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Revolver: .44 Magnum no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_2/tracer_fire_velocity",
+  "old": 90.0,
+  "new": 440.0,
+  "why": "Revolver: .44 Magnum tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_2/reloadtime",
+  "old": 0.800000011920929,
+  "new": 3.5,
+  "why": "Revolver: .44 Magnum trained-shooter reload 3.5 s"
+ },
+ {
+  "path": "/0/weapons/weapon_2/recoil_camerafactor",
+  "old": 0.07999999821186066,
+  "new": 0.0591,
+  "why": "Revolver: .44 Magnum recoil from 15.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_20/ammo_velocity",
+  "old": 750.0,
+  "new": 890.0,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) muzzle velocity 890 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_20/ammo_max_range",
+  "old": 300.0,
+  "new": 1500.0,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) range 1500 m (real 1800 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_20/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_20/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 890.0,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_21/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "RocketLAVE: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_23/ammo_velocity",
+  "old": 200.0,
+  "new": 853.0,
+  "why": "MinigunLAVE: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_23/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunLAVE: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_23/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "MinigunLAVE: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_24/ammo_velocity",
+  "old": 500.0,
+  "new": 890.0,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) muzzle velocity 890 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_24/ammo_max_range",
+  "old": 1000.0,
+  "new": 1500.0,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) range 1500 m (real 1800 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_24/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_24/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 890.0,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_25/ammo_velocity",
+  "old": 800.0,
+  "new": 853.0,
+  "why": "MinigunTank: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_25/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunTank: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_25/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "MinigunTank: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_26/ammo_velocity",
+  "old": 750.0,
+  "new": 890.0,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) muzzle velocity 890 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_26/ammo_max_range",
+  "old": 300.0,
+  "new": 1500.0,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) range 1500 m (real 1800 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_26/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_26/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 890.0,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_3/ammo_velocity",
+  "old": 750.0,
+  "new": 365.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off muzzle velocity 365 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_3/ammo_max_range",
+  "old": 100.0,
+  "new": 50.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off range 50 m"
+ },
+ {
+  "path": "/0/weapons/weapon_3/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_3/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 365.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_3/reloadtime",
+  "old": 0.800000011920929,
+  "new": 2.5,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off trained-shooter reload 2.5 s"
+ },
+ {
+  "path": "/0/weapons/weapon_3/recoil_camerafactor",
+  "old": 0.15000000596046448,
+  "new": 0.0903,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off recoil from 35.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_30/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_30/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V022-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_30/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_31/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_31/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V022-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_31/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_32/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "V022-VHLRKT: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_33/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_33/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V023-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_33/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_34/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_34/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V023-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_34/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_35/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "V023-VHLRKT: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_36/ammo_velocity",
+  "old": 750.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_36/ammo_max_range",
+  "old": 300.0,
+  "new": 1000.0,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_36/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_36/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_37/ammo_velocity",
+  "old": 750.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_37/ammo_max_range",
+  "old": 300.0,
+  "new": 1000.0,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_37/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_37/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_38/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_38/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V089-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_38/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_39/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_39/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V089-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_39/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_4/ammo_velocity",
+  "old": 750.0,
+  "new": 400.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot muzzle velocity 400 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_4/ammo_max_range",
+  "old": 100.0,
+  "new": 60.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot range 60 m"
+ },
+ {
+  "path": "/0/weapons/weapon_4/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_4/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 400.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_4/reloadtime",
+  "old": 1.2000000476837158,
+  "new": 4.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot trained-shooter reload 4.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_4/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0763,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot recoil from 25.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_40/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "V089-VHLRKT: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_41/ammo_velocity",
+  "old": 500.0,
+  "new": 840.0,
+  "why": "V059_MG: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_41/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V059_MG: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_41/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V059_MG: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_44/ammo_velocity",
+  "old": 750.0,
+  "new": 853.0,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_44/ammo_max_range",
+  "old": 600.0,
+  "new": 1000.0,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_44/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_44/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_46/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V039-VHLMG: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_46/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V039-VHLMG: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_46/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V039-VHLMG: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_47/ammo_velocity",
+  "old": 60.0,
+  "new": 76.0,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) muzzle velocity 76 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_47/ammo_max_range",
+  "old": 300.0,
+  "new": 350.0,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) range 350 m"
+ },
+ {
+  "path": "/0/weapons/weapon_47/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.0,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_47/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0682,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) recoil from 20.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_48/ammo_velocity",
+  "old": 60.0,
+  "new": 76.0,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) muzzle velocity 76 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_48/ammo_max_range",
+  "old": 300.0,
+  "new": 350.0,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) range 350 m"
+ },
+ {
+  "path": "/0/weapons/weapon_48/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.0,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_48/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0682,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) recoil from 20.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_5/ammo_velocity",
+  "old": 750.0,
+  "new": 910.0,
+  "why": "Assault: 5.56x45 mm NATO M855 muzzle velocity 910 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_5/ammo_max_range",
+  "old": 300.0,
+  "new": 600.0,
+  "why": "Assault: 5.56x45 mm NATO M855 range 600 m"
+ },
+ {
+  "path": "/0/weapons/weapon_5/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Assault: 5.56x45 mm NATO M855 tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_5/tracer_fire_velocity",
+  "old": 120.0,
+  "new": 910.0,
+  "why": "Assault: 5.56x45 mm NATO M855 tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_5/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.6,
+  "why": "Assault: 5.56x45 mm NATO M855 trained-shooter reload 2.6 s"
+ },
+ {
+  "path": "/0/weapons/weapon_5/recoil_camerafactor",
+  "old": 0.05000000074505806,
+  "new": 0.0374,
+  "why": "Assault: 5.56x45 mm NATO M855 recoil from 6.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_6/ammo_velocity",
+  "old": 750.0,
+  "new": 320.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) muzzle velocity 320 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_6/ammo_max_range",
+  "old": 300.0,
+  "new": 150.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) range 150 m"
+ },
+ {
+  "path": "/0/weapons/weapon_6/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_6/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 320.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_6/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.4,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) trained-shooter reload 2.4 s"
+ },
+ {
+  "path": "/0/weapons/weapon_6/recoil_camerafactor",
+  "old": 0.029999999329447746,
+  "new": 0.0187,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) recoil from 1.5 J"
+ },
+ {
+  "path": "/0/weapons/weapon_7/ammo_velocity",
+  "old": 750.0,
+  "new": 853.0,
+  "why": "Minigun: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_7/ammo_max_range",
+  "old": 600.0,
+  "new": 1000.0,
+  "why": "Minigun: 7.62x51 mm NATO (M134) range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_7/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Minigun: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_7/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "Minigun: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_8/ammo_velocity",
+  "old": 100.0,
+  "new": 200.0,
+  "why": "RocketLauncher: PG-7V (RPG-7), mean speed muzzle velocity 200 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_8/reloadtime",
+  "old": 1.100000023841858,
+  "new": 4.5,
+  "why": "RocketLauncher: PG-7V (RPG-7), mean speed trained-shooter reload 4.5 s"
+ },
+ {
+  "path": "/0/weapons/weapon_9/ammo_velocity",
+  "old": 60.0,
+  "new": 76.0,
+  "why": "GrenadeLauncher: 40x46 mm (M79) muzzle velocity 76 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_9/ammo_max_range",
+  "old": 300.0,
+  "new": 350.0,
+  "why": "GrenadeLauncher: 40x46 mm (M79) range 350 m"
+ },
+ {
+  "path": "/0/weapons/weapon_9/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.0,
+  "why": "GrenadeLauncher: 40x46 mm (M79) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_9/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0682,
+  "why": "GrenadeLauncher: 40x46 mm (M79) recoil from 20.0 J"
+ }
+]

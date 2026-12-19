@@ -1,0 +1,27 @@
+JC2 Clean Remaster - Update 1
+
+Fixes for what you reported:
+- Invisible enemy / character models: 14 textures (including the Ular Boys faction pattern map and a main
+  character's material map) had a different mip layout than the game expects. They now match vanilla exactly.
+  The game's fallback textures (default_normals, default_map, default_weights) are restored to vanilla.
+- Stretched blood: blood, bullet holes, footprints, tyre marks and all vehicle decals are back at their original
+  pixel size (they keep the cleaned-up detail). JC2 seems to size decals from the texture.
+- Random crashes (Karl Blaine chase): see "FIX - crashes (4GB memory patch)". JC2 can only use 2 GB as shipped.
+- Too bright / flicker / red light over flowers: JC2FX v3.2 (see its README) and Engine Remaster v4.
+
+New:
+- Every in-game texture is now covered (577 more: material maps, AO maps, small textures). World-data maps
+  are deliberately left vanilla.
+- 137 world materials (concrete, metal, wood, asphalt, plaster, rock, bark, fabric) carry real photographic grain
+  from CC0 Poly Haven photoscans; 82 of their normal maps gained matching relief.
+- Fire, explosions and muzzle flashes: flame colour from blackbody physics (Planck's law + CIE 1931 colour
+  matching), cooling from yellow-white to deep red like real soot fireballs.
+
+INSTALL (in this order):
+1. Copy "FIX - snowy terrain (run once)/fix_terrain_data.bat" next to JustCause2.exe and run it once.
+2. Copy the contents of each "dropzone" folder in this update into your game's dropzone and overwrite:
+   Install/dropzone, Bundle Textures (after the test)/dropzone, Optional - HUD and menu textures/dropzone.
+3. Copy "Engine Remaster v4/DX10_Shaders_F.shader_bundle" into the game folder and overwrite.
+4. Copy "Experimental - JC2FX (custom ENB)/dxgi.dll" and "JC2FX.ini" into the game folder and overwrite.
+5. Rename your JustCause2.exe to JustCause2_original.exe, then copy in "FIX - crashes (4GB memory patch)/JustCause2.exe".
+6. In the game options, set anti-aliasing OFF (needed for JC2FX's GI, reflections and haze).

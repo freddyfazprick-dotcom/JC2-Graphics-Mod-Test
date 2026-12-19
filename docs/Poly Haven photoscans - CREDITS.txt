@@ -1,0 +1,29 @@
+Photoscanned materials from Poly Haven (https://polyhaven.com), licensed CC0 (public domain).
+No attribution is legally required, but please credit Poly Haven and its scanners if you publish this.
+
+Scans used (see photoscan_sources.json for the tile-by-tile mapping):
+  https://polyhaven.com/a/asphalt_snow
+  https://polyhaven.com/a/brown_mud_02
+  https://polyhaven.com/a/brown_mud_rocks_01
+  https://polyhaven.com/a/burned_ground_01
+  https://polyhaven.com/a/forest_ground_04
+  https://polyhaven.com/a/forest_leaves_03
+  https://polyhaven.com/a/forrest_sand_01
+  https://polyhaven.com/a/grass_path_2
+  https://polyhaven.com/a/gravel_floor_04
+  https://polyhaven.com/a/gravel_stones
+  https://polyhaven.com/a/leaf_scattered_gravel
+  https://polyhaven.com/a/lichen_rock
+  https://polyhaven.com/a/low_tide_rocks
+  https://polyhaven.com/a/mossy_rock
+  https://polyhaven.com/a/mud_forest
+  https://polyhaven.com/a/park_sand
+  https://polyhaven.com/a/rock_ground
+  https://polyhaven.com/a/rocks_ground_03
+  https://polyhaven.com/a/rocks_ground_08
+  https://polyhaven.com/a/sand_03
+  https://polyhaven.com/a/snow_01
+  https://polyhaven.com/a/snow_02
+  https://polyhaven.com/a/snow_03
+  https://polyhaven.com/a/snow_floor
+  https://polyhaven.com/a/tiger_rock

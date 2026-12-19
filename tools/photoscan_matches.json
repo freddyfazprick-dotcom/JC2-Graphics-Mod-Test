@@ -1,0 +1,626 @@
+[
+ {
+  "texture": "key_metal_7_dif.dds",
+  "path": "Optional - HUD and menu textures/dropzone/key_metal_7_dif.dds",
+  "scan": "painted_metal_shutter",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.184
+ },
+ {
+  "texture": "key004_conc_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key004_conc_dif.dds",
+  "scan": "cracked_concrete_wall",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.217
+ },
+ {
+  "texture": "cs_tarp_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/cs_tarp_dif.dds",
+  "scan": "jersey_melange",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.15
+ },
+ {
+  "texture": "key019_elevatordoor_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key019_elevatordoor_dif.dds",
+  "scan": "corrugated_iron",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.378
+ },
+ {
+  "texture": "key028_platformdeck_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key028_platformdeck_dif.dds",
+  "scan": "wood_planks_grey",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.24
+ },
+ {
+  "texture": "key005_domeplate_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key005_domeplate_dif.dds",
+  "scan": "worn_corrugated_iron",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.193
+ },
+ {
+  "texture": "key020_01_roughwood_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key020_01_roughwood_dif.dds",
+  "scan": "wood_peeling_paint_weathered",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.183
+ },
+ {
+  "texture": "jungle_moss_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_moss_dif.dds",
+  "scan": "grass_ground",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.231
+ },
+ {
+  "texture": "key003_01_runway_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key003_01_runway_dif.dds",
+  "scan": "plastered_wall_04",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.255
+ },
+ {
+  "texture": "key014_02_deck_walk_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_02_deck_walk_dif.dds",
+  "scan": "corrugated_iron_02",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.315
+ },
+ {
+  "texture": "key030_black_tile_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key030_black_tile_dif.dds",
+  "scan": "large_floor_tiles_02",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.218
+ },
+ {
+  "texture": "arctic_bushtree_bark_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/arctic_bushtree_bark_dif.dds",
+  "scan": "bark_bluegum",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.177
+ },
+ {
+  "texture": "key004_02_deck_walk_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key004_02_deck_walk_dif.dds",
+  "scan": "corrugated_iron_02",
+  "rot": 3,
+  "flip": true,
+  "structure": 0.263
+ },
+ {
+  "texture": "g_asphalt_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_asphalt_dif.dds",
+  "scan": "snow_floor",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.176
+ },
+ {
+  "texture": "jungle_coral_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_coral_dif.dds",
+  "scan": "marble_rock_02",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.188
+ },
+ {
+  "texture": "key028_wall1_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key028_wall1_dif.dds",
+  "scan": "brown_planks_05",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.38
+ },
+ {
+  "texture": "key015_stone_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key015_stone_dif.dds",
+  "scan": "rock_ground",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.181
+ },
+ {
+  "texture": "key026_01_plate_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key026_01_plate_dif.dds",
+  "scan": "worn_corrugated_iron",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.198
+ },
+ {
+  "texture": "g_concrete_rough2_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_concrete_rough2_dif.dds",
+  "scan": "white_stucco_02",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.151
+ },
+ {
+  "texture": "key_metal_3_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key_metal_3_dif.dds",
+  "scan": "rusty_metal_04",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.27
+ },
+ {
+  "texture": "key014_tiles_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_tiles_dif.dds",
+  "scan": "asphalt_02",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.392
+ },
+ {
+  "texture": "key_metal_2_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key_metal_2_dif.dds",
+  "scan": "blue_metal_plate",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.276
+ },
+ {
+  "texture": "g_basic_metal_tile_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_basic_metal_tile_dif.dds",
+  "scan": "corrugated_iron",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.152
+ },
+ {
+  "texture": "key014_02_int_wallpaper_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_02_int_wallpaper_dif.dds",
+  "scan": "white_rough_plaster",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.22
+ },
+ {
+  "texture": "key042_wallpaper_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key042_wallpaper_dif.dds",
+  "scan": "red_brick",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.189
+ },
+ {
+  "texture": "key036_conc_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key036_conc_dif.dds",
+  "scan": "white_stucco_02",
+  "rot": 3,
+  "flip": true,
+  "structure": 0.19
+ },
+ {
+  "texture": "key030_elevatordoor_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key030_elevatordoor_dif.dds",
+  "scan": "corrugated_iron",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.378
+ },
+ {
+  "texture": "key014_02_submarine_hull_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_02_submarine_hull_dif.dds",
+  "scan": "rusted_shutter",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.241
+ },
+ {
+  "texture": "jungle_rockmossy_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_rockmossy_dif.dds",
+  "scan": "rock_wall_02",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.279
+ },
+ {
+  "texture": "key014_concrete_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_concrete_dif.dds",
+  "scan": "concrete_slab_wall",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.232
+ },
+ {
+  "texture": "jungle_fanpalm_bark_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_fanpalm_bark_dif.dds",
+  "scan": "bark_willow_02",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.29
+ },
+ {
+  "texture": "jungle_rock_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_rock_dif.dds",
+  "scan": "rock_ground",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.235
+ },
+ {
+  "texture": "key009_01_concblock_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key009_01_concblock_dif.dds",
+  "scan": "herringbone_concrete_tile_03",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.202
+ },
+ {
+  "texture": "key001_plaster_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key001_plaster_dif.dds",
+  "scan": "white_stucco",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.17
+ },
+ {
+  "texture": "key003_1_stonetiles_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key003_1_stonetiles_dif.dds",
+  "scan": "rocks_ground_05",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.315
+ },
+ {
+  "texture": "key032_03_dirtground_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key032_03_dirtground_dif.dds",
+  "scan": "japanese_camphor_bark",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.231
+ },
+ {
+  "texture": "jungle_canopy_bark2_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_canopy_bark2_dif.dds",
+  "scan": "bark_bluegum",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.184
+ },
+ {
+  "texture": "key028_02_mplates_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key028_02_mplates_dif.dds",
+  "scan": "painted_metal_shutter",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.388
+ },
+ {
+  "texture": "arctic_pine_bark_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/arctic_pine_bark_dif.dds",
+  "scan": "bark_bluegum",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.154
+ },
+ {
+  "texture": "gp700_01_plank_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/gp700_01_plank_dif.dds",
+  "scan": "brown_planks_04",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.267
+ },
+ {
+  "texture": "city_sakura_bark_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/city_sakura_bark_dif.dds",
+  "scan": "palm_bark",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.231
+ },
+ {
+  "texture": "g_brickwall3_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_brickwall3_dif.dds",
+  "scan": "white_stucco_02",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.205
+ },
+ {
+  "texture": "key015_rock2_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key015_rock2_dif.dds",
+  "scan": "rock_boulder_dry",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.18
+ },
+ {
+  "texture": "cs_marbletile_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/cs_marbletile_dif.dds",
+  "scan": "rubber_tiles",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.179
+ },
+ {
+  "texture": "key042_concrete_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key042_concrete_dif.dds",
+  "scan": "white_rough_plaster",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.2
+ },
+ {
+  "texture": "g_brickwall_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_brickwall_dif.dds",
+  "scan": "red_brick_03",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.203
+ },
+ {
+  "texture": "key001_asphalt_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key001_asphalt_dif.dds",
+  "scan": "snow_floor",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.154
+ },
+ {
+  "texture": "key014_concrete_2_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_concrete_2_dif.dds",
+  "scan": "concrete_slab_wall",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.169
+ },
+ {
+  "texture": "key020_01_stone_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key020_01_stone_dif.dds",
+  "scan": "rock_boulder_dry",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.178
+ },
+ {
+  "texture": "arctic_rock_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/arctic_rock_dif.dds",
+  "scan": "ganges_river_pebbles",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.234
+ },
+ {
+  "texture": "key020_01_plaster_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key020_01_plaster_dif.dds",
+  "scan": "white_stucco",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.193
+ },
+ {
+  "texture": "as06_roughwood_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/as06_roughwood_dif.dds",
+  "scan": "wood_peeling_paint_weathered",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.184
+ },
+ {
+  "texture": "key004_02_submarine_hull_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key004_02_submarine_hull_dif.dds",
+  "scan": "rusted_shutter",
+  "rot": 1,
+  "flip": true,
+  "structure": 0.245
+ },
+ {
+  "texture": "key015_rock_floor_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key015_rock_floor_dif.dds",
+  "scan": "rock_ground",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.179
+ },
+ {
+  "texture": "key016_1_concretecl_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key016_1_concretecl_dif.dds",
+  "scan": "concrete_wall_005",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.4
+ },
+ {
+  "texture": "key014_1_concrete_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_1_concrete_dif.dds",
+  "scan": "dirty_concrete",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.286
+ },
+ {
+  "texture": "key030_1_tiles_color_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key030_1_tiles_color_dif.dds",
+  "scan": "large_grey_tiles",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.479
+ },
+ {
+  "texture": "key_metal_1_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key_metal_1_dif.dds",
+  "scan": "corrugated_iron_02",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.265
+ },
+ {
+  "texture": "g_metalplate_a_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_metalplate_a_dif.dds",
+  "scan": "painted_metal_shutter",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.304
+ },
+ {
+  "texture": "key021_conc_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key021_conc_dif.dds",
+  "scan": "cracked_concrete_wall",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.217
+ },
+ {
+  "texture": "key_concrete_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key_concrete_dif.dds",
+  "scan": "concrete_wall_009",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.15
+ },
+ {
+  "texture": "key004_02_deck_plain_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key004_02_deck_plain_dif.dds",
+  "scan": "black_painted_planks",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.181
+ },
+ {
+  "texture": "g_concrete_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_concrete_dif.dds",
+  "scan": "gravel_embedded_concrete",
+  "rot": 3,
+  "flip": true,
+  "structure": 0.174
+ },
+ {
+  "texture": "key020_01_stonetiles_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key020_01_stonetiles_dif.dds",
+  "scan": "clean_pebbles",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.188
+ },
+ {
+  "texture": "key028_sideplates2_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key028_sideplates2_dif.dds",
+  "scan": "corrugated_iron_02",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.3
+ },
+ {
+  "texture": "key019_marbletile_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key019_marbletile_dif.dds",
+  "scan": "running_track",
+  "rot": 0,
+  "flip": false,
+  "structure": 0.192
+ },
+ {
+  "texture": "jungle_canopy_bark_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_canopy_bark_dif.dds",
+  "scan": "bark_bluegum",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.168
+ },
+ {
+  "texture": "g_concrete_rough_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_concrete_rough_dif.dds",
+  "scan": "worn_mossy_plasterwall",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.218
+ },
+ {
+  "texture": "desert_needlebush_bark_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/desert_needlebush_bark_dif.dds",
+  "scan": "japanese_hackberry_bark",
+  "rot": 2,
+  "flip": true,
+  "structure": 0.298
+ },
+ {
+  "texture": "key014_concroad_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_concroad_dif.dds",
+  "scan": "gravel_embedded_concrete",
+  "rot": 3,
+  "flip": false,
+  "structure": 0.215
+ },
+ {
+  "texture": "g_cratetarp_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_cratetarp_dif.dds",
+  "scan": "tree_bark_03",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.276
+ },
+ {
+  "texture": "jungle_canopy_bark2mossy_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/jungle_canopy_bark2mossy_dif.dds",
+  "scan": "knotted_pine_bark",
+  "rot": 0,
+  "flip": true,
+  "structure": 0.156
+ },
+ {
+  "texture": "g_plaster_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/g_plaster_dif.dds",
+  "scan": "plastered_wall_04",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.421
+ },
+ {
+  "texture": "key014_02_deck_plain_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key014_02_deck_plain_dif.dds",
+  "scan": "black_painted_planks",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.179
+ },
+ {
+  "texture": "key_concrete_3_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key_concrete_3_dif.dds",
+  "scan": "gravel_embedded_concrete",
+  "rot": 3,
+  "flip": true,
+  "structure": 0.202
+ },
+ {
+  "texture": "key040_1_cliffwall_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key040_1_cliffwall_dif.dds",
+  "scan": "coral_fort_wall_01",
+  "rot": 2,
+  "flip": false,
+  "structure": 0.19
+ },
+ {
+  "texture": "key015_rock_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/key015_rock_dif.dds",
+  "scan": "clean_pebbles",
+  "rot": 3,
+  "flip": true,
+  "structure": 0.204
+ },
+ {
+  "texture": "shared_wall01_dif.dds",
+  "path": "Bundle Textures (after the test)/dropzone/shared_wall01_dif.dds",
+  "scan": "plastered_wall_04",
+  "rot": 1,
+  "flip": false,
+  "structure": 0.355
+ }
+]

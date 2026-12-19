@@ -1,0 +1,2275 @@
+[
+ {
+  "path": "/0/weapons/weapon_1/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_1/ammo_velocity",
+  "old": 750.0,
+  "new": 381.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) muzzle velocity 381 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_1/ammo_max_range",
+  "old": 100.0,
+  "new": 150.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) range 150 m"
+ },
+ {
+  "path": "/0/weapons/weapon_1/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_1/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 381.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_1/reloadtime",
+  "old": 0.800000011920929,
+  "new": 2.0,
+  "why": "Beretta Handgun: 9x19 mm (Beretta 92) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_10/ammo_velocity",
+  "old": 500.0,
+  "new": 1175.0,
+  "why": "Flak: 35x228 mm Oerlikon muzzle velocity 1175 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_10/ammo_max_range",
+  "old": 1000.0,
+  "new": 1500.0,
+  "why": "Flak: 35x228 mm Oerlikon range 1500 m (real 4000 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_10/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Flak: 35x228 mm Oerlikon tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_10/tracer_fire_velocity",
+  "old": 500.0,
+  "new": 1175.0,
+  "why": "Flak: 35x228 mm Oerlikon tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_12/ammo_velocity",
+  "old": 1000.0,
+  "new": 1050.0,
+  "why": "Vulcan: 20x102 mm (M61 Vulcan) muzzle velocity 1050 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_12/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Vulcan: 20x102 mm (M61 Vulcan) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_12/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 1050.0,
+  "why": "Vulcan: 20x102 mm (M61 Vulcan) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_13/ammo_velocity",
+  "old": 200.0,
+  "new": 600.0,
+  "why": "RocketARVE: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_14/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_14/ammo_velocity",
+  "old": 2000.0,
+  "new": 850.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 muzzle velocity 850 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_14/ammo_max_range",
+  "old": 900.0,
+  "new": 1200.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 range 1200 m"
+ },
+ {
+  "path": "/0/weapons/weapon_14/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_14/tracer_fire_velocity",
+  "old": 600.0,
+  "new": 850.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_14/reloadtime",
+  "old": 1.100000023841858,
+  "new": 3.0,
+  "why": "Sniper: 7.62x51 mm NATO M80 trained-shooter reload 3.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_14/recoil_camerafactor",
+  "old": 0.05999999865889549,
+  "new": 0.0591,
+  "why": "Sniper: 7.62x51 mm NATO M80 recoil from 15.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_15/ammo_velocity",
+  "old": 400.0,
+  "new": 840.0,
+  "why": "Sentry_Gun: 7.62x51 mm NATO muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_15/ammo_max_range",
+  "old": 300.0,
+  "new": 800.0,
+  "why": "Sentry_Gun: 7.62x51 mm NATO range 800 m"
+ },
+ {
+  "path": "/0/weapons/weapon_15/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Sentry_Gun: 7.62x51 mm NATO tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_15/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 840.0,
+  "why": "Sentry_Gun: 7.62x51 mm NATO tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_16/ammo_velocity",
+  "old": 70.0,
+  "new": 570.0,
+  "why": "SAM: 9K38 Igla, mean speed muzzle velocity 570 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_16/ammo_max_range",
+  "old": 500.0,
+  "new": 1500.0,
+  "why": "SAM: 9K38 Igla, mean speed range 1500 m (real 5200 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_17/ammo_velocity",
+  "old": 400.0,
+  "new": 800.0,
+  "why": "BigCannon: 155 mm howitzer muzzle velocity 800 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_17/ammo_max_range",
+  "old": 800.0,
+  "new": 1500.0,
+  "why": "BigCannon: 155 mm howitzer range 1500 m (real 8000 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_17/tracer_fire_velocity",
+  "old": 500.0,
+  "new": 800.0,
+  "why": "BigCannon: 155 mm howitzer tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_18/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_18/ammo_velocity",
+  "old": 750.0,
+  "new": 825.0,
+  "why": "MachineGun: 7.62x54R (PKM) muzzle velocity 825 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_18/ammo_max_range",
+  "old": 300.0,
+  "new": 1000.0,
+  "why": "MachineGun: 7.62x54R (PKM) range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_18/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MachineGun: 7.62x54R (PKM) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_18/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 825.0,
+  "why": "MachineGun: 7.62x54R (PKM) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_18/reloadtime",
+  "old": 1.100000023841858,
+  "new": 6.0,
+  "why": "MachineGun: 7.62x54R (PKM) trained-shooter reload 6.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_18/recoil_camerafactor",
+  "old": 0.05000000074505806,
+  "new": 0.0431,
+  "why": "MachineGun: 7.62x54R (PKM) recoil from 8.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_19/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_19/ammo_velocity",
+  "old": 800.0,
+  "new": 853.0,
+  "why": "MinigunARVE: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_19/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunARVE: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_19/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 853.0,
+  "why": "MinigunARVE: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_2/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_2/ammo_velocity",
+  "old": 750.0,
+  "new": 440.0,
+  "why": "Revolver: .44 Magnum muzzle velocity 440 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_2/ammo_max_range",
+  "old": 100.0,
+  "new": 200.0,
+  "why": "Revolver: .44 Magnum range 200 m"
+ },
+ {
+  "path": "/0/weapons/weapon_2/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Revolver: .44 Magnum no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_2/tracer_fire_velocity",
+  "old": 90.0,
+  "new": 440.0,
+  "why": "Revolver: .44 Magnum tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_2/reloadtime",
+  "old": 0.800000011920929,
+  "new": 3.5,
+  "why": "Revolver: .44 Magnum trained-shooter reload 3.5 s"
+ },
+ {
+  "path": "/0/weapons/weapon_2/recoil_camerafactor",
+  "old": 0.07999999821186066,
+  "new": 0.0591,
+  "why": "Revolver: .44 Magnum recoil from 15.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_20/ammo_velocity",
+  "old": 750.0,
+  "new": 890.0,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) muzzle velocity 890 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_20/ammo_max_range",
+  "old": 300.0,
+  "new": 1500.0,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) range 1500 m (real 1800 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_20/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_20/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 890.0,
+  "why": "MachineGunLAVE: 12.7x99 mm (M2) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_21/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "RocketLAVE: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_23/ammo_velocity",
+  "old": 200.0,
+  "new": 853.0,
+  "why": "MinigunLAVE: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_23/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunLAVE: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_23/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "MinigunLAVE: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_24/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_24/ammo_velocity",
+  "old": 500.0,
+  "new": 890.0,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) muzzle velocity 890 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_24/ammo_max_range",
+  "old": 1000.0,
+  "new": 1500.0,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) range 1500 m (real 1800 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_24/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_24/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 890.0,
+  "why": "MachinegunARVE: 12.7x99 mm (M2) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_25/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_25/ammo_velocity",
+  "old": 800.0,
+  "new": 853.0,
+  "why": "MinigunTank: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_25/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunTank: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_25/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "MinigunTank: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_26/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_26/ammo_velocity",
+  "old": 750.0,
+  "new": 890.0,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) muzzle velocity 890 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_26/ammo_max_range",
+  "old": 300.0,
+  "new": 1500.0,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) range 1500 m (real 1800 m, capped to the game's loaded area)"
+ },
+ {
+  "path": "/0/weapons/weapon_26/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_26/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 890.0,
+  "why": "HeavyMachineGun: 12.7x99 mm (M2) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_28/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_3/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_3/ammo_velocity",
+  "old": 750.0,
+  "new": 365.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off muzzle velocity 365 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_3/ammo_max_range",
+  "old": 100.0,
+  "new": 50.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off range 50 m"
+ },
+ {
+  "path": "/0/weapons/weapon_3/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_3/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 365.0,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_3/reloadtime",
+  "old": 0.800000011920929,
+  "new": 2.5,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off trained-shooter reload 2.5 s"
+ },
+ {
+  "path": "/0/weapons/weapon_3/recoil_camerafactor",
+  "old": 0.15000000596046448,
+  "new": 0.0903,
+  "why": "Onehand Shotgun: 12 ga 00 buckshot, sawn-off recoil from 35.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_30/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_30/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_30/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V022-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_30/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_31/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_31/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_31/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V022-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_31/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V022-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_32/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "V022-VHLRKT: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_33/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_33/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_33/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V023-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_33/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_34/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_34/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_34/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V023-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_34/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V023-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_35/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_35/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "V023-VHLRKT: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_36/ammo_velocity",
+  "old": 750.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_36/ammo_max_range",
+  "old": 300.0,
+  "new": 1000.0,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_36/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_36/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_37/ammo_velocity",
+  "old": 750.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_37/ammo_max_range",
+  "old": 300.0,
+  "new": 1000.0,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_37/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_37/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V024-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_38/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_38/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_R: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_38/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V089-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_38/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_R: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_39/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_39/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_L: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_39/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V089-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_39/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V089-VHLMG_L: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_4/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_4/ammo_velocity",
+  "old": 750.0,
+  "new": 400.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot muzzle velocity 400 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_4/ammo_max_range",
+  "old": 100.0,
+  "new": 60.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot range 60 m"
+ },
+ {
+  "path": "/0/weapons/weapon_4/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_4/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 400.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_4/reloadtime",
+  "old": 1.2000000476837158,
+  "new": 4.0,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot trained-shooter reload 4.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_4/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0763,
+  "why": "Shotgun (pump action): 12 ga 00 buckshot recoil from 25.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_40/ammo_velocity",
+  "old": 100.0,
+  "new": 600.0,
+  "why": "V089-VHLRKT: Hydra 70 rocket, mean speed muzzle velocity 600 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_41/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_41/ammo_velocity",
+  "old": 500.0,
+  "new": 840.0,
+  "why": "V059_MG: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_41/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V059_MG: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_41/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V059_MG: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_43/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_44/ammo_velocity",
+  "old": 750.0,
+  "new": 853.0,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_44/ammo_max_range",
+  "old": 600.0,
+  "new": 1000.0,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_44/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_44/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "MinigunVehicle: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_46/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_46/ammo_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V039-VHLMG: 7.62x51 mm NATO, vehicle mount muzzle velocity 840 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_46/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "V039-VHLMG: 7.62x51 mm NATO, vehicle mount tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_46/tracer_fire_velocity",
+  "old": 200.0,
+  "new": 840.0,
+  "why": "V039-VHLMG: 7.62x51 mm NATO, vehicle mount tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_47/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_47/ammo_velocity",
+  "old": 60.0,
+  "new": 76.0,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) muzzle velocity 76 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_47/ammo_max_range",
+  "old": 300.0,
+  "new": 350.0,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) range 350 m"
+ },
+ {
+  "path": "/0/weapons/weapon_47/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.0,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_47/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0682,
+  "why": "V039-VHLGL_R: 40x46 mm (M79) recoil from 20.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_48/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_48/ammo_velocity",
+  "old": 60.0,
+  "new": 76.0,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) muzzle velocity 76 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_48/ammo_max_range",
+  "old": 300.0,
+  "new": 350.0,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) range 350 m"
+ },
+ {
+  "path": "/0/weapons/weapon_48/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.0,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_48/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0682,
+  "why": "V039-VHLGL_L: 40x46 mm (M79) recoil from 20.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_5/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_5/ammo_velocity",
+  "old": 750.0,
+  "new": 910.0,
+  "why": "Assault: 5.56x45 mm NATO M855 muzzle velocity 910 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_5/ammo_max_range",
+  "old": 300.0,
+  "new": 600.0,
+  "why": "Assault: 5.56x45 mm NATO M855 range 600 m"
+ },
+ {
+  "path": "/0/weapons/weapon_5/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Assault: 5.56x45 mm NATO M855 tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_5/tracer_fire_velocity",
+  "old": 120.0,
+  "new": 910.0,
+  "why": "Assault: 5.56x45 mm NATO M855 tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_5/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.6,
+  "why": "Assault: 5.56x45 mm NATO M855 trained-shooter reload 2.6 s"
+ },
+ {
+  "path": "/0/weapons/weapon_5/recoil_camerafactor",
+  "old": 0.05000000074505806,
+  "new": 0.0374,
+  "why": "Assault: 5.56x45 mm NATO M855 recoil from 6.0 J"
+ },
+ {
+  "path": "/0/weapons/weapon_6/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_6/ammo_velocity",
+  "old": 750.0,
+  "new": 320.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) muzzle velocity 320 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_6/ammo_max_range",
+  "old": 300.0,
+  "new": 150.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) range 150 m"
+ },
+ {
+  "path": "/0/weapons/weapon_6/tracer_freq",
+  "old": 1.0,
+  "new": 0.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) no tracers in this ammunition"
+ },
+ {
+  "path": "/0/weapons/weapon_6/tracer_fire_velocity",
+  "old": 100.0,
+  "new": 320.0,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_6/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.4,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) trained-shooter reload 2.4 s"
+ },
+ {
+  "path": "/0/weapons/weapon_6/recoil_camerafactor",
+  "old": 0.029999999329447746,
+  "new": 0.0187,
+  "why": "Scorpion_SMG: .32 ACP (vz. 61 Skorpion) recoil from 1.5 J"
+ },
+ {
+  "path": "/0/weapons/weapon_7/ammo_velocity",
+  "old": 750.0,
+  "new": 853.0,
+  "why": "Minigun: 7.62x51 mm NATO (M134) muzzle velocity 853 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_7/ammo_max_range",
+  "old": 600.0,
+  "new": 1000.0,
+  "why": "Minigun: 7.62x51 mm NATO (M134) range 1000 m"
+ },
+ {
+  "path": "/0/weapons/weapon_7/tracer_freq",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Minigun: 7.62x51 mm NATO (M134) tracer every 5th round"
+ },
+ {
+  "path": "/0/weapons/weapon_7/tracer_fire_velocity",
+  "old": 150.0,
+  "new": 853.0,
+  "why": "Minigun: 7.62x51 mm NATO (M134) tracer flies at the real bullet speed"
+ },
+ {
+  "path": "/0/weapons/weapon_8/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_8/ammo_velocity",
+  "old": 100.0,
+  "new": 200.0,
+  "why": "RocketLauncher: PG-7V (RPG-7), mean speed muzzle velocity 200 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_8/reloadtime",
+  "old": 1.100000023841858,
+  "new": 4.5,
+  "why": "RocketLauncher: PG-7V (RPG-7), mean speed trained-shooter reload 4.5 s"
+ },
+ {
+  "path": "/0/weapons/weapon_9/unlimited_ammo",
+  "old": 0,
+  "new": 1,
+  "why": "unlimited ammo"
+ },
+ {
+  "path": "/0/weapons/weapon_9/ammo_velocity",
+  "old": 60.0,
+  "new": 76.0,
+  "why": "GrenadeLauncher: 40x46 mm (M79) muzzle velocity 76 m/s"
+ },
+ {
+  "path": "/0/weapons/weapon_9/ammo_max_range",
+  "old": 300.0,
+  "new": 350.0,
+  "why": "GrenadeLauncher: 40x46 mm (M79) range 350 m"
+ },
+ {
+  "path": "/0/weapons/weapon_9/reloadtime",
+  "old": 1.100000023841858,
+  "new": 2.0,
+  "why": "GrenadeLauncher: 40x46 mm (M79) trained-shooter reload 2.0 s"
+ },
+ {
+  "path": "/0/weapons/weapon_9/recoil_camerafactor",
+  "old": 0.10000000149011612,
+  "new": 0.0682,
+  "why": "GrenadeLauncher: 40x46 mm (M79) recoil from 20.0 J"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_1/ai_parameters/optimal_range",
+  "old": 30.0,
+  "new": 15.0,
+  "why": "elite AI (Beretta Handgun): doctrinal optimal range 15"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_1/ai_parameters/retreat_range",
+  "old": 10.0,
+  "new": 8.0,
+  "why": "elite AI (Beretta Handgun): doctrinal retreat range 8"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_1/ai_parameters/magazine_size",
+  "old": 8,
+  "new": 15,
+  "why": "elite AI (Beretta Handgun): doctrinal magazine size 15"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_6/ai_parameters/optimal_range",
+  "old": 20.0,
+  "new": 25.0,
+  "why": "elite AI (Scorpion_SMG): doctrinal optimal range 25"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_6/ai_parameters/max_range",
+  "old": 50.0,
+  "new": 80.0,
+  "why": "elite AI (Scorpion_SMG): doctrinal max range 80"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_6/ai_parameters/retreat_range",
+  "old": 5.0,
+  "new": 8.0,
+  "why": "elite AI (Scorpion_SMG): doctrinal retreat range 8"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_6/ai_parameters/magazine_size",
+  "old": 32,
+  "new": 20,
+  "why": "elite AI (Scorpion_SMG): doctrinal magazine size 20"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_2/ai_parameters/optimal_range",
+  "old": 30.0,
+  "new": 20.0,
+  "why": "elite AI (Revolver): doctrinal optimal range 20"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_2/ai_parameters/retreat_range",
+  "old": 10.0,
+  "new": 8.0,
+  "why": "elite AI (Revolver): doctrinal retreat range 8"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_4/ai_parameters/optimal_range",
+  "old": 7.0,
+  "new": 10.0,
+  "why": "elite AI (Shotgun (pump action)): doctrinal optimal range 10"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_4/ai_parameters/max_range",
+  "old": 50.0,
+  "new": 40.0,
+  "why": "elite AI (Shotgun (pump action)): doctrinal max range 40"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_4/ai_parameters/retreat_range",
+  "old": 5.0,
+  "new": 3.0,
+  "why": "elite AI (Shotgun (pump action)): doctrinal retreat range 3"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_14/ai_parameters/optimal_range",
+  "old": 25.0,
+  "new": 150.0,
+  "why": "elite AI (Sniper): doctrinal optimal range 150"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_14/ai_parameters/max_range",
+  "old": 100.0,
+  "new": 300.0,
+  "why": "elite AI (Sniper): doctrinal max range 300"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_14/ai_parameters/retreat_range",
+  "old": 15.0,
+  "new": 40.0,
+  "why": "elite AI (Sniper): doctrinal retreat range 40"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_18/ai_parameters/optimal_range",
+  "old": 30.0,
+  "new": 80.0,
+  "why": "elite AI (MachineGun): doctrinal optimal range 80"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_18/ai_parameters/max_range",
+  "old": 75.0,
+  "new": 200.0,
+  "why": "elite AI (MachineGun): doctrinal max range 200"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_18/ai_parameters/retreat_range",
+  "old": 15.0,
+  "new": 20.0,
+  "why": "elite AI (MachineGun): doctrinal retreat range 20"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_3/ai_parameters/optimal_range",
+  "old": 7.0,
+  "new": 8.0,
+  "why": "elite AI (Onehand Shotgun): doctrinal optimal range 8"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_3/ai_parameters/max_range",
+  "old": 50.0,
+  "new": 25.0,
+  "why": "elite AI (Onehand Shotgun): doctrinal max range 25"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_3/ai_parameters/retreat_range",
+  "old": 5.0,
+  "new": 3.0,
+  "why": "elite AI (Onehand Shotgun): doctrinal retreat range 3"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_3/ai_parameters/magazine_size",
+  "old": 4,
+  "new": 2,
+  "why": "elite AI (Onehand Shotgun): doctrinal magazine size 2"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_5/ai_parameters/optimal_range",
+  "old": 30.0,
+  "new": 60.0,
+  "why": "elite AI (Assault): doctrinal optimal range 60"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_5/ai_parameters/max_range",
+  "old": 50.0,
+  "new": 150.0,
+  "why": "elite AI (Assault): doctrinal max range 150"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_5/ai_parameters/retreat_range",
+  "old": 10.0,
+  "new": 15.0,
+  "why": "elite AI (Assault): doctrinal retreat range 15"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_26/ai_parameters/optimal_range",
+  "old": 25.0,
+  "new": 100.0,
+  "why": "elite AI (HeavyMachineGun): doctrinal optimal range 100"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_26/ai_parameters/max_range",
+  "old": 50.0,
+  "new": 250.0,
+  "why": "elite AI (HeavyMachineGun): doctrinal max range 250"
+ },
+ {
+  "file": "weapons.bin",
+  "path": "/0/weapons/weapon_26/ai_parameters/retreat_range",
+  "old": 15.0,
+  "new": 25.0,
+  "why": "elite AI (HeavyMachineGun): doctrinal retreat range 25"
+ },
+ {
+  "file": "player.bin",
+  "path": "/0/player/PlayerMechanics/JumpAndFall/Gravity",
+  "old": -21.0,
+  "new": -9.81,
+  "why": "Earth gravity 9.81 m/s^2 (JC2: 21)"
+ },
+ {
+  "file": "player.bin",
+  "path": "/0/player/PlayerMechanics/JumpAndFall/InputJumpVelocityGain",
+  "old": 6.0,
+  "new": 3.132091952673165,
+  "why": "take-off speed for a real 0.5 m standing jump"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/grunt/weapon_1/weapon_name",
+  "old": "Onehand Shotgun",
+  "new": "Assault",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/grunt/weapon_1/probability",
+  "old": 20.0,
+  "new": 65.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/grunt/weapon_2/weapon_name",
+  "old": "Revolver",
+  "new": "MachineGun",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/grunt/weapon_2/probability",
+  "old": 10.0,
+  "new": 15.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/grunt/weapon_0/probability",
+  "old": 60.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/elite/weapon_1/probability",
+  "old": 20.0,
+  "new": 10.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/elite/weapon_2/probability",
+  "old": 10.0,
+  "new": 25.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#16d9534e/elite/weapon_0/probability",
+  "old": 70.0,
+  "new": 65.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/grunt/weapon_1/weapon_name",
+  "old": "Onehand Shotgun",
+  "new": "Assault",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/grunt/weapon_1/probability",
+  "old": 25.0,
+  "new": 65.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/grunt/weapon_2/weapon_name",
+  "old": "Revolver",
+  "new": "MachineGun",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/grunt/weapon_2/probability",
+  "old": 25.0,
+  "new": 15.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/grunt/weapon_3/probability",
+  "old": 25.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/grunt/weapon_0/probability",
+  "old": 25.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/elite/weapon_1/probability",
+  "old": 33.0,
+  "new": 10.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/elite/weapon_2/probability",
+  "old": 34.0,
+  "new": 25.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#7aacb783/elite/weapon_0/probability",
+  "old": 33.0,
+  "new": 65.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/grunt/weapon_1/weapon_name",
+  "old": "Onehand Shotgun",
+  "new": "Assault",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/grunt/weapon_1/probability",
+  "old": 17.0,
+  "new": 65.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/grunt/weapon_2/weapon_name",
+  "old": "Revolver",
+  "new": "MachineGun",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/grunt/weapon_2/probability",
+  "old": 17.0,
+  "new": 15.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/grunt/weapon_3/probability",
+  "old": 16.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/grunt/weapon_0/probability",
+  "old": 50.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/elite/weapon_1/probability",
+  "old": 20.0,
+  "new": 10.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/elite/weapon_2/probability",
+  "old": 20.0,
+  "new": 25.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#8948c4d2/elite/weapon_0/probability",
+  "old": 60.0,
+  "new": 65.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/grunt/weapon_1/weapon_name",
+  "old": "Onehand Shotgun",
+  "new": "Assault",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/grunt/weapon_1/probability",
+  "old": 20.0,
+  "new": 65.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/grunt/weapon_2/weapon_name",
+  "old": "Revolver",
+  "new": "MachineGun",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/grunt/weapon_2/probability",
+  "old": 20.0,
+  "new": 15.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/grunt/weapon_3/probability",
+  "old": 20.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/grunt/weapon_0/probability",
+  "old": 40.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/elite/weapon_1/probability",
+  "old": 30.0,
+  "new": 10.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/elite/weapon_2/probability",
+  "old": 30.0,
+  "new": 25.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#d5427ec1/elite/weapon_0/probability",
+  "old": 40.0,
+  "new": 65.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/grunt/weapon_1/probability",
+  "old": 25.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/grunt/weapon_2/weapon_name",
+  "old": "Revolver",
+  "new": "MachineGun",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/grunt/weapon_2/probability",
+  "old": 25.0,
+  "new": 15.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/grunt/weapon_3/weapon_name",
+  "old": "Onehand Shotgun",
+  "new": "Assault",
+  "why": "grunt fire-team loadout"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/grunt/weapon_3/probability",
+  "old": 25.0,
+  "new": 65.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/grunt/weapon_0/probability",
+  "old": 25.0,
+  "new": 10.0,
+  "why": "grunt fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/elite/weapon_1/probability",
+  "old": 33.0,
+  "new": 10.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/elite/weapon_2/probability",
+  "old": 34.0,
+  "new": 25.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "enemytypespawnsettings.bin",
+  "path": "/0/#29516367/#e5acc41f/elite/weapon_0/probability",
+  "old": 33.0,
+  "new": 65.0,
+  "why": "elite fire-team loadout share"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Ice/normal_friction",
+  "old": 1.0,
+  "new": 0.1,
+  "why": "Ice: measured tyre grip 0.1"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Ice/sport_friction",
+  "old": 1.0,
+  "new": 0.08,
+  "why": "Ice: measured tyre grip 0.08"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Ice/offroad_friction",
+  "old": 1.0,
+  "new": 0.12,
+  "why": "Ice: measured tyre grip 0.12"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Ice/friction",
+  "old": 0.699999988079071,
+  "new": 0.05,
+  "why": "Ice: measured sliding friction 0.05"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal/normal_friction",
+  "old": 1.0,
+  "new": 0.6,
+  "why": "Metal: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal/sport_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Metal: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal/offroad_friction",
+  "old": 1.0,
+  "new": 0.55,
+  "why": "Metal: measured tyre grip 0.55"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal/friction",
+  "old": 0.20000000298023224,
+  "new": 0.6,
+  "why": "Metal: measured sliding friction 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Textile/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Textile: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Textile/sport_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Textile: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Textile/offroad_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Textile: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Textile/friction",
+  "old": 1.0,
+  "new": 0.5,
+  "why": "Textile: measured sliding friction 0.5"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal_Oil/normal_friction",
+  "old": 1.0,
+  "new": 0.25,
+  "why": "Metal_Oil: measured tyre grip 0.25"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal_Oil/sport_friction",
+  "old": 1.0,
+  "new": 0.2,
+  "why": "Metal_Oil: measured tyre grip 0.2"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal_Oil/offroad_friction",
+  "old": 1.0,
+  "new": 0.25,
+  "why": "Metal_Oil: measured tyre grip 0.25"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Metal_Oil/friction",
+  "old": 0.8500000238418579,
+  "new": 0.1,
+  "why": "Metal_Oil: measured sliding friction 0.1"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Soil/normal_friction",
+  "old": 0.8999999761581421,
+  "new": 0.6,
+  "why": "Soil: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Soil/sport_friction",
+  "old": 0.5,
+  "new": 0.45,
+  "why": "Soil: measured tyre grip 0.45"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Soil/offroad_friction",
+  "old": 1.0,
+  "new": 0.8,
+  "why": "Soil: measured tyre grip 0.8"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Soil/friction",
+  "old": 0.800000011920929,
+  "new": 0.6,
+  "why": "Soil: measured sliding friction 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#3e94b914/sport_friction",
+  "old": 1.0,
+  "new": 1.1,
+  "why": "Stone_Concrete: measured tyre grip 1.1"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#3e94b914/offroad_friction",
+  "old": 1.0,
+  "new": 0.85,
+  "why": "Stone_Concrete: measured tyre grip 0.85"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#3e94b914/friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Stone_Concrete: measured sliding friction 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone/normal_friction",
+  "old": 1.0,
+  "new": 0.9,
+  "why": "Stone: measured tyre grip 0.9"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone/offroad_friction",
+  "old": 1.0,
+  "new": 0.8,
+  "why": "Stone: measured tyre grip 0.8"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone/friction",
+  "old": 0.8500000238418579,
+  "new": 0.6,
+  "why": "Stone: measured sliding friction 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#64a52041/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Wood_Solid: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#64a52041/sport_friction",
+  "old": 1.0,
+  "new": 0.75,
+  "why": "Wood_Solid: measured tyre grip 0.75"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#64a52041/offroad_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Wood_Solid: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#64a52041/friction",
+  "old": 1.0,
+  "new": 0.4,
+  "why": "Wood_Solid: measured sliding friction 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#659f4b84/normal_friction",
+  "old": 0.8999999761581421,
+  "new": 0.45,
+  "why": "Grass_Field: measured tyre grip 0.45"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#659f4b84/sport_friction",
+  "old": 0.75,
+  "new": 0.4,
+  "why": "Grass_Field: measured tyre grip 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#659f4b84/offroad_friction",
+  "old": 1.0,
+  "new": 0.6,
+  "why": "Grass_Field: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#659f4b84/friction",
+  "old": 0.800000011920929,
+  "new": 0.4,
+  "why": "Grass_Field: measured sliding friction 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ab4cccf/normal_friction",
+  "old": 0.8999999761581421,
+  "new": 0.45,
+  "why": "Flower_Field: measured tyre grip 0.45"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ab4cccf/sport_friction",
+  "old": 0.75,
+  "new": 0.4,
+  "why": "Flower_Field: measured tyre grip 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ab4cccf/offroad_friction",
+  "old": 1.0,
+  "new": 0.6,
+  "why": "Flower_Field: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ab4cccf/friction",
+  "old": 0.800000011920929,
+  "new": 0.4,
+  "why": "Flower_Field: measured sliding friction 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ba7eb00/sport_friction",
+  "old": 1.0,
+  "new": 1.1,
+  "why": "Rubber: measured tyre grip 1.1"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ba7eb00/offroad_friction",
+  "old": 1.0,
+  "new": 0.9,
+  "why": "Rubber: measured tyre grip 0.9"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6ba7eb00/friction",
+  "old": 1.75,
+  "new": 1.0,
+  "why": "Rubber: measured sliding friction 1.0"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6d5a2563/normal_friction",
+  "old": 0.8999999761581421,
+  "new": 0.6,
+  "why": "Gravel: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6d5a2563/sport_friction",
+  "old": 0.699999988079071,
+  "new": 0.5,
+  "why": "Gravel: measured tyre grip 0.5"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6d5a2563/offroad_friction",
+  "old": 1.0,
+  "new": 0.75,
+  "why": "Gravel: measured tyre grip 0.75"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#6d5a2563/friction",
+  "old": 0.8999999761581421,
+  "new": 0.6,
+  "why": "Gravel: measured sliding friction 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Plastic/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Plastic: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Plastic/sport_friction",
+  "old": 1.0,
+  "new": 0.75,
+  "why": "Plastic: measured tyre grip 0.75"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Plastic/offroad_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Plastic: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Plastic/friction",
+  "old": 0.8999999761581421,
+  "new": 0.35,
+  "why": "Plastic: measured sliding friction 0.35"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#7dec7751/normal_friction",
+  "old": 1.0,
+  "new": 0.6,
+  "why": "Metal_Solid: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#7dec7751/sport_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Metal_Solid: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#7dec7751/offroad_friction",
+  "old": 1.0,
+  "new": 0.55,
+  "why": "Metal_Solid: measured tyre grip 0.55"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#7dec7751/friction",
+  "old": 0.8500000238418579,
+  "new": 0.6,
+  "why": "Metal_Solid: measured sliding friction 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Wood/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Wood: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Wood/sport_friction",
+  "old": 1.0,
+  "new": 0.75,
+  "why": "Wood: measured tyre grip 0.75"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Wood/offroad_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Wood: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Wood/friction",
+  "old": 0.800000011920929,
+  "new": 0.4,
+  "why": "Wood: measured sliding friction 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Asphalt/sport_friction",
+  "old": 1.25,
+  "new": 1.2,
+  "why": "Asphalt: measured tyre grip 1.2"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Asphalt/offroad_friction",
+  "old": 1.0,
+  "new": 0.85,
+  "why": "Asphalt: measured tyre grip 0.85"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Asphalt/friction",
+  "old": 1.0,
+  "new": 0.8,
+  "why": "Asphalt: measured sliding friction 0.8"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Flesh/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Flesh: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Flesh/sport_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Flesh: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Flesh/offroad_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Flesh: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Flesh/friction",
+  "old": 1.0,
+  "new": 0.8,
+  "why": "Flesh: measured sliding friction 0.8"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Snow/normal_friction",
+  "old": 0.75,
+  "new": 0.3,
+  "why": "Snow: measured tyre grip 0.3"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Snow/sport_friction",
+  "old": 0.6499999761581421,
+  "new": 0.2,
+  "why": "Snow: measured tyre grip 0.2"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Snow/offroad_friction",
+  "old": 1.0,
+  "new": 0.4,
+  "why": "Snow: measured tyre grip 0.4"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Snow/friction",
+  "old": 0.75,
+  "new": 0.15,
+  "why": "Snow: measured sliding friction 0.15"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#a993cb72/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Metal_CatWalk: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#a993cb72/sport_friction",
+  "old": 1.0,
+  "new": 0.75,
+  "why": "Metal_CatWalk: measured tyre grip 0.75"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#a993cb72/offroad_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Metal_CatWalk: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#a993cb72/friction",
+  "old": 0.8500000238418579,
+  "new": 0.6,
+  "why": "Metal_CatWalk: measured sliding friction 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Sand/normal_friction",
+  "old": 0.8999999761581421,
+  "new": 0.45,
+  "why": "Sand: measured tyre grip 0.45"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Sand/sport_friction",
+  "old": 0.5,
+  "new": 0.35,
+  "why": "Sand: measured tyre grip 0.35"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Sand/offroad_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Sand: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Sand/friction",
+  "old": 0.800000011920929,
+  "new": 0.55,
+  "why": "Sand: measured sliding friction 0.55"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone_Rock/normal_friction",
+  "old": 1.0,
+  "new": 0.85,
+  "why": "Stone_Rock: measured tyre grip 0.85"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone_Rock/sport_friction",
+  "old": 1.0,
+  "new": 0.9,
+  "why": "Stone_Rock: measured tyre grip 0.9"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone_Rock/offroad_friction",
+  "old": 1.0,
+  "new": 0.85,
+  "why": "Stone_Rock: measured tyre grip 0.85"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Stone_Rock/friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Stone_Rock: measured sliding friction 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Glass/normal_friction",
+  "old": 1.0,
+  "new": 0.7,
+  "why": "Glass: measured tyre grip 0.7"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Glass/sport_friction",
+  "old": 1.0,
+  "new": 0.75,
+  "why": "Glass: measured tyre grip 0.75"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Glass/offroad_friction",
+  "old": 1.0,
+  "new": 0.65,
+  "why": "Glass: measured tyre grip 0.65"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/Glass/friction",
+  "old": 0.8500000238418579,
+  "new": 0.5,
+  "why": "Glass: measured sliding friction 0.5"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#df5ed996/normal_friction",
+  "old": 0.8999999761581421,
+  "new": 0.45,
+  "why": "Arctic Dirt Road: measured tyre grip 0.45"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#df5ed996/sport_friction",
+  "old": 0.800000011920929,
+  "new": 0.35,
+  "why": "Arctic Dirt Road: measured tyre grip 0.35"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#df5ed996/offroad_friction",
+  "old": 1.0,
+  "new": 0.6,
+  "why": "Arctic Dirt Road: measured tyre grip 0.6"
+ },
+ {
+  "file": "game_materials.bin",
+  "path": "/0/game_materials/#df5ed996/friction",
+  "old": 0.8999999761581421,
+  "new": 0.4,
+  "why": "Arctic Dirt Road: measured sliding friction 0.4"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Insects/dragonfly/MaxVelocity",
+  "old": 3.0,
+  "new": 5.0,
+  "why": "dragonfly: real cruise speed 5.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Insects/dragonfly/WingBeatFrequency",
+  "old": 7.0,
+  "new": 30.0,
+  "why": "dragonfly: real wing-beat 30.0 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Insects/#8edd7471/MaxVelocity",
+  "old": 0.800000011920929,
+  "new": 2.0,
+  "why": "#8edd7471: real cruise speed 2.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Insects/#8edd7471/WingBeatFrequency",
+  "old": 7.0,
+  "new": 9.0,
+  "why": "#8edd7471: real wing-beat 9.0 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Insects/#df85d907/MaxVelocity",
+  "old": 0.800000011920929,
+  "new": 2.0,
+  "why": "#df85d907: real cruise speed 2.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Insects/#df85d907/WingBeatFrequency",
+  "old": 7.0,
+  "new": 9.0,
+  "why": "#df85d907: real wing-beat 9.0 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/#2c3f59f5/MaxVelocity",
+  "old": 4.0,
+  "new": 9.0,
+  "why": "#2c3f59f5: real cruise speed 9.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/#2c3f59f5/WingBeatFrequency",
+  "old": 3.0,
+  "new": 4.0,
+  "why": "#2c3f59f5: real wing-beat 4.0 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/seagull/MaxVelocity",
+  "old": 4.0,
+  "new": 11.0,
+  "why": "seagull: real cruise speed 11.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/seagull/WingBeatFrequency",
+  "old": 2.0,
+  "new": 2.8,
+  "why": "seagull: real wing-beat 2.8 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/#597718d8/MaxVelocity",
+  "old": 4.0,
+  "new": 9.0,
+  "why": "#597718d8: real cruise speed 9.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/#597718d8/WingBeatFrequency",
+  "old": 3.0,
+  "new": 4.0,
+  "why": "#597718d8: real wing-beat 4.0 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/eagle/MaxVelocity",
+  "old": 8.0,
+  "new": 14.0,
+  "why": "eagle: real cruise speed 14.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/eagle/WingBeatFrequency",
+  "old": 1.0,
+  "new": 2.0,
+  "why": "eagle: real wing-beat 2.0 Hz"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/#fedd395e/MaxVelocity",
+  "old": 4.0,
+  "new": 9.0,
+  "why": "#fedd395e: real cruise speed 9.0 m/s"
+ },
+ {
+  "file": "creatures.bin",
+  "path": "/0/Birds/#fedd395e/WingBeatFrequency",
+  "old": 3.0,
+  "new": 4.0,
+  "why": "#fedd395e: real wing-beat 4.0 Hz"
+ },
+ {
+  "file": "post_effects.bin",
+  "path": "/0/contrast",
+  "old": 1.100000023841858,
+  "new": 1.0,
+  "why": "natural contrast (JC2: 1.1)"
+ }
+]
