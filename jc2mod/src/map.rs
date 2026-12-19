@@ -13,6 +13,10 @@ pub struct Map {
     /// (JustCause2.exe+0xd1e90) calls fclose BEFORE taking that lock, then clears the cache: the race.
     pub file_cache: usize,
     pub file_lock_ptr: usize,
+    /// The main loop (JustCause2.exe+0x21b80) calls the game tick (0x512a0), which quits when the game object's quit
+    /// byte is set: `game = *(0x11922fc)`, quit byte at `game + 0x5c` (read by 0x476e60: mov al,[ecx+0x5c]; ret).
+    pub game_ptr: usize,
+    pub quit_byte_offset: usize,
 }
 
 static STEAM_2026_12: Map = Map {
@@ -24,6 +28,8 @@ static STEAM_2026_12: Map = Map {
     },
     file_cache: 0x0108_1b6c,
     file_lock_ptr: 0x0129_db88,
+    game_ptr: 0x0119_22fc,
+    quit_byte_offset: 0x5c,
 };
 
 pub fn for_build(b: &Build) -> Option<&'static Map> {
