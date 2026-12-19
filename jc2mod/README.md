@@ -16,7 +16,7 @@ code does at runtime; it contains none of the game's code or data.
 | Mod | What it does | Hook |
 |---|---|---|
 | CrashDumps | a dump for every unhandled crash, TerminateProcess, JC2Mod panic and hang (window "Not Responding" for HangSeconds); normal quits are only logged | unhandled-exception filter kept in front of the game's; import tables: `SetUnhandledExceptionFilter`, `TerminateProcess`, `ExitProcess`; `JC2Mod_enable_windows_dumps.reg` adds Windows' own dumps for fail-fast crashes |
-| FileRaceFix | every fclose of the game runs inside the game's own file lock and clears its cached FILE*, so a reader can never fread a closed file | import table `MSVCR80!fclose`; map: cache 0x1081b6c, lock 0x129db88 |
+| FileRaceFix | JC2 reads files another of its threads already closed: read-only files are closed DeferSeconds late, inside the game's file lock (clearing its cached FILE*); write files close at once | import tables `MSVCR80!fclose` (exe, MSVCP80); map: cache 0x1081b6c, lock 0x129db88 |
 | CrtGuard | the game's MSVCR80 returns an error instead of terminating on an invalid parameter (JC2 freads a FILE another thread just closed) | `MSVCR80!_set_invalid_parameter_handler` |
 | NoCUDA | stops JC2's CUDA GPU water / bokeh (crashes on current NVIDIA drivers) | import table: `cudart!cudaD3D10SetDirect3DDevice` answers "no device" (device queries stay intact: JC2 uses them to pick the adapter) |
 | SkipLogos | straight to the title screen | `Game::SkipTitleScreenLogos` (0x563270): always answers yes |

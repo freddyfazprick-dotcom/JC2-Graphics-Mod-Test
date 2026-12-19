@@ -14,6 +14,7 @@ static HITS: AtomicU32 = AtomicU32::new(0);
 
 unsafe extern "C" fn on_invalid_parameter(_expr: *const u16, _func: *const u16, _file: *const u16, _line: u32, _reserved: usize) {
     let n = HITS.fetch_add(1, Ordering::Relaxed) + 1;
+    if n == 1 { crate::crashdump::write("crtguard", core::ptr::null_mut()); }   // one diagnostic dump: who made the bad call
     if n <= 20 || n % 1000 == 0 {
         crate::log!("CrtGuard: the game's C runtime rejected a bad call (#{n}, e.g. fread on a file another thread just closed) - returned an error instead of closing the game");
     }
