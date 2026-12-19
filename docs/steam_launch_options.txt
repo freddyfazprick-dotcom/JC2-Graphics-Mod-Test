@@ -1,0 +1,22 @@
+Steam > Just Cause 2 > Properties > General > Launch Options. Paste this as ONE line (with the quotes):
+
+"D:\SteamLibrary\steamapps\common\Just Cause 2\JC2_4GB_launch.bat" %command% /msaa=0 /ssao=0 /plspec=1 /shadows=2 /shadowres=1 /aniso=7 /lodfactor=3 /decals=1 /filmgrain=0 /edgefade=0
+
+What each one does (all from the game's own /h help text):
+  JC2_4GB_launch.bat %command%   re-applies the 4 GB patch if Steam replaced the exe, then starts the game
+  /msaa=0          in-game anti-aliasing off. REQUIRED: with MSAA JC2FX cannot read depth (no GI, AO, reflections)
+  /ssao=0          the game's own SSAO off. JC2FX does ray-traced AO already; both together double-darken
+  /plspec=1        specular highlights from point lights (lamps, fires, explosions). Off in vanilla
+  /shadows=2       highest shadow quality (vanilla default 1)
+  /shadowres=1     high-resolution shadow maps (vanilla default 0)
+  /aniso=7         maximum anisotropic texture filtering (sharp HD textures at grazing angles)
+  /lodfactor=3     maximum geometric detail (0-3, vanilla 0): less pop-in, higher-detail models further out
+  /decals=1        bullet holes, scorch marks, road markings stay on
+  /filmgrain=0     the game's film grain off (the grain you saw on the weapon UI)
+  /edgefade=0      the game's screen-edge fade effect off
+
+Optional, add at the end if you want them:
+  /frameratecap=60       steadier frame pacing and a cooler laptop
+  /fovfactor=1.15        a wider field of view (1.0 = vanilla)
+  /borderless            borderless window (JC2FX keeps the mouse inside the game window either way)
+Do not add /hbao or /posteffects=0: the first only matters with /ssao=1, the second turns off JC2's tone mapping.
