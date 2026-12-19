@@ -15,7 +15,10 @@ code does at runtime; it contains none of the game's code or data.
 ## Mods
 | Mod | What it does | Hook |
 |---|---|---|
+| NoCUDA | stops JC2's CUDA GPU water / bokeh (crashes on current NVIDIA drivers) | import table: `cudart!cudaD3D10GetDevice`, `cudaGetDeviceProperties` answer "no device" |
 | SkipLogos | straight to the title screen | `Game::SkipTitleScreenLogos` (0x563270): always answers yes |
+| BootProfile | times every file read until the title screen; writes `JC2Mod_boot.txt` and `JC2Mod_prefetch.txt` | import tables of the exe, MSVCR80, MSVCP80: `CreateFileA/W`, `ReadFile(Ex)`, `MapViewOfFile` |
+| Prefetch | reads the learned start-up byte ranges ahead in a background thread | none (own reads) |
 
 ## Building (Linux, no MinGW needed)
 Needs Rust with the `i686-pc-windows-gnu` target and zig (used as the linker through `tools/zigcc-i686.sh`; set `ZIG`

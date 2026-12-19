@@ -1,4 +1,6 @@
 //! Feature modules. Each one reads its own switch from JC2Mod.ini and installs its hooks.
+pub mod bootprof;
+pub mod nocuda;
 mod skip_logos;
 
 use crate::config::Config;

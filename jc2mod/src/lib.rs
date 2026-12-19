@@ -9,6 +9,7 @@
 mod config;
 mod gamebuild;
 mod hook;
+mod iat;
 mod log;
 mod map;
 mod mods;
@@ -29,18 +30,35 @@ pub fn module_dir() -> std::path::PathBuf {
     p.parent().map(|d| d.to_path_buf()).unwrap_or_default()
 }
 
-unsafe extern "system" fn init_thread(_: *mut c_void) -> u32 {
+static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Everything JC2Mod does at start-up. Runs once: called by JC2FX right after loading the DLL (on the game's own
+/// thread, before the game creates its graphics device), or by the fallback thread below for other loaders.
+fn start() {
+    if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
     log::open(&module_dir().join("JC2Mod.log"));
     log!("JC2Mod {} loaded", env!("CARGO_PKG_VERSION"));
     let cfg = config::Config::load(&module_dir().join("JC2Mod.ini"));
+    // build-independent (import-table hooks): these run on any exe
+    mods::nocuda::install(&cfg);
+    mods::bootprof::start(&cfg);
     let build = gamebuild::identify();
     log!("game build: {}", build.describe());
     let Some(map) = map::for_build(&build) else {
-        log!("no address map for this build: no hooks installed (the game runs unmodified)");
-        return 0;
+        log!("no address map for this build: game-function hooks skipped (the game runs unmodified)");
+        return;
     };
     mods::install_all(&cfg, map);
     log!("ready");
+}
+
+/// Called by JC2FX (4.27+) right after LoadLibrary.
+#[no_mangle]
+pub extern "C" fn jc2mod_start() { start(); }
+
+unsafe extern "system" fn fallback_thread(_: *mut c_void) -> u32 {
+    windows_sys::Win32::System::Threading::Sleep(3000);
+    start();
     0
 }
 
@@ -50,8 +68,8 @@ pub unsafe extern "system" fn DllMain(inst: HMODULE, reason: u32, _reserved: *mu
     if reason == DLL_PROCESS_ATTACH {
         MODULE = inst;
         DisableThreadLibraryCalls(inst);
-        // never do real work under the loader lock: start a thread
-        let h = CreateThread(core::ptr::null(), 0, Some(init_thread), core::ptr::null(), 0, core::ptr::null_mut());
+        // never do real work under the loader lock; JC2FX calls jc2mod_start at once, other loaders get this thread
+        let h = CreateThread(core::ptr::null(), 0, Some(fallback_thread), core::ptr::null(), 0, core::ptr::null_mut());
         if !h.is_null() { windows_sys::Win32::Foundation::CloseHandle(h); }
     }
     1

@@ -6,6 +6,7 @@ use core::ffi::c_void;
 
 unsafe extern "thiscall" fn detour(_this: *mut c_void, out: *mut u8) {
     if !out.is_null() { *out = 1; }
+    crate::mods::bootprof::boot_finished("title screen reached");
 }
 
 pub fn install(cfg: &Config, map: &'static Map) {

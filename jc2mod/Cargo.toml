@@ -1,6 +1,6 @@
 [package]
 name = "jc2mod"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
 description = "JC2Mod: a hook-based modding framework for your installed Just Cause 2 (build-checked, original code)"
 license = "MIT"
@@ -20,6 +20,9 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_SystemServices",
     "Win32_System_Kernel",
     "Win32_System_SystemInformation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Performance",
 ] }
 
 [profile.release]
