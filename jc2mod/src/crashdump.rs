@@ -54,6 +54,33 @@ unsafe extern "system" fn writer_thread(p: *mut c_void) -> u32 {
     0
 }
 
+/// "module+offset" for an address (or "outside every module").
+pub fn where_is(addr: usize) -> String {
+    unsafe {
+        let mut m = core::ptr::null_mut();
+        if GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, addr as *const u16, &mut m) == 0 {
+            return format!("{addr:#x} (outside every module)");
+        }
+        let mut buf = [0u16; 260];
+        let n = windows_sys::Win32::System::LibraryLoader::GetModuleFileNameW(m, buf.as_mut_ptr(), 260) as usize;
+        let full = String::from_utf16_lossy(&buf[..n]);
+        let name = full.rsplit('\\').next().unwrap_or(&full).to_string();
+        format!("{name}+{:#x}", addr - m as usize)
+    }
+}
+fn describe(ep: *const EXCEPTION_POINTERS) -> String {
+    unsafe {
+        if ep.is_null() || (*ep).ExceptionRecord.is_null() { return "no exception record".into(); }
+        let r = &*(*ep).ExceptionRecord;
+        let mut s = format!("{:#010x} at {} (thread {})", r.ExceptionCode as u32, where_is(r.ExceptionAddress as usize), GetCurrentThreadId());
+        if r.ExceptionCode as u32 == 0xC0000005 && r.NumberParameters >= 2 {
+            let op = match r.ExceptionInformation[0] { 0 => "reading", 1 => "writing", 8 => "executing", _ => "accessing" };
+            s += &format!(", {op} address {:#x}", r.ExceptionInformation[1]);
+        }
+        s
+    }
+}
+
 /// Writes a dump from a separate thread (works even when the failing thread has no stack left).
 pub fn write(reason: &'static str, ep: *mut EXCEPTION_POINTERS) {
     let job = Job { reason, tid: unsafe { GetCurrentThreadId() }, ep };
@@ -65,9 +92,9 @@ pub fn write(reason: &'static str, ep: *mut EXCEPTION_POINTERS) {
 
 unsafe extern "system" fn our_filter(ep: *const EXCEPTION_POINTERS) -> i32 {
     if !DUMPED_FATAL.swap(true, Ordering::SeqCst) {
-        let code = if !ep.is_null() && !(*ep).ExceptionRecord.is_null() { (*(*ep).ExceptionRecord).ExceptionCode } else { 0 };
-        crate::flight::event(format!("unhandled exception {:#010x}", code as u32));
-        crate::log!("CrashDumps: unhandled exception {:#010x} - writing a dump", code as u32);
+        let what = describe(ep);
+        crate::flight::event(format!("unhandled exception {what}"));
+        crate::log!("CrashDumps: unhandled exception {what} - writing a dump");
         write("crash", ep as *mut _);
     }
     let g = GAME_FILTER.load(Ordering::SeqCst);
@@ -105,8 +132,10 @@ unsafe extern "system" fn fatal_veh(ep: *mut EXCEPTION_POINTERS) -> i32 {
             GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, rec.ExceptionAddress as *const u16, &mut m) == 0
         } else { false };
     if fatal && !DUMPED_FATAL.swap(true, Ordering::SeqCst) {
-        crate::flight::event(format!("FATAL fault {code:#010x} at {:p}", rec.ExceptionAddress));
-        crate::log!("CrashDumps: fatal fault {code:#010x} at {:p} (code outside every module, or stack overflow) - writing a dump", rec.ExceptionAddress);
+        let what = describe(ep);
+        crate::flight::event(format!("FATAL fault {what}"));
+        crate::log!("CrashDumps: fatal fault {what} (code outside every module, or stack overflow) - writing a dump");
+        let _ = code;
         write("crash", ep);
     }
     0 // EXCEPTION_CONTINUE_SEARCH
