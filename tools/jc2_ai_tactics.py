@@ -10,6 +10,11 @@ Changes (values only; layout is identical, checked by re-parsing):
     AttackMaxTime 7 -> 4 s, FirstHideMin/Max 3/5 -> 1.5/3 s, HideMin/Max 2/6 -> 1.5/4 s,
     HealthLossToHide 80 -> 30 % (trained soldiers break contact into cover once hit)
   CCharacterSense MaxDistance: at least 120 m (JC2: 50 m for some teams), never above JC2's own 150-200 m
+  CCharacterSense MaxAngle 180 -> 120 deg: the eye's field reaches ~200 deg, but the useful field of view in which a
+    person busy with a task actually notices a target is about +-60 deg (Ball & Owsley, UFOV). Approaches from the side
+    and behind now go unseen, as they would in reality.
+  CCharacterSense HearingRange: at least 12 m (JC2: 3 m for most soldiers). Footsteps of a walking person on hard or
+    leafy ground are audible at roughly 10-15 m in a quiet outdoor setting (ambient ~40 dBA).
 Accuracy, armour, weapons and spawning are untouched.
 """
 import os, sys
@@ -25,6 +30,8 @@ RULES = {
     ('CAction_AttackFromCover', 'HideMaxTime'): lambda v: 4.0,
     ('CAction_AttackFromCover', 'HealthLossToHide'): lambda v: 30.0,
     ('CCharacterSense', 'MaxDistance'): lambda v: max(v, 120.0),
+    ('CCharacterSense', 'MaxAngle'): lambda v: min(v, 120.0),
+    ('CCharacterSense', 'HearingRange'): lambda v: max(v, 12.0),
 }
 RULES_H = {(H(c), H(f)): (c, f, fn) for (c, f), fn in RULES.items()}
 
