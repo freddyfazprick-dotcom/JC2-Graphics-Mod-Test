@@ -10,7 +10,7 @@ What it does
      reference only: nothing from MGSV is written into JC2 files.
   2. Applies the JC2 conversions that implement MGSV-style tactical gameplay with real-world numbers:
        - weapon dispersion per gun (jc2_handling)
-       - guard field of view and hearing, fire-and-movement timings (jc2_ai_tactics)
+       - guard field of view and hearing, fire-and-movement timings (jc2_ai_tactics; --missions: every mission too)
      to the Real Life pack's weapons.bin (both variants) and aiteams.blz, from the backed-up originals each run.
   3. Prints a comparison of MGSV's bullet tuning against the real cartridges used in JC2.
 
@@ -91,6 +91,7 @@ def main():
     ap.add_argument('master'); ap.add_argument('pack'); ap.add_argument('--names', required=True)
     ap.add_argument('--dictionary', default=os.path.join(HERE, 'qar_dictionary_PathCode64_HashStringMatches.txt'))
     ap.add_argument('--out', default='mgsv_reference')
+    ap.add_argument('--missions', help='extracted JC2 missions folder (vanilla): also patch every mission\'s soldiers')
     a = ap.parse_args()
     names = mgsv_qar.load_names([a.dictionary]) if os.path.exists(a.dictionary) else {}
     ref = extract_reference(a.master, a.out, names)
@@ -107,6 +108,8 @@ def main():
     ai = os.path.join(rl, 'dropzone', 'aiteams.blz'); b = os.path.join(orig, 'aiteams.blz')
     if not os.path.exists(b): shutil.copy(ai, b)
     subprocess.check_call([sys.executable, os.path.join(tools, 'jc2_ai_tactics.py'), b, ai])
+    if a.missions:   # mission soldiers: same senses, written into the Real Life dropzone
+        subprocess.check_call([sys.executable, os.path.join(tools, 'jc2_mission_ai.py'), a.missions, os.path.join(rl, 'dropzone')])
     print('done: JC2 files updated in', rl)
 
 if __name__ == '__main__':
