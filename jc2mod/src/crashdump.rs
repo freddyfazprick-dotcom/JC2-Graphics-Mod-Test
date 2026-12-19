@@ -29,6 +29,7 @@ static EXITING: AtomicBool = AtomicBool::new(false);
 static DUMPED_FATAL: AtomicBool = AtomicBool::new(false);
 static mut O_TERMINATE: usize = 0; static mut O_EXIT: usize = 0; static mut O_SUEF: usize = 0;
 static HANG_SECONDS: AtomicU32 = AtomicU32::new(10);
+static EXIT_DUMPS: AtomicBool = AtomicBool::new(true);
 
 struct Job { reason: &'static str, tid: u32, ep: *mut EXCEPTION_POINTERS }
 
@@ -108,14 +109,38 @@ unsafe extern "system" fn h_suef(f: LPTOP_LEVEL_EXCEPTION_FILTER) -> LPTOP_LEVEL
 }
 unsafe extern "system" fn h_terminate(p: HANDLE, code: u32) -> BOOL {
     if (p == GetCurrentProcess() || GetProcessId(p) == GetCurrentProcessId()) && !EXITING.load(Ordering::SeqCst) && !DUMPED_FATAL.swap(true, Ordering::SeqCst) {
-        crate::log!("CrashDumps: the game is being terminated (TerminateProcess, code {code:#x}) - writing a dump");
+        let who = game_callers();
+        crate::flight::event(format!("TerminateProcess({code:#x}) called from {who}"));
+        crate::log!("CrashDumps: the game is being terminated (TerminateProcess, code {code:#x}) from {who} - writing a dump");
         write("terminated", core::ptr::null_mut());
     }
     core::mem::transmute::<usize, unsafe extern "system" fn(HANDLE, u32) -> BOOL>(O_TERMINATE)(p, code)
 }
+/// Return addresses into game code found on the current stack (who asked for this exit / termination).
+fn game_callers() -> String {
+    let marker = 0u32;
+    let sp = &marker as *const u32 as usize;
+    let mut out = Vec::new();
+    unsafe {
+        let exe = GetModuleHandleA(core::ptr::null()) as usize;
+        for i in 0..2048usize {
+            let a = sp + i * 4;
+            let mut mb: windows_sys::Win32::System::Memory::MEMORY_BASIC_INFORMATION = core::mem::zeroed();
+            if i % 1024 == 0 && windows_sys::Win32::System::Memory::VirtualQuery(a as *const c_void, &mut mb, core::mem::size_of_val(&mb)) == 0 { break; }
+            if i % 1024 == 0 && mb.State != windows_sys::Win32::System::Memory::MEM_COMMIT { break; }
+            let v = *(a as *const usize);
+            if v > exe + 0x1000 && v < exe + 0x0099_2000 { out.push(format!("JustCause2.exe+{:#x}", v - exe)); if out.len() >= 16 { break; } }
+        }
+    }
+    if out.is_empty() { "none found".into() } else { out.join(" < ") }
+}
+
 unsafe extern "system" fn h_exit(code: u32) -> ! {
     EXITING.store(true, Ordering::SeqCst);
-    crate::log!("CrashDumps: the game is quitting normally (ExitProcess, code {code})");
+    let who = game_callers();
+    crate::flight::event(format!("ExitProcess({code}) called from {who}"));
+    crate::log!("CrashDumps: the game is quitting (ExitProcess, code {code}); game code on the stack: {who}");
+    if EXIT_DUMPS.load(Ordering::Relaxed) && !DUMPED_FATAL.swap(true, Ordering::SeqCst) { write("exit", core::ptr::null_mut()); }
     core::mem::transmute::<usize, unsafe extern "system" fn(u32) -> !>(O_EXIT)(code)
 }
 
@@ -175,6 +200,7 @@ unsafe extern "system" fn hang_watch(_: *mut c_void) -> u32 {
 pub fn install(cfg: &crate::config::Config) {
     if !cfg.flag("CrashDumps", true) { crate::log!("CrashDumps: off in JC2Mod.ini"); return; }
     HANG_SECONDS.store(cfg.float("HangSeconds", 10.0) as u32, Ordering::Relaxed);
+    EXIT_DUMPS.store(cfg.flag("ExitDumps", true), Ordering::Relaxed);
     unsafe {
         AddVectoredExceptionHandler(1, Some(fatal_veh));
         let prev = SetUnhandledExceptionFilter(Some(our_filter));
