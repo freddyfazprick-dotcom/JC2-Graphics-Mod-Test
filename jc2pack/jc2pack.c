@@ -47,7 +47,7 @@
 #ifndef ARC_LIMIT
 #define ARC_LIMIT  0x40000000u   /* 1 GiB, like the game's own archives */
 #endif
-#define FIRST_ARC  5
+#define FIRST_ARC  90   /* 1.2: after every archive Steam ships (pc0-pc8 now), however the game sorts the names */
 #define LAST_ARC   99
 #define BUFSZ      (4u << 20)
 
@@ -276,11 +276,12 @@ static int manifest_archives(int *nums, int max)
     fclose(f);
     return n;
 }
-static int is_vanilla_tab(const char *name, int *num)  /* pc0.tab .. pc4.tab */
+static int g_ours[LAST_ARC + 1];   /* archive numbers JC2Pack made last time (from the manifest) */
+static int is_vanilla_tab(const char *name, int *num)  /* the game's own pcN.tab (not ours) */
 {
     int k; char tail[8];
     if (sscanf(name, "%*1[pP]%*1[cC]%d%7s", &k, tail) != 2) return 0;
-    if (ci_cmp(tail, ".tab") || k < 0 || k >= FIRST_ARC) return 0;
+    if (ci_cmp(tail, ".tab") || k < 0 || k >= FIRST_ARC || (k <= LAST_ARC && g_ours[k])) return 0;
     *num = k; return 1;
 }
 
@@ -333,6 +334,13 @@ static int cmd_pack(void)
     if (!is_dir(DZ)) { say("No dropzone folder in %s\n", G); return 1; }
     if (!is_dir(ARC)) { say("No archives_win32 folder in %s - is this the Just Cause 2 folder?\n", G); return 1; }
     if (game_running(ARC)) { say("Just Cause 2 is running - close it first.\n"); return 1; }
+    {   flist t = {0}; list_files(ARC, &t, NULL);           /* leftovers of an interrupted run */
+        for (size_t i = 0; i < t.n; i++) {
+            size_t n = strlen(t.v[i].name);
+            if (n > 4 && !ci_cmp(t.v[i].name + n - 4, ".tmp")) { char q[1500]; snprintf(q, sizeof q, "%s" PATHSEP "%s", ARC, t.v[i].name); del_file(q); }
+        }
+        free(t.v);
+    }
     {   char d[1200]; snprintf(d, sizeof d, "%s" PATHSEP "JC2Pack", G); make_dir(d); }
     make_dir(DZP); make_dir(BAK);
 
@@ -348,7 +356,7 @@ static int cmd_pack(void)
         if (!exists(b) && copy_file(a, b)) { say("ERROR: could not back up %s\n", a); return 1; }
         nvan++;
     }
-    if (!nvan) { say("No pc0-pc4.tab in %s\n", ARC); return 1; }
+    if (!nvan) { say("No game .tab files in %s\n", ARC); return 1; }
 
     /* the game's own copy of the dropzone: a rebuilt cache, and as big as everything we are about to write */
     {   char q[1300];
@@ -583,7 +591,7 @@ static int cmd_pack(void)
     snprintf(p, sizeof p, "%s" PATHSEP "separate_files.arc", DZ); del_file(p);
     snprintf(p, sizeof p, "%s" PATHSEP "separate_files.tab", DZ); del_file(p);
 
-    say("pc0-pc4.tab: %zu entries now point to the new archives instead\n", removed);
+    say("the game's .tab files: %zu entries now point to the new archives instead\n", removed);
     say("DONE. %zu files are in %d archive(s) of at most 1 GB; the dropzone keeps %zu small file(s).\n",
         pk.n, narc, kept_dlc + kept_other + kept_loose);
     say("New updates: put them in dropzone as usual, then run PACK again.\n");
@@ -615,7 +623,7 @@ static int cmd_undo(void)
     snprintf(p, sizeof p, "%s" PATHSEP "separate_files.arc", DZ); del_file(p);
     snprintf(p, sizeof p, "%s" PATHSEP "separate_files.tab", DZ); del_file(p);
     if (!bad) del_file(MAN);
-    say("UNDO: %d archive(s) removed, pc0-pc4.tab restored, %zu files back in dropzone", nold, back);
+    say("UNDO: %d archive(s) removed, the game's .tab files restored, %zu files back in dropzone", nold, back);
     if (newer) say(" (%zu left in dropzone_packed because dropzone has a newer copy)", newer);
     say("\n%s\n", bad ? "with ERRORS above" : "DONE.");
     return bad ? 1 : 0;
@@ -652,12 +660,15 @@ int main(int argc, char **argv)
 #endif
     }
     set_paths(game);
+    {   int o[LAST_ARC], n = manifest_archives(o, LAST_ARC);
+        for (int i = 0; i < n; i++) if (o[i] >= 0 && o[i] <= LAST_ARC) g_ours[o[i]] = 1;
+    }
     char lp[1300]; snprintf(lp, sizeof lp, "%s" PATHSEP "JC2Pack.log", G);
     g_log = fopen(lp, "a");
     crc_init();
     g_buf = malloc(BUFSZ); g_buf2 = malloc(BUFSZ);
 
-    say("JC2Pack 1.1 - game folder: %s\n", G);
+    say("JC2Pack 1.2 - game folder: %s\n", G);
     int r;
     if (!ci_cmp(cmd, "pack")) {
         r = cmd_pack();

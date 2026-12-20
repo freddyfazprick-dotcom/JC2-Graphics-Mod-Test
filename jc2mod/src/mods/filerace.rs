@@ -32,6 +32,42 @@ static mut O_FOPEN: usize = 0; static mut O_WFOPEN: usize = 0; static mut O_FSOP
 static mut O_CFA: usize = 0; static mut O_CFW: usize = 0;
 
 fn norm(p: &str) -> String { p.replace('/', "\\").to_ascii_lowercase() }
+
+/// 0.7.3 Redirect: a file at <game>\JC2Remaster\<path> replaces the game's <game>\<path> at open time - nothing in
+/// Steam's files is changed, so Steam (which now puts its own files back) has nothing to restore. Read-only opens only.
+struct Redir { a: Vec<u8>, w: Vec<u16>, used: core::sync::atomic::AtomicBool }
+static REDIR: std::sync::OnceLock<std::collections::HashMap<String, Redir>> = std::sync::OnceLock::new();
+fn build_redirects(game: &str) -> usize {
+    let root = format!("{game}\\JC2Remaster");
+    let mut map = std::collections::HashMap::new();
+    let mut stack = vec![std::path::PathBuf::from(&root)];
+    while let Some(d) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&d) else { continue };
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() { stack.push(p); continue; }
+            let full = p.to_string_lossy().to_string();
+            let Some(rel) = full.get(root.len() + 1..) else { continue };
+            let key = norm(&format!("{game}\\{rel}"));
+            let mut a: Vec<u8> = full.as_bytes().to_vec(); a.push(0);
+            let mut w: Vec<u16> = full.encode_utf16().collect(); w.push(0);
+            map.insert(key, Redir { a, w, used: core::sync::atomic::AtomicBool::new(false) });
+        }
+    }
+    let n = map.len();
+    let _ = REDIR.set(map);
+    n
+}
+fn redirect_of(path: &str, write: bool) -> Option<&'static Redir> {
+    if write { return None; }
+    let r = REDIR.get()?;
+    if r.is_empty() { return None; }
+    let e = r.get(&norm(&full_path(path)))?;
+    if !e.used.swap(true, core::sync::atomic::Ordering::Relaxed) {
+        crate::log!("Redirect: {} -> {}", path, String::from_utf8_lossy(&e.a[..e.a.len() - 1]));
+    }
+    Some(e)
+}
 unsafe fn cstr(p: *const u8) -> String { if p.is_null() { return String::new(); } let mut n = 0; while *p.add(n) != 0 { n += 1; } String::from_utf8_lossy(core::slice::from_raw_parts(p, n)).into_owned() }
 unsafe fn wstr(p: *const u16) -> String { if p.is_null() { return String::new(); } let mut n = 0; while *p.add(n) != 0 { n += 1; } String::from_utf16_lossy(core::slice::from_raw_parts(p, n)) }
 fn full_path(p: &str) -> String {
@@ -60,29 +96,41 @@ fn remember(f: *mut c_void, path: String) {
 fn wants_write_mode(m: &str) -> bool { m.contains('w') || m.contains('a') || m.contains('+') }
 fn wants_write_access(a: u32) -> bool { a & (0x4000_0000 | 0x0001_0000 | 0x0000_0002 | 0x0000_0004 | 0x1000_0000) != 0 }
 unsafe extern "C" fn h_fopen(n: *const u8, m: *const u8) -> *mut c_void {
-    let p = cstr(n); before_open(&p); let _ = wants_write_mode(&cstr(m));
+    let mut p = cstr(n); let mut n = n;
+    if let Some(r) = redirect_of(&p, wants_write_mode(&cstr(m))) { n = r.a.as_ptr(); p = cstr(n); }
+    before_open(&p);
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u8, *const u8) -> *mut c_void>(O_FOPEN)(n, m); remember(f, p); f
 }
 unsafe extern "C" fn h_wfopen(n: *const u16, m: *const u16) -> *mut c_void {
-    let p = wstr(n); before_open(&p); let _ = wants_write_mode(&wstr(m));
+    let mut p = wstr(n); let mut n = n;
+    if let Some(r) = redirect_of(&p, wants_write_mode(&wstr(m))) { n = r.w.as_ptr(); p = wstr(n); }
+    before_open(&p);
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u16, *const u16) -> *mut c_void>(O_WFOPEN)(n, m); remember(f, p); f
 }
 unsafe extern "C" fn h_fsopen(n: *const u8, m: *const u8, sh: i32) -> *mut c_void {
-    let p = cstr(n); before_open(&p); let _ = wants_write_mode(&cstr(m));
+    let mut p = cstr(n); let mut n = n;
+    if let Some(r) = redirect_of(&p, wants_write_mode(&cstr(m))) { n = r.a.as_ptr(); p = cstr(n); }
+    before_open(&p);
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u8, *const u8, i32) -> *mut c_void>(O_FSOPEN)(n, m, sh); remember(f, p); f
 }
 unsafe extern "C" fn h_wfsopen(n: *const u16, m: *const u16, sh: i32) -> *mut c_void {
-    let p = wstr(n); before_open(&p); let _ = wants_write_mode(&wstr(m));
+    let mut p = wstr(n); let mut n = n;
+    if let Some(r) = redirect_of(&p, wants_write_mode(&wstr(m))) { n = r.w.as_ptr(); p = wstr(n); }
+    before_open(&p);
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u16, *const u16, i32) -> *mut c_void>(O_WFSOPEN)(n, m, sh); remember(f, p); f
 }
 type CFW = unsafe extern "system" fn(*const u16, u32, u32, *const c_void, u32, u32, *mut c_void) -> *mut c_void;
 type CFA = unsafe extern "system" fn(*const u8, u32, u32, *const c_void, u32, u32, *mut c_void) -> *mut c_void;
 unsafe extern "system" fn h_cfw(n: *const u16, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: *mut c_void) -> *mut c_void {
-    let e = windows_sys::Win32::Foundation::GetLastError(); let _ = wants_write_access(a); before_open(&wstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
+    let e = windows_sys::Win32::Foundation::GetLastError();
+    let mut n = n; if let Some(r) = redirect_of(&wstr(n), wants_write_access(a)) { n = r.w.as_ptr(); }
+    before_open(&wstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
     core::mem::transmute::<usize, CFW>(O_CFW)(n, a, sh, sa, cd, fl, t)
 }
 unsafe extern "system" fn h_cfa(n: *const u8, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: *mut c_void) -> *mut c_void {
-    let e = windows_sys::Win32::Foundation::GetLastError(); let _ = wants_write_access(a); before_open(&cstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
+    let e = windows_sys::Win32::Foundation::GetLastError();
+    let mut n = n; if let Some(r) = redirect_of(&cstr(n), wants_write_access(a)) { n = r.a.as_ptr(); }
+    before_open(&cstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
     core::mem::transmute::<usize, CFA>(O_CFA)(n, a, sh, sa, cd, fl, t)
 }
 
@@ -177,6 +225,8 @@ pub fn install(cfg: &crate::config::Config, map: &'static Map) {
         let exe_path = norm(&String::from_utf16_lossy(&buf[..n]));
         GAME_DIR = exe_path.rsplit_once('\\').map(|(d, _)| d.to_string()).unwrap_or_default();
         *PATHS.lock().unwrap_or_else(|p| p.into_inner()) = Some(Default::default());
+        let nr = build_redirects(&(*(&raw const GAME_DIR)).clone());
+        crate::log!("Redirect: {nr} file(s) in JC2Remaster\\ replace the game's own at open time (Steam's files untouched)");
         let mut opens = 0;
         for m in [exe, cpp] {
             for (name, new, slot) in [("fopen", h_fopen as *const () as usize, &raw mut O_FOPEN), ("_wfopen", h_wfopen as *const () as usize, &raw mut O_WFOPEN),
