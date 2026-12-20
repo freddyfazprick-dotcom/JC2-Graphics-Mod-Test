@@ -366,7 +366,7 @@ static int cmd_pack(void)
 
     /* 1.1: only files that REPLACE an entry of the game's own archives are packed. A loose texture that overrides a
        texture inside a container by name (the remaster's HD textures) is a dropzone feature: it stays loose. */
-    hset arcnames = {0};
+    hset arcnames = {0}, newer = {0};    /* newer: names in Steam's later archives (pc5 and up) */
     {   flist bl0 = {0};
         list_files(BAK, &bl0, NULL);
         for (size_t k = 0; k < bl0.n; k++) {
@@ -374,11 +374,11 @@ static int cmd_pack(void)
             char a[1500]; tab t = {0};
             snprintf(a, sizeof a, "%s" PATHSEP "%s", BAK, bl0.v[k].name);
             if (tab_read(a, &t)) continue;
-            for (size_t j = 0; j < t.n; j++) hs_add(&arcnames, t.v[j].hash);
+            for (size_t j = 0; j < t.n; j++) { hs_add(&arcnames, t.v[j].hash); if (num >= 5) hs_add(&newer, t.v[j].hash); }
             free(t.v);
         }
         free(bl0.v);
-        hs_sort(&arcnames);
+        hs_sort(&arcnames); hs_sort(&newer);
         if (!arcnames.n) { say("ERROR: the backed-up pc0-pc4.tab are unreadable\n"); return 1; }
     }
     /* files an older JC2Pack packed that are loose overrides go back to the dropzone */
@@ -436,6 +436,13 @@ static int cmd_pack(void)
     for (size_t i = 1; i < packed.n; i++)
         if (packed.v[i] == packed.v[i - 1]) { say("ERROR: two files in dropzone_packed have the same name hash - stop.\n"); return 1; }
     say("packing %zu files, %.2f GB\n", pk.n, total / 1073741824.0);
+    {   size_t nn = 0;                       /* 1.3: our files that Steam ALSO has in its newer archives (pc5+) */
+        for (size_t i2 = 0; i2 < pk.n; i2++) if (hs_has(&newer, hashes[i2])) {
+            if (nn < 40) say("  note: Steam's newer archives (pc5+) also have %s - ours replaces it\n", pk.v[i2].name);
+            nn++;
+        }
+        say("%zu of our files replace files from Steam's newer archives (pc5 and up)\n", nn);
+    }
 #ifdef _WIN32
     {   ULARGE_INTEGER fr;
         if (GetDiskFreeSpaceExA(ARC, &fr, NULL, NULL) && fr.QuadPart < total + (256ull << 20)) {
@@ -668,7 +675,7 @@ int main(int argc, char **argv)
     crc_init();
     g_buf = malloc(BUFSZ); g_buf2 = malloc(BUFSZ);
 
-    say("JC2Pack 1.2 - game folder: %s\n", G);
+    say("JC2Pack 1.3 - game folder: %s\n", G);
     int r;
     if (!ci_cmp(cmd, "pack")) {
         r = cmd_pack();
