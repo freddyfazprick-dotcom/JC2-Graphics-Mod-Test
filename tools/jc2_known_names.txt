@@ -1,0 +1,23 @@
+# Names found by hand for the Steam 2026-12 build (fingerprint 2ba4f8a12fac3349). Format: address name [note]
+# Used by jc2_disasm.py --map. Addresses only (no game code). '?' = probable, not proven.
+0x405290 entry_point
+0x41bf50 ceg_kill_routine            Steam copy protection: ends the game (ExitProcess 0x8000dead). NEVER patch exe code.
+0x439a40 ceg_kill_register           registers ceg_kill_routine (obfuscated)
+0x677ff0 shared_empty_stub           empty function shared by asserts/logging in this build
+0x444ae0 operator_new?               called with a byte size, result used as a new object
+0x440350 operator_delete?
+0x4d39b0 dir_enumerate               sprintf "%s\*.*" + FindFirstFile walk
+0x4d5a50 archive_lookup              walks loaded archives from LAST to first: later archives override
+0x4d6d00 archive_read_small          reads < 32 KB through the page cache
+0x4d9eb0 archive_load_tab            loads one .arc + .tab pair into the archive list
+0x4dc7c0 paged_file_read             fseek(page << 15) - signed 32-bit: breaks past 2 GB
+0x4e9ac0 sort_strings?               sorts the archives_win32 file list (ascending)
+0x4f00e0 dropzone_build_separate_files   copies every dropzone file into dropzone\separate_files.arc
+0x903ae0 worldtime_normalize         wraps CWorldTime time of day into 0..hours_per_day, advances day/month
+0x1191154 g_CWorldTime               CWorldTime*: +0x0c hours/day(int) +0x10 days/month(int) +0x18 month +0x1c day +0x20 time of day, hours (float) +0x24 time speed (float) +0x28 flag
+0x1191ab4 g_Renderer?                renderer/debug-draw singleton (0xec8 bytes); +0xac = copy of time of day
+0x1081b6c g_pagecache_file           FILE* of the cached page
+0x129db8c g_pagecache_page
+0x1295b80 g_pagecache_buffer         32 KB page buffer
+0x1081b78 g_separate_files_arc_name
+0x1081b7c g_separate_files_tab_name
