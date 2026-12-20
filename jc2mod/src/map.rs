@@ -20,6 +20,16 @@ pub struct Map {
     /// The main loop also ends when app_state == 1 and app_flag != 0 (JustCause2.exe+0x21cdf).
     pub app_state: usize,
     pub app_flag: usize,
+    /// CWorldTime* (singleton): +0x0c hours per day (i32), +0x10 days per month (i32), +0x18 month, +0x1c day,
+    /// +0x20 time of day in hours (f32), +0x24 time speed (f32). Read by the Lua GetTimeOfDay (0xa2dc40).
+    pub world_time_ptr: usize,
+    /// Sky: CLandscapeManager* (0x1191c48) -> +0x2c landscape -> +0x3c0 CRenderBlockSkyGradient*, whose vtable is
+    /// `sky_vtable`. Its draw (0xa44d40) reads +0x14 (time of day 0..1, x16 = gradient row) and +0x18/+0x20 (the
+    /// horizontal direction the sky dome is turned to).
+    pub landscape_mgr_ptr: usize,
+    pub landscape_off: usize,
+    pub sky_off: usize,
+    pub sky_vtable: usize,
 }
 
 static STEAM_2026_12: Map = Map {
@@ -35,6 +45,11 @@ static STEAM_2026_12: Map = Map {
     quit_byte_offset: 0x5c,
     app_state: 0x0119_2324,
     app_flag: 0x0119_273d,
+    world_time_ptr: 0x0119_1154,
+    landscape_mgr_ptr: 0x0119_1c48,
+    landscape_off: 0x2c,
+    sky_off: 0x3c0,
+    sky_vtable: 0x00f0_f11c,
 };
 
 pub fn for_build(b: &Build) -> Option<&'static Map> {

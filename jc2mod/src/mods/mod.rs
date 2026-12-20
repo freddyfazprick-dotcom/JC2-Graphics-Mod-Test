@@ -5,6 +5,7 @@ pub mod dialogs;
 pub mod errorsweep;
 pub mod quitwatch;
 pub mod nocuda;
+pub mod gamestate;
 mod skip_logos;
 mod filerace;
 mod quitflag;
@@ -18,4 +19,5 @@ pub fn install_all(cfg: &Config, map: &'static Map) {
     filerace::install(cfg, map);
     quitflag::install(cfg, map);
     skip_logos::install(cfg, map);
+    gamestate::install(cfg, map);
 }

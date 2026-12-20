@@ -277,6 +277,55 @@ def main():
                 names[f] = f'tolua_{re.sub(r"\W", "_", ferr[v])}'; kinds[f] = 'tolua'
     log('cross-references done')
 
+    # ---------------------------------------------------------------- singletons
+    # CSingle<T>: the destructor clears the static instance pointer ("mov dword ptr [g_T], 0"). Look in the
+    # destructor (vf0 of the class's own vtable) and the functions it calls directly.
+    idx_of = {ad: k for k, (ad, *_r) in enumerate(insns)}
+    fend = {f: (fstarts[k + 1] if k + 1 < len(fstarts) else thi) for k, f in enumerate(fstarts)}
+    def body(f):
+        k = idx_of.get(f)
+        while k is not None and k < len(insns) and insns[k][0] < fend[f]:
+            yield insns[k]; k += 1
+    dlo, dhi = exe.secs['.data']
+    singletons = {}
+    for cname, c in classes.items():
+        if not any('CSingle' in b for b in c['bases']): continue
+        own = [funcs for vt, off, funcs in c['vtables'] if off == 0]
+        if not own: continue
+        todo = [own[0][0]]
+        todo += [int(op, 16) for (_a, _s, mn, op) in body(own[0][0]) if mn == 'call' and op.startswith('0x') and int(op, 16) in fend]
+        for f in todo[:8]:
+            for (_a, _s, mn, op) in body(f):
+                m = re.fullmatch(r'dword ptr \[(0x[0-9a-f]+)\], 0', op) if mn == 'mov' else None
+                if m and dlo <= int(m.group(1), 16) < dhi:
+                    g = int(m.group(1), 16)
+                    if g not in known_globals:
+                        singletons[g] = cname
+                        known_globals[g] = 'g_' + re.sub(r'\W', '_', cname.split('::')[-1])
+                        notes[g].append(f'{cname}* singleton instance')
+                    break
+            else:
+                continue
+            break
+    # CAppSystemCreator<T>::vf1 creates T: "cmp [g_T], 0 ... mov [g_T], eax"
+    for cname, c in classes.items():
+        m = re.fullmatch(r'tmpl<CAppSystemCreator><(\w+)>', cname)
+        if not m: continue
+        target = m.group(1)
+        full = next((k for k in classes if k == target or k.endswith('::' + target)), target)
+        for vt, off, funcs in c['vtables']:
+            if len(funcs) < 2: continue
+            for (_a, _s, mn, op) in body(funcs[1]):
+                mm = re.fullmatch(r'dword ptr \[(0x[0-9a-f]+)\], (eax|ecx|esi|edi)', op) if mn == 'mov' else None
+                if mm and dlo <= int(mm.group(1), 16) < dhi:
+                    g = int(mm.group(1), 16)
+                    if g not in known_globals:
+                        singletons[g] = full
+                        known_globals[g] = 'g_' + re.sub(r'\W', '_', target)
+                        notes[g].append(f'{full}* singleton instance (created by {cname}::vf1)')
+                    break
+    log(f'{len(singletons)} singleton instance pointers found')
+
     # ---------------------------------------------------------------- listing
     def label(v):
         if v in names: return names[v]
@@ -359,6 +408,12 @@ def main():
         w = csv.writer(f); w.writerow(['iat', 'import', 'used_by'])
         for iat, nm in sorted(exe.imports.items()):
             w.writerow([f'{iat:#x}', nm, ' '.join(names[u] for u in sorted(imp_users.get(nm, ())))])
+    for ad, sz, mn, op in insns:
+        for h in HEX.findall(op):
+            v = int(h, 16)
+            if v in singletons:
+                f = owner(ad)
+                if f is not None: gl_users[v].add(f)
     if known_globals:
         with open(os.path.join(a.out, 'globals.csv'), 'w', newline='', encoding='utf-8') as f:
             w = csv.writer(f); w.writerow(['address', 'name', 'note', 'used_by'])
