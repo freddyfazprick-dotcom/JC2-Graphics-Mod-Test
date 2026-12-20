@@ -10,6 +10,11 @@
  * The game code itself is never modified (Steam's copy protection only cares about that, and never saw this bit).
  * If anything fails it starts the game unchanged. Log: JC2Launch.log next to it.
  *
+ * Relaunch mode (no launch option needed, 1.1): JC2FX starts "JC2Launch.exe --relaunch <pid> <game command line>" from
+ * inside a game that started without 4 GB, and closes that instance before the game's own code runs. JC2Launch waits
+ * for it to exit, then does the three steps above. If the relaunched game dies within 20 s (refused), it writes
+ * JC2Launch_failed.txt so JC2FX never tries again, and says so.
+ *
  * Build: zig cc -target x86-windows-gnu -O2 -mwindows -o JC2Launch.exe jc2launch.c
  */
 #include <windows.h>
@@ -75,14 +80,37 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     wcscpy(dir, me); { wchar_t *s = wcsrchr(dir, L'\\'); if (s) *s = 0; }
     swprintf(logp, MAX_PATH + 32, L"%ls\\JC2Launch.log", dir);
     g_log = _wfopen(logp, L"w");
-    logf_("JC2Launch 1.0");
+    logf_("JC2Launch 1.1");
 
     /* the command Steam gave = everything after our own path; without one, start the exe next to us */
     const wchar_t *rest = skip_token(GetCommandLineW());
+    int relaunch = 0;
+    if (wcsncmp(rest, L"--relaunch ", 11) == 0) {              /* JC2FX: wait for the first instance to close */
+        relaunch = 1;
+        DWORD pid = (DWORD)wcstoul(rest + 11, NULL, 10);
+        rest = skip_token(skip_token(rest));
+        HANDLE ph = OpenProcess(SYNCHRONIZE, FALSE, pid);
+        if (ph) { DWORD w = WaitForSingleObject(ph, 30000); CloseHandle(ph); logf_("relaunch: first instance %lu %s", pid, w == WAIT_OBJECT_0 ? "closed" : "still open after 30 s"); }
+        else logf_("relaunch: first instance %lu already gone", pid);
+        Sleep(300);
+    }
     wchar_t cmd[32768], exe[MAX_PATH];
     if (*rest) { wcsncpy(cmd, rest, 32767); cmd[32767] = 0; first_token(rest, exe, MAX_PATH); }
     else { swprintf(exe, MAX_PATH, L"%ls\\JustCause2.exe", dir); swprintf(cmd, 32768, L"\"%ls\"", exe); }
     logf_("game: %ls", exe);
+    /* 1.1: the game's own options come from JC2Launch.ini (no Steam launch options needed); added if not already given */
+    {   wchar_t ini[MAX_PATH + 32], opts[1024];
+        swprintf(ini, MAX_PATH + 32, L"%ls\\JC2Launch.ini", dir);
+        GetPrivateProfileStringW(L"JC2Launch", L"Options", L"/msaa=0 /filmgrain=0", opts, 1024, ini);
+        wchar_t *ctx = NULL, *tok = wcstok(opts, L" \t", &ctx);
+        while (tok) {
+            wchar_t key[128]; wcsncpy(key, tok, 127); key[127] = 0;
+            wchar_t *eq = wcschr(key, L'='); if (eq) *eq = 0;           /* "/msaa" already given in any form: keep the user's */
+            if (!wcsstr(cmd, key) && wcslen(cmd) + wcslen(tok) + 2 < 32767) { wcscat(cmd, L" "); wcscat(cmd, tok); }
+            tok = wcstok(NULL, L" \t", &ctx);
+        }
+        logf_("command: %ls", cmd);
+    }
 
     /* 1. the 4 GB bit (only for JustCause2.exe) */
     HANDLE f = INVALID_HANDLE_VALUE; long off = -1; WORD orig = 0, patched = 0; int changed = 0;
@@ -102,14 +130,24 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     /* 2. start the game exactly as Steam asked, in its own folder */
     wchar_t gdir[MAX_PATH]; wcscpy(gdir, exe); { wchar_t *s = wcsrchr(gdir, L'\\'); if (s) *s = 0; else wcscpy(gdir, dir); }
     STARTUPINFOW si; PROCESS_INFORMATION pi; ZeroMemory(&si, sizeof si); si.cb = sizeof si; ZeroMemory(&pi, sizeof pi);
-    DWORD code = 1;
+    DWORD code = 1; DWORD t0 = GetTickCount();
     if (CreateProcessW(NULL, cmd, NULL, NULL, FALSE, 0, NULL, gdir, &si, &pi)) {
         logf_("game started (process %lu)", pi.dwProcessId);
         WaitForSingleObject(pi.hProcess, INFINITE);
         GetExitCodeProcess(pi.hProcess, &code);
         CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
-        logf_("game ended (exit code %lu)", code);
+        logf_("game ended (exit code %lu) after %lu s", code, (GetTickCount() - t0) / 1000);
     } else logf_("could not start the game (error %lu)", GetLastError());
+    DWORD secs = (GetTickCount() - t0) / 1000;
+    if (relaunch && (secs < 5 || (secs < 20 && code != 0))) {   /* refused: never try again */
+        wchar_t fp[MAX_PATH + 32]; swprintf(fp, MAX_PATH + 32, L"%ls\\JC2Launch_failed.txt", dir);
+        FILE *ff = _wfopen(fp, L"w");
+        if (ff) { fprintf(ff, "The game, restarted with 4 GB, ended after %lu s (exit code %lu). JC2FX will not restart it again.\n"
+                              "Delete this file to try again.\n", secs, code); fclose(ff); }
+        logf_("the restarted game ended at once - 4 GB restart switched off (JC2Launch_failed.txt)");
+        MessageBoxW(NULL, L"Just Cause 2 did not accept the 4 GB restart.\n\nStart the game again from Steam - it will run normally (2 GB). "
+                          L"The automatic 4 GB restart is now switched off.", L"JC2Launch", MB_OK | MB_ICONINFORMATION);
+    }
 
     /* 3. give Steam its exe back (retry while the file is still closing) */
     if (changed) {
