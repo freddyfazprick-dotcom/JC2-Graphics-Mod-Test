@@ -55,30 +55,35 @@ fn remember(f: *mut c_void, path: String) {
     if f.is_null() { return; }
     PATHS.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert_with(Default::default).insert(f as usize, full_path(&path));
 }
+/// 0.6.5: a deferred FILE is closed early only when its path is opened for WRITING (a save file must not be blocked).
+/// Reopening for reading is harmless (shared reads), and closing early there brought the race back: the game keeps
+/// reading through an old file object long after it closed it.
+fn wants_write_mode(m: &str) -> bool { m.contains('w') || m.contains('a') || m.contains('+') }
+fn wants_write_access(a: u32) -> bool { a & (0x4000_0000 | 0x0001_0000 | 0x0000_0002 | 0x0000_0004 | 0x1000_0000) != 0 }
 unsafe extern "C" fn h_fopen(n: *const u8, m: *const u8) -> *mut c_void {
-    let p = cstr(n); before_open(&p);
+    let p = cstr(n); if wants_write_mode(&cstr(m)) { before_open(&p); }
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u8, *const u8) -> *mut c_void>(O_FOPEN)(n, m); remember(f, p); f
 }
 unsafe extern "C" fn h_wfopen(n: *const u16, m: *const u16) -> *mut c_void {
-    let p = wstr(n); before_open(&p);
+    let p = wstr(n); if wants_write_mode(&wstr(m)) { before_open(&p); }
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u16, *const u16) -> *mut c_void>(O_WFOPEN)(n, m); remember(f, p); f
 }
 unsafe extern "C" fn h_fsopen(n: *const u8, m: *const u8, sh: i32) -> *mut c_void {
-    let p = cstr(n); before_open(&p);
+    let p = cstr(n); if wants_write_mode(&cstr(m)) { before_open(&p); }
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u8, *const u8, i32) -> *mut c_void>(O_FSOPEN)(n, m, sh); remember(f, p); f
 }
 unsafe extern "C" fn h_wfsopen(n: *const u16, m: *const u16, sh: i32) -> *mut c_void {
-    let p = wstr(n); before_open(&p);
+    let p = wstr(n); if wants_write_mode(&wstr(m)) { before_open(&p); }
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u16, *const u16, i32) -> *mut c_void>(O_WFSOPEN)(n, m, sh); remember(f, p); f
 }
 type CFW = unsafe extern "system" fn(*const u16, u32, u32, *const c_void, u32, u32, *mut c_void) -> *mut c_void;
 type CFA = unsafe extern "system" fn(*const u8, u32, u32, *const c_void, u32, u32, *mut c_void) -> *mut c_void;
 unsafe extern "system" fn h_cfw(n: *const u16, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: *mut c_void) -> *mut c_void {
-    let e = windows_sys::Win32::Foundation::GetLastError(); before_open(&wstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
+    let e = windows_sys::Win32::Foundation::GetLastError(); if wants_write_access(a) { before_open(&wstr(n)); } windows_sys::Win32::Foundation::SetLastError(e);
     core::mem::transmute::<usize, CFW>(O_CFW)(n, a, sh, sa, cd, fl, t)
 }
 unsafe extern "system" fn h_cfa(n: *const u8, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: *mut c_void) -> *mut c_void {
-    let e = windows_sys::Win32::Foundation::GetLastError(); before_open(&cstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
+    let e = windows_sys::Win32::Foundation::GetLastError(); if wants_write_access(a) { before_open(&cstr(n)); } windows_sys::Win32::Foundation::SetLastError(e);
     core::mem::transmute::<usize, CFA>(O_CFA)(n, a, sh, sa, cd, fl, t)
 }
 
@@ -132,7 +137,7 @@ unsafe extern "C" fn h_fclose(f: *mut c_void) -> i32 {
     let mut q = PENDING.lock().unwrap_or_else(|p| p.into_inner());
     if q.iter().any(|&(g, _)| g == f as usize) { return 0; }            // the game closing the same FILE twice
     q.push_back((f as usize, now_ms()));
-    let over = if q.len() > 256 { q.pop_front() } else { None };          // never hold more than 256 extra files open
+    let over = if q.len() > 200 { q.pop_front() } else { None };          // never hold more than 200 extra files open
     drop(q);
     if let Some((g, _)) = over { real_close(g); }
     let n = DEFERRED.fetch_add(1, Ordering::Relaxed) + 1;
@@ -148,7 +153,7 @@ unsafe extern "system" fn closer_thread(_: *mut c_void) -> u32 {
             let mut q = PENDING.lock().unwrap_or_else(|p| p.into_inner());
             let t = now_ms(); let wait = DEFER_MS.load(Ordering::Relaxed);
             let mut v = Vec::new();
-            while let Some(&(f, at)) = q.front() { if t.wrapping_sub(at) >= wait { v.push(f); q.pop_front(); } else { break; } }
+            while let Some(&(f, at)) = q.front() { if wait != u32::MAX && t.wrapping_sub(at) >= wait { v.push(f); q.pop_front(); } else { break; } }
             v
         };
         for f in due { real_close(f); }
@@ -157,7 +162,10 @@ unsafe extern "system" fn closer_thread(_: *mut c_void) -> u32 {
 
 pub fn install(cfg: &crate::config::Config, map: &'static Map) {
     if !cfg.flag("FileRaceFix", true) { crate::log!("FileRaceFix: off in JC2Mod.ini"); return; }
-    DEFER_MS.store((cfg.float("DeferSeconds", 10.0).max(1.0) * 1000.0) as u32, Ordering::Relaxed);
+    // 0.6.5: DeferSeconds=0 (default) keeps read-only game files open until the game exits (capped at 200): the game
+    // read a file 15 s after closing it, past the old 10 s delay
+    let ds = cfg.float("DeferSeconds", 0.0);
+    DEFER_MS.store(if ds <= 0.0 { u32::MAX } else { (ds.max(1.0) * 1000.0) as u32 }, Ordering::Relaxed);
     unsafe {
         CACHE = map.file_cache; LOCK_PTR = map.file_lock_ptr;
         let exe = windows_sys::Win32::System::LibraryLoader::GetModuleHandleA(core::ptr::null()) as usize;
@@ -184,7 +192,8 @@ pub fn install(cfg: &crate::config::Config, map: &'static Map) {
         if a.is_none() && b.is_none() { crate::log!("FileRaceFix: fclose import not found - not installed"); return; }
         let h = windows_sys::Win32::System::Threading::CreateThread(core::ptr::null(), 0, Some(closer_thread), core::ptr::null(), 0, core::ptr::null_mut());
         if !h.is_null() { windows_sys::Win32::Foundation::CloseHandle(h); }
-        crate::log!("FileRaceFix: read-only files close {} s late, inside the game's file lock (exe {}, MSVCP80 {})",
-                    DEFER_MS.load(Ordering::Relaxed) / 1000, if a.is_some() { "hooked" } else { "-" }, if b.is_some() { "hooked" } else { "-" });
+        let dm = DEFER_MS.load(Ordering::Relaxed);
+        crate::log!("FileRaceFix: read-only game files close {}, inside the game's file lock (exe {}, MSVCP80 {})",
+                    if dm == u32::MAX { "when the game exits (or when the same file is opened for writing)".to_string() } else { format!("{} s late", dm / 1000) }, if a.is_some() { "hooked" } else { "-" }, if b.is_some() { "hooked" } else { "-" });
     }
 }
