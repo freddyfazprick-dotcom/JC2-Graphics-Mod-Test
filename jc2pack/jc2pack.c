@@ -560,7 +560,9 @@ static int cmd_pack(void)
         snprintf(b, sizeof b, "%s" PATHSEP "%s.tmp", ARC, bl.v[k].name);
         if (tab_read(a, &t)) { say("ERROR: backup %s unreadable\n", a); return 1; }
         size_t w = 0;
-        for (size_t j = 0; j < t.n; j++) if (!hs_has(&packed, t.v[j].hash)) t.v[w++] = t.v[j]; else removed++;
+        /* 1.4: only the original pc0-pc4 are edited. Steam's newer pc5+ indexes go back exactly as Steam made them
+           (1.3 edited them and the game no longer started); pc90+ wins over them by load order anyway. */
+        for (size_t j = 0; j < t.n; j++) if (num >= 5 || !hs_has(&packed, t.v[j].hash)) t.v[w++] = t.v[j]; else removed++;
         t.n = w;
         if (tab_write(b, &t)) { say("ERROR: cannot write %s\n", b); return 1; }
         free(t.v);
@@ -675,7 +677,7 @@ int main(int argc, char **argv)
     crc_init();
     g_buf = malloc(BUFSZ); g_buf2 = malloc(BUFSZ);
 
-    say("JC2Pack 1.3 - game folder: %s\n", G);
+    say("JC2Pack 1.4 - game folder: %s\n", G);
     int r;
     if (!ci_cmp(cmd, "pack")) {
         r = cmd_pack();
