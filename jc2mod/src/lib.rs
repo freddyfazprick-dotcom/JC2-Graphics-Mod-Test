@@ -102,10 +102,24 @@ fn dropzone_check() {
     let dz = module_dir().join("dropzone");
     let Ok(rd) = std::fs::read_dir(&dz) else { return };
     let (mut n, mut bytes) = (0u64, 0u64);
+    // 1.0.2: the game sizes memory per kind of container; a bigger one makes texture creation read garbage
+    // ("Fatal DirectX error! Code: 17 ... E_INVALIDARG"). Largest sizes known to load:
+    //   general.blz 57.7 MiB (memorylimits.bin holds 61), location .nlz 9.4 MB (vanilla's largest)
+    let mut oversize = Vec::new();
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().to_lowercase();
         if name.starts_with("separate_files.") { continue; }
-        if let Ok(m) = e.metadata() { if m.is_file() { n += 1; bytes += m.len(); } }
+        if let Ok(m) = e.metadata() {
+            if m.is_file() {
+                n += 1; bytes += m.len();
+                let mib = m.len() as f64 / 1048576.0;
+                let limit = match name.as_str() { "general.blz" => Some(57.7), "areaset13.blz" => Some(17.8), n if n.ends_with(".nlz") => Some(9.0), _ => None };
+                if let Some(l) = limit { if mib > l { oversize.push(format!("{name} {mib:.1} MiB (known to load: up to {l} MiB)")); } }
+            }
+        }
+    }
+    for o in &oversize {
+        log!("DROPZONE: container too big for the game's memory budget: {o} - expect \"Fatal DirectX error! Code: 17\" while loading; use a budget-fitted version");
     }
     let gb = bytes as f64 / 1073741824.0;
     let packed = module_dir().join("JC2Pack").join("manifest.txt").exists();
