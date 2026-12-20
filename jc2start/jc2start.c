@@ -26,6 +26,8 @@ static LARGE_INTEGER g_t0, g_qf;
 static HMODULE g_real;
 static char g_dir[MAX_PATH];
 static volatile LONG g_cxx, g_avs, g_other, g_dumped;
+static HANDLE g_main;                  /* the game's main thread (the one that loads us) */
+static volatile LONG g_mainSeen;       /* set once graphics start (dxgi.dll loads): sampling stops being needed */
 
 static void logf_(const char *fmt, ...)
 {
@@ -111,6 +113,7 @@ static VOID CALLBACK on_dll(ULONG reason, const LDR_DATA *d, PVOID ctx)
 {
     (void)ctx;
     if (!d || !d->FullDllName) return;
+    if (reason == 1 && d->BaseDllName && d->BaseDllName->Length == 16 && _wcsnicmp(d->BaseDllName->Buffer, L"dxgi.dll", 8) == 0) g_mainSeen = 1;
     logf_("%s %.*ls (at 0x%p, %lu KB)", reason == 1 ? "DLL loaded:  " : "DLL unloaded:",
           (int)(d->FullDllName->Length / 2), d->FullDllName->Buffer, d->DllBase, (unsigned long)(d->SizeOfImage / 1024));
 }
@@ -120,11 +123,37 @@ static DWORD WINAPI heartbeat(LPVOID p)
 {
     (void)p;
     for (int i = 0;; i++) {
-        Sleep(i < 30 ? 2000 : 15000);
+        Sleep((i < 30 || !g_mainSeen) ? 2000 : 15000);
         PROCESS_MEMORY_COUNTERS pm = { sizeof pm }; GetProcessMemoryInfo(GetCurrentProcess(), &pm, sizeof pm);
         MEMORYSTATUSEX ms = { sizeof ms }; GlobalMemoryStatusEx(&ms);
-        logf_("alive: working set %lu MB, address space used %llu of %llu MB; C++ exceptions so far %ld, access violations %ld",
-              (unsigned long)(pm.WorkingSetSize >> 20), (ms.ullTotalVirtual - ms.ullAvailVirtual) >> 20, ms.ullTotalVirtual >> 20, g_cxx, g_avs);
+        IO_COUNTERS io = {0}; GetProcessIoCounters(GetCurrentProcess(), &io);
+        FILETIME c0, e0, k, u; GetProcessTimes(GetCurrentProcess(), &c0, &e0, &k, &u);
+        unsigned long long cpu = ((((unsigned long long)k.dwHighDateTime << 32) | k.dwLowDateTime) + (((unsigned long long)u.dwHighDateTime << 32) | u.dwLowDateTime)) / 10000;
+        logf_("alive: working set %lu MB, address space used %llu of %llu MB; disk read %llu MB in %llu reads, CPU %llu ms; C++ exceptions %ld, access violations %ld",
+              (unsigned long)(pm.WorkingSetSize >> 20), (ms.ullTotalVirtual - ms.ullAvailVirtual) >> 20, ms.ullTotalVirtual >> 20,
+              io.ReadTransferCount >> 20, io.ReadOperationCount, cpu, g_cxx, g_avs);
+        /* until the graphics start: where is the main thread? (read-only snapshot: suspend, read registers, resume) */
+        if (g_main && !g_mainSeen && SuspendThread(g_main) != (DWORD)-1) {
+            CONTEXT c; c.ContextFlags = CONTEXT_CONTROL;
+            BOOL ok = GetThreadContext(g_main, &c);
+            char line[1200] = ""; size_t L = 0;
+            if (ok) {
+                char w[300]; where((void *)(uintptr_t)c.Eip, w, sizeof w);
+                L += snprintf(line + L, sizeof line - L, "%s", w);
+                DWORD *sp = (DWORD *)(uintptr_t)c.Esp; int n = 0;
+                for (int j = 0; j < 1024 && n < 7; j++) {
+                    MEMORY_BASIC_INFORMATION mb;
+                    if (!VirtualQuery(sp + j, &mb, sizeof mb) || mb.State != MEM_COMMIT || (mb.Protect & (PAGE_NOACCESS | PAGE_GUARD))) break;
+                    DWORD v = sp[j];
+                    if (VirtualQuery((void *)(uintptr_t)v, &mb, sizeof mb) && mb.State == MEM_COMMIT && mb.Type == MEM_IMAGE &&
+                        (mb.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY))) {
+                        where((void *)(uintptr_t)v, w, sizeof w); L += snprintf(line + L, sizeof line - L, " < %s", w); n++;
+                    }
+                }
+            }
+            ResumeThread(g_main);
+            if (ok) logf_("  main thread at %s", line);
+        }
     }
     return 0;
 }
@@ -185,7 +214,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID res)
         g_log = fopen(lp, "a");
         if (g_log) fputs("\n======================================================================\n", g_log);
         SYSTEMTIME st; GetLocalTime(&st);
-        logf_("JC2Start 1.0 - %04d-%02d-%02d %02d:%02d:%02d, process %lu", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, GetCurrentProcessId());
+        logf_("JC2Start 1.1 - %04d-%02d-%02d %02d:%02d:%02d, process %lu", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, GetCurrentProcessId());
         logf_("exe: %s", exe);
         logf_("command line: %s", GetCommandLineA());
         {   IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)GetModuleHandleA(NULL);
@@ -204,6 +233,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID res)
             BOOL wow = FALSE; IsWow64Process(GetCurrentProcess(), &wow);
             logf_("Windows %lu.%lu build %lu%s", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber, wow ? " (64-bit, game runs as 32-bit)" : "");
         }
+        g_main = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
         AddVectoredExceptionHandler(1, veh);
         PFN_REG reg = (PFN_REG)(void *)GetProcAddress(GetModuleHandleA("ntdll.dll"), "LdrRegisterDllNotification");
         PVOID cookie = NULL;
