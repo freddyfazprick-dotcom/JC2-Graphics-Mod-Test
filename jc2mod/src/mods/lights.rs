@@ -50,12 +50,12 @@ pub fn read(out: &mut [Jc2Light]) -> usize {
             let f = |o: usize| core::ptr::read_volatile((l + o) as *const f32);
             let li = Jc2Light {
                 pos: [f(0x38), f(0x3c), f(0x40)],
-                range: f(0x5c),
+                range: f(0x50),          // the radius the game's own light culling uses (sub_970120)
                 color: [f(0x18), f(0x1c), f(0x20)],
                 intensity: f(0x24),
                 kind: core::ptr::read_volatile((l + 2) as *const u16) as u32,
                 index: i as u32,
-                atten: [f(0x58), f(0x60)],
+                atten: [f(0x5c), f(0x60)], // linear, quadratic (setter 0x957450: +0x58 constant, +0x5c linear, +0x60 quadratic)
             };
             if !li.pos.iter().all(|&v| ok(v, 20000.0)) || !li.color.iter().all(|&v| ok(v, 1000.0)) || !ok(li.range, 10000.0) { continue; }
             out[n] = li; n += 1;

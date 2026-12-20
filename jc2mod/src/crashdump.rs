@@ -278,7 +278,7 @@ pub fn install(cfg: &crate::config::Config) {
     KEEP_DUMPS.store(cfg.float("DumpsKeep", 3.0).max(1.0) as u32, Ordering::Relaxed);
     if !cfg.flag("CrashDumps", true) { crate::log!("CrashDumps: off in JC2Mod.ini"); return; }
     HANG_SECONDS.store(cfg.float("HangSeconds", 10.0) as u32, Ordering::Relaxed);
-    EXIT_DUMPS.store(cfg.flag("ExitDumps", true), Ordering::Relaxed);
+    EXIT_DUMPS.store(cfg.flag("ExitDumps", false), Ordering::Relaxed);
     unsafe {
         AddVectoredExceptionHandler(1, Some(fatal_veh));
         let prev = SetUnhandledExceptionFilter(Some(our_filter));

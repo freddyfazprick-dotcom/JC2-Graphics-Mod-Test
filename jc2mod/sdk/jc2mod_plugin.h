@@ -33,12 +33,12 @@ typedef struct Jc2State {          /* the game's clock and sky */
 
 typedef struct Jc2Light {          /* one active game light */
     float    pos[3];
-    float    range;
+    float    range;                /* radius in metres the game culls the light at */
     float    color[3];
-    float    intensity;
+    float    intensity;            /* the colour's 4th component as the game stores it */
     uint32_t kind;                 /* the game's light type */
     uint32_t index;                /* slot in the game's light list */
-    float    atten[2];
+    float    atten[2];             /* the game's linear and quadratic attenuation constants */
 } Jc2Light;
 
 typedef struct Jc2Api {
