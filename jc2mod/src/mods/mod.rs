@@ -7,6 +7,7 @@ pub mod quitwatch;
 pub mod nocuda;
 pub mod gamestate;
 pub mod remastercheck;
+pub mod lights;
 mod skip_logos;
 mod filerace;
 mod quitflag;
@@ -21,4 +22,5 @@ pub fn install_all(cfg: &Config, map: &'static Map) {
     quitflag::install(cfg, map);
     skip_logos::install(cfg, map);
     gamestate::install(cfg, map);
+    lights::install(cfg, map);
 }

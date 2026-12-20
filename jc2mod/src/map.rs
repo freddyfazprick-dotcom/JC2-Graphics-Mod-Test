@@ -34,6 +34,12 @@ pub struct Map {
     /// user (Custom Executable Generation), which changes the .text fingerprint without moving any code: if every
     /// signature still matches, the layout is the same and this map is safe to use.
     pub signatures: &'static [(&'static str, usize, &'static [u8])],
+    /// CLightManager* (0x11907c4): light pointers at +0x9ac (up to 1024), live count at +0x19ac (create: 0x949250).
+    /// Light (0x74 bytes, ctor 0x9692b0): +0 on, +2 type, +0x18 colour RGBA (0x932990), +0x38 position (0x946e70),
+    /// +0x58/+0x5c/+0x60 attenuation (0x957450).
+    pub light_mgr_ptr: usize,
+    pub light_list_off: usize,
+    pub light_count_off: usize,
 }
 
 static STEAM_2026_12: Map = Map {
@@ -65,6 +71,9 @@ static STEAM_2026_12: Map = Map {
         ("sky slot", 0x00a5_1806, &[0x8d, 0x8e, 0xb8, 0x03, 0x00, 0x00]),
         ("title logos", 0x0056_3270, &[0x55, 0x8b, 0xec, 0x53, 0xbb, 0x01, 0x00, 0x00, 0x00]),
     ],
+    light_mgr_ptr: 0x0119_07c4,
+    light_list_off: 0x9ac,
+    light_count_off: 0x19ac,
 };
 
 pub fn for_build(b: &Build) -> Option<&'static Map> {
