@@ -15,6 +15,9 @@ mod iat;
 mod log;
 mod map;
 mod mods;
+mod plugins;
+mod safemode;
+mod status;
 
 use core::ffi::c_void;
 use windows_sys::Win32::Foundation::{BOOL, HMODULE};
@@ -47,30 +50,48 @@ fn start() {
     flight::start(&cfg);
     hook::ALLOW_EXE_PATCHES.store(cfg.flag("AllowCodePatches", false), core::sync::atomic::Ordering::Relaxed);
     crashdump::install(&cfg);
+    let safe = safemode::check(&cfg);
+    status::set("safe_mode", if safe { "on" } else { "off" });
     mods::crtguard::install(&cfg);
     mods::dialogs::install();
     mods::quitwatch::install();
     mods::nocuda::install(&cfg);
-    mods::bootprof::start(&cfg);
+    if !safe { mods::bootprof::start(&cfg); }
     dropzone_check();
     mods::remastercheck::start();
     let build = gamebuild::identify();
     log!("game build: {}", build.describe());
+    status::set("build", &build.describe());
     let map = match map::for_build(&build) {
         Some(m) => m,
         None => match map::by_layout() {
             (Some(m), _) => {
                 log!("game build: same code layout as Steam 2026-12 ({} code signatures match) - Steam re-stamped the exe; using that map", m.signatures.len());
+                status::set("map", "Steam 2026-12 (by code layout)");
                 m
             }
             (None, bad) => {
                 log!("no address map for this build ({} code signature(s) differ: {}): game-function hooks skipped (the game runs unmodified)", bad.len(), bad.join(", "));
+                status::set("map", "none - game-function hooks skipped");
+                if safe { log!("ready (SAFE MODE)"); return; }
                 mods::gamestate::install_scanned(&cfg);
+                plugins::load(&cfg);
+                status::set("plugins", &plugins::count().to_string());
+                log!("ready (no address map)");
                 return;
             }
         },
     };
+    if status::get("map").is_none() { status::set("map", "exact build match"); }
+    if safe {
+        mods::install_fixes(&cfg, map);
+        status::set("plugins", "off (safe mode)");
+        log!("ready (SAFE MODE: crash fixes only - no game-state readers, no plugins)");
+        return;
+    }
     mods::install_all(&cfg, map);
+    plugins::load(&cfg);
+    status::set("plugins", &plugins::count().to_string());
     log!("ready");
 }
 
@@ -122,4 +143,4 @@ pub unsafe extern "system" fn DllMain(inst: HMODULE, reason: u32, _reserved: *mu
 
 /// For loaders that prefer an explicit call (JC2FX calls this if present). Safe to call more than once.
 #[no_mangle]
-pub extern "C" fn jc2mod_version() -> u32 { 0x0001_0000 }
+pub extern "C" fn jc2mod_version() -> u32 { 0x0001_0000 }   // API level 1.0 (JC2Mod 1.0.0)

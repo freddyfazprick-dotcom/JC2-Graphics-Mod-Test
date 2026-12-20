@@ -1,6 +1,7 @@
 //! JC2Mod.ini: plain `key=value` lines, `;` comments, [sections] ignored. Missing keys use defaults.
 use std::collections::HashMap;
 
+#[derive(Clone)]
 pub struct Config { v: HashMap<String, String> }
 
 impl Config {

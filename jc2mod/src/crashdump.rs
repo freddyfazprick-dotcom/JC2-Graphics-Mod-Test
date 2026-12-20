@@ -198,11 +198,18 @@ unsafe fn ceg_marker(code: u32) -> bool {
     false
 }
 
+/// True once the ExitProcess hook is in (safe mode can only count crashes when it sees normal quits).
+pub fn exit_hooked() -> bool { unsafe { O_EXIT != 0 } }
+
 unsafe extern "system" fn h_exit(code: u32) -> ! {
     EXITING.store(true, Ordering::SeqCst);
     if ceg_marker(code) {
         crate::flight::event("ExitProcess by Steam's copy protection (marker 0x8000dead)".into());
         crate::log!("CrashDumps: STEAM COPY PROTECTION ended the game (exit marker 0x8000dead, thread {}). It does this when the game's own code was changed in memory or a debugger is seen - a mod that patches JustCause2.exe's code (or a CPU debug-register breakpoint) is the usual cause. JC2Mod does neither unless AllowCodePatches=1 / QuitFlag=1.", windows_sys::Win32::System::Threading::GetCurrentThreadId());
+    }
+    if !ceg_marker(code) {   // the game ended itself: a normal quit, whatever its exit code
+        crate::plugins::shutdown();
+        crate::safemode::mark_clean();
     }
     let who = game_callers();
     let why = exit_state();

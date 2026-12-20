@@ -24,6 +24,28 @@ code does at runtime; it contains none of the game's code or data.
 | SkipLogos | straight to the title screen | `Game::SkipTitleScreenLogos` (0x563270): always answers yes |
 | BootProfile | times every file read until the title screen; writes `JC2Mod_boot.txt` and `JC2Mod_prefetch.txt` | import tables of the exe, MSVCR80, MSVCP80: `CreateFileA/W`, `ReadFile(Ex)`, `MapViewOfFile` |
 | Prefetch | reads the learned start-up byte ranges ahead in a background thread | none (own reads) |
+| GameState | the game's clock and sky/sun vector, for JC2FX's sun (`jc2mod_get_state`) | read-only (g_CWorldTime, sky render block) |
+| Lights | every active game light: position, colour, range (`jc2mod_get_lights`) | read-only (g_CLightManager list) |
+| RemasterCheck | names the shader bundle in the game folder (vanilla / remaster v10-v13) and spots files Steam restored | none (reads files) |
+
+## Safe mode (1.0)
+If two starts in a row did not end normally (a crash, or the game had to be killed), JC2Mod starts the next one in safe
+mode: logging, crash dumps and the crash fixes (CrtGuard, NoCUDA, FileRaceFix) only - no game-state readers, no plugins -
+and JC2FX leaves the game's device untouched. Holding **Shift** while the game starts, or `SafeMode=1`, does the same.
+One session that ends normally clears it. `AutoSafeMode=0` turns the automatic part off. The session state is in
+`JC2Mod_session.txt`.
+
+## Plugins (1.0)
+32-bit DLLs in `<game>\JC2Mod\plugins\` are loaded after JC2Mod's own hooks. They get a versioned C API table (game
+clock and sun, all game lights, checked memory reads, JC2Mod.ini values, the game folder) and a call every frame from
+JC2FX. See `sdk/jc2mod_plugin.h` and the example `sdk/example/clocklog.c`:
+```
+zig cc -target x86-windows-gnu -shared -O2 -o clocklog.dll sdk/example/clocklog.c
+```
+Plugins follow JC2Mod's rule: never change JustCause2.exe's code in memory (Steam's copy protection closes the game).
+`PluginsEnabled=0` turns them all off.
+
+Other exports: `jc2mod_version` (0x00010000), `jc2mod_safe_mode`, `jc2mod_status` (a text self-report), `jc2mod_on_frame`.
 
 ## Building (Linux, no MinGW needed)
 Needs Rust with the `i686-pc-windows-gnu` target and zig (used as the linker through `tools/zigcc-i686.sh`; set `ZIG`
@@ -35,7 +57,8 @@ cargo build --release      # -> target/i686-pc-windows-gnu/release/jc2mod.dll (s
 
 ## Roadmap
 1. Loader, build check, hook engine, first hook (done: SkipLogos)
-2. Live in-game panel (Dear ImGui over D3D10)
+1b. 1.0: safe mode, plugin API, per-frame tick, status report (done)
+2. Live in-game panel (drawn by JC2FX)
 3. Engine map: ammo, AI senses, heat (alert) timers
 4. Real infinite ammo; MGSV-style alert phases
 5. Lua script loader (the game's own Lua state)
