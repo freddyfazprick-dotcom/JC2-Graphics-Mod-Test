@@ -30,6 +30,10 @@ pub struct Map {
     pub landscape_off: usize,
     pub sky_off: usize,
     pub sky_vtable: usize,
+    /// Code bytes at fixed addresses that every address above relies on. Steam's copy protection re-stamps the exe per
+    /// user (Custom Executable Generation), which changes the .text fingerprint without moving any code: if every
+    /// signature still matches, the layout is the same and this map is safe to use.
+    pub signatures: &'static [(&'static str, usize, &'static [u8])],
 }
 
 static STEAM_2026_12: Map = Map {
@@ -50,6 +54,17 @@ static STEAM_2026_12: Map = Map {
     landscape_off: 0x2c,
     sky_off: 0x3c0,
     sky_vtable: 0x00f0_f11c,
+    signatures: &[
+        ("file cache", 0x004d_1ec9, &[0x3b, 0x05, 0x6c, 0x1b, 0x08, 0x01, 0x75, 0x10, 0x83, 0x7e, 0x08, 0xff]),
+        ("file lock", 0x004d_1eb2, &[0xa1, 0x88, 0xdb, 0x29, 0x01, 0x85, 0xc0, 0x74, 0x30]),
+        ("game object", 0x0041_b4f6, &[0xb9, 0xfc, 0x22, 0x19, 0x01]),
+        ("app state", 0x0042_1cdf, &[0x83, 0x3d, 0x24, 0x23, 0x19, 0x01, 0x01, 0x75, 0x09, 0x80, 0x3d, 0x3d, 0x27, 0x19, 0x01, 0x00]),
+        ("world time", 0x00a2_dcf8, &[0x8b, 0x0d, 0x54, 0x11, 0x19, 0x01, 0xf3, 0x0f, 0x10, 0x41, 0x20]),
+        ("landscape", 0x0050_21da, &[0xa1, 0x48, 0x1c, 0x19, 0x01, 0x85, 0xc0, 0x74, 0x2a, 0x8b, 0x40, 0x2c]),
+        ("sky class", 0x00a4_a248, &[0xc7, 0x07, 0x1c, 0xf1, 0xf0, 0x00, 0x89, 0x5f, 0x24, 0x89, 0x5f, 0x28]),
+        ("sky slot", 0x00a5_1806, &[0x8d, 0x8e, 0xb8, 0x03, 0x00, 0x00]),
+        ("title logos", 0x0056_3270, &[0x55, 0x8b, 0xec, 0x53, 0xbb, 0x01, 0x00, 0x00, 0x00]),
+    ],
 };
 
 pub fn for_build(b: &Build) -> Option<&'static Map> {
@@ -57,4 +72,15 @@ pub fn for_build(b: &Build) -> Option<&'static Map> {
         0x2ba4f8a1_2fac3349 => Some(&STEAM_2026_12),
         _ => None,
     }
+}
+
+/// For an exe with an unknown fingerprint: is it the 2026-12 layout re-stamped by Steam? Checks every signature.
+/// Returns the map when all match, and the names of the ones that did not.
+pub fn by_layout() -> (Option<&'static Map>, Vec<&'static str>) {
+    let m = &STEAM_2026_12;
+    let Some((lo, n)) = crate::gamebuild::text_range() else { return (None, vec!["no code section"]) };
+    let bad: Vec<&str> = m.signatures.iter().filter(|(_, a, b)| {
+        *a < lo || a + b.len() > lo + n || unsafe { core::slice::from_raw_parts(*a as *const u8, b.len()) } != *b
+    }).map(|s| s.0).collect();
+    (if bad.is_empty() { Some(m) } else { None }, bad)
 }

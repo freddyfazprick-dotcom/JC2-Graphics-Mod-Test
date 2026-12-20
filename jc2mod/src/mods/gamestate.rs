@@ -30,7 +30,10 @@ pub const STATE_VERSION: u32 = 1;
 pub const VALID_TIME: u32 = 1;
 pub const VALID_SKY: u32 = 2;
 
-static MAP: OnceLock<&'static Map> = OnceLock::new();
+/// The addresses GameState reads: from the verified address map, or found by pattern search in an unknown build.
+#[derive(Clone, Copy)]
+struct Addrs { world_time_ptr: usize, landscape_mgr_ptr: usize, landscape_off: usize, sky_off: usize, sky_vtable: usize }
+static ADDRS: OnceLock<Addrs> = OnceLock::new();
 static READS: AtomicU32 = AtomicU32::new(0);
 static WARNED_SKY: AtomicBool = AtomicBool::new(false);
 
@@ -43,7 +46,7 @@ fn finite(v: f32) -> bool { v.is_finite() && v.abs() < 1.0e6 }
 /// Reads the state now (cheap: a few VirtualQuery calls). Safe to call from any thread.
 pub fn read() -> Jc2State {
     let mut s = Jc2State { version: STATE_VERSION, ..Default::default() };
-    let Some(map) = MAP.get() else { return s };
+    let Some(map) = ADDRS.get() else { return s };
     s.reads = READS.fetch_add(1, Ordering::Relaxed) + 1;
     unsafe {
         if let Some(wt) = rd::<usize>(map.world_time_ptr) {
@@ -107,9 +110,38 @@ fn describe(s: &Jc2State) -> String {
 
 pub fn install(cfg: &Config, map: &'static Map) {
     if !cfg.flag("GameState", true) { crate::log!("GameState: off in JC2Mod.ini"); return; }
-    let _ = MAP.set(map);
+    let _ = ADDRS.set(Addrs { world_time_ptr: map.world_time_ptr, landscape_mgr_ptr: map.landscape_mgr_ptr,
+                              landscape_off: map.landscape_off, sky_off: map.sky_off, sky_vtable: map.sky_vtable });
+    start(cfg, "address map");
+}
+
+/// Unknown build: find the same instructions by their bytes and take the addresses out of them. Every match of a
+/// pattern must give the same address, else that part stays off. Read-only.
+pub fn install_scanned(cfg: &Config) {
+    if !cfg.flag("GameState", true) { crate::log!("GameState: off in JC2Mod.ini"); return; }
+    use crate::gamebuild::{find, code_u32};
+    let one = |what: &str, pat: &str, at: usize| -> Option<usize> {
+        let hits = find(pat);
+        let vals: Vec<usize> = hits.iter().map(|h| code_u32(h + at)).collect();
+        match vals.first() {
+            Some(&v) if vals.iter().all(|&x| x == v) => Some(v),
+            _ => { crate::log!("GameState: {what} not found in this build ({} matches)", hits.len()); None }
+        }
+    };
+    let wt = one("the world clock", "8b 0d ?? ?? ?? ?? f3 0f 10 41 20 f3 0f 2c c0", 2);   // Lua GetTimeOfDay
+    let lm = one("the landscape manager", "a1 ?? ?? ?? ?? 85 c0 74 ?? 8b 40 2c 85 c0 74 ?? 8b 80 cc 04 00 00", 1);
+    let vt = one("the sky class", "c7 07 ?? ?? ?? ?? 89 5f 24 89 5f 28", 2);            // sky constructor
+    let so = one("the sky slot", "8d 8e ?? ?? 00 00 e8 ?? ?? ?? ?? 8d 8e cc 03 00 00", 2).map(|o| o + 8);
+    let Some(wt) = wt else { crate::log!("GameState: off (the world clock was not found)"); return; };
+    let (lm, vt, so) = (lm.unwrap_or(0), vt.unwrap_or(1), so.unwrap_or(0));
+    let _ = ADDRS.set(Addrs { world_time_ptr: wt, landscape_mgr_ptr: lm, landscape_off: 0x2c, sky_off: so, sky_vtable: vt });
+    crate::log!("GameState: addresses found by pattern search - world clock {wt:#x}, landscape {lm:#x}, sky class {vt:#x}, sky slot +{so:#x}");
+    start(cfg, "pattern search");
+}
+
+fn start(cfg: &Config, how: &str) {
     let every = cfg.float("GameStateLogSeconds", 30.0).max(2.0);
-    crate::log!("GameState: on (time of day + sky read-only; JC2FX gets them through jc2mod_get_state); log every {every:.0} s");
+    crate::log!("GameState: on ({how}; time of day + sky read-only; JC2FX gets them through jc2mod_get_state); log every {every:.0} s");
     std::thread::spawn(move || {
         let (mut last_flags, mut since) = (0u32, 0f32);
         loop {

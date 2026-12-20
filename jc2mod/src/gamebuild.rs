@@ -38,3 +38,37 @@ pub fn identify() -> Build {
         Build { text_fnv: fnv, text_size: size, laa, name }
     }
 }
+
+/// The running exe's code section: (start, length).
+pub fn text_range() -> Option<(usize, usize)> {
+    unsafe {
+        let base = GetModuleHandleW(core::ptr::null()) as usize;
+        let dos = &*(base as *const IMAGE_DOS_HEADER);
+        let nt = &*((base + dos.e_lfanew as usize) as *const IMAGE_NT_HEADERS32);
+        let first = (base + dos.e_lfanew as usize + 24 + nt.FileHeader.SizeOfOptionalHeader as usize) as *const IMAGE_SECTION_HEADER;
+        for i in 0..nt.FileHeader.NumberOfSections as usize {
+            let s = &*first.add(i);
+            if &s.Name[..5] == b".text" { return Some((base + s.VirtualAddress as usize, s.Misc.VirtualSize as usize)); }
+        }
+        None
+    }
+}
+
+/// Every address in the exe's code where `pat` ("8b 0d ?? ?? ?? ?? f3 0f", ?? = any byte) occurs. Read-only.
+pub fn find(pat: &str) -> Vec<usize> {
+    let p: Vec<Option<u8>> = pat.split_whitespace().map(|t| if t == "??" { None } else { u8::from_str_radix(t, 16).ok() }).collect();
+    let Some((lo, n)) = text_range() else { return vec![] };
+    if p.is_empty() || n < p.len() { return vec![]; }
+    let text = unsafe { core::slice::from_raw_parts(lo as *const u8, n) };
+    let first = p.iter().position(|b| b.is_some()).unwrap_or(0);
+    let fb = p[first];
+    let mut out = vec![];
+    for i in 0..=n - p.len() {
+        if let Some(b) = fb { if text[i + first] != b { continue; } }
+        if p.iter().enumerate().all(|(k, b)| b.map_or(true, |b| text[i + k] == b)) { out.push(lo + i); if out.len() > 16 { break; } }
+    }
+    out
+}
+
+/// The u32 stored at `at` in the exe's code (an address operand of a matched instruction).
+pub fn code_u32(at: usize) -> usize { unsafe { core::ptr::read_unaligned(at as *const u32) as usize } }

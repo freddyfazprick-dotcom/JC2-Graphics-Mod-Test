@@ -55,9 +55,19 @@ fn start() {
     dropzone_check();
     let build = gamebuild::identify();
     log!("game build: {}", build.describe());
-    let Some(map) = map::for_build(&build) else {
-        log!("no address map for this build: game-function hooks skipped (the game runs unmodified)");
-        return;
+    let map = match map::for_build(&build) {
+        Some(m) => m,
+        None => match map::by_layout() {
+            (Some(m), _) => {
+                log!("game build: same code layout as Steam 2026-12 ({} code signatures match) - Steam re-stamped the exe; using that map", m.signatures.len());
+                m
+            }
+            (None, bad) => {
+                log!("no address map for this build ({} code signature(s) differ: {}): game-function hooks skipped (the game runs unmodified)", bad.len(), bad.join(", "));
+                mods::gamestate::install_scanned(&cfg);
+                return;
+            }
+        },
     };
     mods::install_all(&cfg, map);
     log!("ready");
