@@ -52,6 +52,7 @@ fn start() {
     mods::quitwatch::install();
     mods::nocuda::install(&cfg);
     mods::bootprof::start(&cfg);
+    dropzone_check();
     let build = gamebuild::identify();
     log!("game build: {}", build.describe());
     let Some(map) = map::for_build(&build) else {
@@ -60,6 +61,29 @@ fn start() {
     };
     mods::install_all(&cfg, map);
     log!("ready");
+}
+
+/// The game copies every loose dropzone file into dropzone\separate_files.arc at start-up and reads that file with
+/// 32-bit seeks: past 2 GB it reads the wrong bytes (garbled textures, endless loads, characters without their
+/// animation rules). Say so before it happens. JC2Pack moves the files into 1 GB archives instead.
+fn dropzone_check() {
+    let dz = module_dir().join("dropzone");
+    let Ok(rd) = std::fs::read_dir(&dz) else { return };
+    let (mut n, mut bytes) = (0u64, 0u64);
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().to_lowercase();
+        if name.starts_with("separate_files.") { continue; }
+        if let Ok(m) = e.metadata() { if m.is_file() { n += 1; bytes += m.len(); } }
+    }
+    let gb = bytes as f64 / 1073741824.0;
+    let packed = module_dir().join("JC2Pack").join("manifest.txt").exists();
+    if bytes > 0x7000_0000 {
+        log!("DROPZONE: {n} loose files, {gb:.2} GB - OVER the game's limit (it cannot read a dropzone past 2 GB: garbled textures, endless loading, character crashes). Run PACK.bat (JC2Pack) to move them into proper archives.");
+    } else if bytes > 0x5000_0000 {
+        log!("DROPZONE: {n} loose files, {gb:.2} GB - getting close to the game's 2 GB dropzone limit; run PACK.bat (JC2Pack)");
+    } else {
+        log!("dropzone: {n} loose files, {gb:.2} GB{}", if packed { " (the rest is in JC2Pack's archives)" } else { "" });
+    }
 }
 
 /// Called by JC2FX (4.27+) right after LoadLibrary.
