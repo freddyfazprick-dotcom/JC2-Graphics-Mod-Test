@@ -80,11 +80,39 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     wcscpy(dir, me); { wchar_t *s = wcsrchr(dir, L'\\'); if (s) *s = 0; }
     swprintf(logp, MAX_PATH + 32, L"%ls\\JC2Launch.log", dir);
     g_log = _wfopen(logp, L"w");
-    logf_("JC2Launch 1.1");
+    logf_("JC2Launch 1.2");
 
     /* the command Steam gave = everything after our own path; without one, start the exe next to us */
     const wchar_t *rest = skip_token(GetCommandLineW());
     int relaunch = 0;
+    /* 1.2: "--unpatch" / "--unpatch-after <pid>": clear a 4 GB bit left in Steam's exe (a game killed before JC2Launch
+       could restore it). Steam starting an already-patched exe makes its copy protection check it slowly (90-100 s). */
+    if (wcsncmp(rest, L"--unpatch", 9) == 0) {
+        if (wcsncmp(rest, L"--unpatch-after ", 16) == 0) {
+            DWORD pid = (DWORD)wcstoul(rest + 16, NULL, 10);
+            HANDLE ph = OpenProcess(SYNCHRONIZE, FALSE, pid);
+            if (ph) { WaitForSingleObject(ph, INFINITE); CloseHandle(ph); }
+            Sleep(500);
+        }
+        wchar_t ex[MAX_PATH]; swprintf(ex, MAX_PATH, L"%ls\\JustCause2.exe", dir);
+        int done = 0;
+        for (int i = 0; i < 100 && !done; i++) {
+            HANDLE f = CreateFileW(ex, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+            if (f != INVALID_HANDLE_VALUE) {
+                long off = laa_offset(f); WORD w = 0;
+                if (off >= 0 && rw_word(f, off, &w, 0)) {
+                    if (w & IMAGE_FILE_LARGE_ADDRESS_AWARE) { w &= ~IMAGE_FILE_LARGE_ADDRESS_AWARE; done = rw_word(f, off, &w, 1) ? 1 : -1; }
+                    else done = 2;
+                }
+                CloseHandle(f);
+            }
+            if (!done) Sleep(100);
+        }
+        logf_(done == 1 ? "unpatch: 4 GB bit cleared - Steam's exe is original again (next start is fast; JC2FX adds 4 GB per run)"
+              : done == 2 ? "unpatch: the exe was already original" : "unpatch: could not open the exe");
+        if (g_log) fclose(g_log);
+        return 0;
+    }
     if (wcsncmp(rest, L"--relaunch ", 11) == 0) {              /* JC2FX: wait for the first instance to close */
         relaunch = 1;
         DWORD pid = (DWORD)wcstoul(rest + 11, NULL, 10);
