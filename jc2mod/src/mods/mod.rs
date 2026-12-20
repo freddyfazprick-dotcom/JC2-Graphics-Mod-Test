@@ -6,6 +6,7 @@ pub mod errorsweep;
 pub mod quitwatch;
 pub mod nocuda;
 pub mod gamestate;
+pub mod remastercheck;
 mod skip_logos;
 mod filerace;
 mod quitflag;

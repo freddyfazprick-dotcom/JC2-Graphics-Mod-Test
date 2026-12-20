@@ -356,15 +356,48 @@ static int cmd_pack(void)
         snprintf(q, sizeof q, "%s" PATHSEP "separate_files.tab", DZ); del_file(q);
     }
 
-    /* 2. move dropzone files (except DLC ones) into dropzone_packed */
+    /* 1.1: only files that REPLACE an entry of the game's own archives are packed. A loose texture that overrides a
+       texture inside a container by name (the remaster's HD textures) is a dropzone feature: it stays loose. */
+    hset arcnames = {0};
+    {   flist bl0 = {0};
+        list_files(BAK, &bl0, NULL);
+        for (size_t k = 0; k < bl0.n; k++) {
+            if (!is_vanilla_tab(bl0.v[k].name, &num)) continue;
+            char a[1500]; tab t = {0};
+            snprintf(a, sizeof a, "%s" PATHSEP "%s", BAK, bl0.v[k].name);
+            if (tab_read(a, &t)) continue;
+            for (size_t j = 0; j < t.n; j++) hs_add(&arcnames, t.v[j].hash);
+            free(t.v);
+        }
+        free(bl0.v);
+        hs_sort(&arcnames);
+        if (!arcnames.n) { say("ERROR: the backed-up pc0-pc4.tab are unreadable\n"); return 1; }
+    }
+    /* files an older JC2Pack packed that are loose overrides go back to the dropzone */
+    {   flist old = {0}; size_t back = 0;
+        list_files(DZP, &old, NULL);
+        for (size_t k = 0; k < old.n; k++) {
+            if (hs_has(&arcnames, name_hash(old.v[k].name))) continue;
+            char a[1500], b[1500];
+            snprintf(a, sizeof a, "%s" PATHSEP "%s", DZP, old.v[k].name);
+            snprintf(b, sizeof b, "%s" PATHSEP "%s", DZ, old.v[k].name);
+            if (exists(b)) { del_file(a); continue; }           /* a newer loose copy is already there */
+            if (!move_file(a, b)) back++;
+        }
+        free(old.v);
+        if (back) say("%zu loose texture overrides moved back to the dropzone (they only work loose)\n", back);
+    }
+
+    /* 2. move dropzone files that replace game-archive entries (except DLC ones) into dropzone_packed */
     hset dlc = {0}; load_dlc_hashes(&dlc);
     flist dz = {0}; int subdirs = 0;
     list_files(DZ, &dz, &subdirs);
-    size_t moved = 0, kept_dlc = 0, kept_other = 0;
+    size_t moved = 0, kept_dlc = 0, kept_other = 0, kept_loose = 0; uint64_t loose_bytes = 0;
     for (size_t i = 0; i < dz.n; i++) {
         const char *n = dz.v[i].name;
         if (skip_name(n)) continue;
         if (dz.v[i].size == 0) { kept_other++; continue; }
+        if (!hs_has(&arcnames, name_hash(n))) { kept_loose++; loose_bytes += dz.v[i].size; continue; }
         if (hs_has(&dlc, name_hash(n))) { kept_dlc++; say("  stays loose (a DLC archive has it too): %s\n", n); continue; }
         char a[1500], b[1500];
         snprintf(a, sizeof a, "%s" PATHSEP "%s", DZ, n);
@@ -372,7 +405,9 @@ static int cmd_pack(void)
         if (move_file(a, b)) { say("  ERROR: could not move %s (open in another program?) - it stays loose\n", n); kept_other++; continue; }
         moved++;
     }
-    say("dropzone: %zu new files moved to dropzone_packed, %zu stay loose for DLC, %zu other stay loose", moved, kept_dlc, kept_other);
+    say("dropzone: %zu new files moved to dropzone_packed; %zu loose texture overrides stay loose (%.2f GB), %zu stay loose for DLC, %zu other stay loose",
+        moved, kept_loose, loose_bytes / 1073741824.0, kept_dlc, kept_other);
+    if (loose_bytes > 0x60000000ull) say("  WARNING: over 1.5 GB stays loose - the game cannot read a dropzone past 2 GB\n");
     if (subdirs) say(", %d sub-folders left as they are", subdirs);
     say("\n");
 
@@ -550,7 +585,7 @@ static int cmd_pack(void)
 
     say("pc0-pc4.tab: %zu entries now point to the new archives instead\n", removed);
     say("DONE. %zu files are in %d archive(s) of at most 1 GB; the dropzone keeps %zu small file(s).\n",
-        pk.n, narc, kept_dlc + kept_other);
+        pk.n, narc, kept_dlc + kept_other + kept_loose);
     say("New updates: put them in dropzone as usual, then run PACK again.\n");
     return 0;
 }
@@ -622,7 +657,7 @@ int main(int argc, char **argv)
     crc_init();
     g_buf = malloc(BUFSZ); g_buf2 = malloc(BUFSZ);
 
-    say("JC2Pack 1.0 - game folder: %s\n", G);
+    say("JC2Pack 1.1 - game folder: %s\n", G);
     int r;
     if (!ci_cmp(cmd, "pack")) {
         r = cmd_pack();

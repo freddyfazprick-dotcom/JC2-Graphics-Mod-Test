@@ -1,0 +1,131 @@
+/*
+ * JC2Launch - starts Just Cause 2 with the 4 GB address space, without leaving the game's exe changed.
+ *
+ * Steam checks JustCause2.exe at every launch and replaces it (re-stamping it, with a new fingerprint each time) if it
+ * was modified, so a permanently patched exe no longer sticks. JC2Launch runs AFTER that check, as a Steam launch-option
+ * wrapper:   "D:\...\Just Cause 2\JC2Launch.exe" %command% /msaa=0 /filmgrain=0
+ *   1. sets the LARGE_ADDRESS_AWARE bit in JustCause2.exe's header (2 bytes; nothing else is touched)
+ *   2. starts the game with exactly the command Steam gave, and waits for it
+ *   3. puts the 2 bytes back, so Steam finds its own exe next time
+ * The game code itself is never modified (Steam's copy protection only cares about that, and never saw this bit).
+ * If anything fails it starts the game unchanged. Log: JC2Launch.log next to it.
+ *
+ * Build: zig cc -target x86-windows-gnu -O2 -mwindows -o JC2Launch.exe jc2launch.c
+ */
+#include <windows.h>
+#include <stdio.h>
+#include <wchar.h>
+
+static FILE *g_log;
+static void logf_(const char *fmt, ...)
+{
+    if (!g_log) return;
+    SYSTEMTIME t; GetLocalTime(&t);
+    fprintf(g_log, "[%02d:%02d:%02d] ", t.wHour, t.wMinute, t.wSecond);
+    va_list ap; va_start(ap, fmt); vfprintf(g_log, fmt, ap); va_end(ap);
+    fputc('\n', g_log); fflush(g_log);
+}
+
+/* skip one command-line token (quoted or not) and the spaces after it */
+static const wchar_t *skip_token(const wchar_t *p)
+{
+    while (*p == L' ' || *p == L'\t') p++;
+    if (*p == L'"') { p++; while (*p && *p != L'"') p++; if (*p) p++; }
+    else while (*p && *p != L' ' && *p != L'\t') p++;
+    while (*p == L' ' || *p == L'\t') p++;
+    return p;
+}
+/* first token of s, unquoted, into out */
+static void first_token(const wchar_t *s, wchar_t *out, size_t n)
+{
+    size_t k = 0;
+    while (*s == L' ' || *s == L'\t') s++;
+    if (*s == L'"') { s++; while (*s && *s != L'"' && k + 1 < n) out[k++] = *s++; }
+    else while (*s && *s != L' ' && *s != L'\t' && k + 1 < n) out[k++] = *s++;
+    out[k] = 0;
+}
+static int ends_with_ci(const wchar_t *s, const wchar_t *suf)
+{
+    size_t a = wcslen(s), b = wcslen(suf);
+    return a >= b && _wcsicmp(s + a - b, suf) == 0;
+}
+
+/* offset of the FileHeader.Characteristics WORD, or -1 */
+static long laa_offset(HANDLE f)
+{
+    unsigned char h[1024]; DWORD got = 0;
+    SetFilePointer(f, 0, NULL, FILE_BEGIN);
+    if (!ReadFile(f, h, sizeof h, &got, NULL) || got < 0x40 || h[0] != 'M' || h[1] != 'Z') return -1;
+    long pe = *(long *)(h + 0x3c);
+    if (pe <= 0 || pe + 24 > (long)got || memcmp(h + pe, "PE\0\0", 4) != 0) return -1;
+    return pe + 22;
+}
+static int rw_word(HANDLE f, long off, WORD *v, int write)
+{
+    DWORD n = 0;
+    if (SetFilePointer(f, off, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) return 0;
+    return write ? WriteFile(f, v, 2, &n, NULL) && n == 2 : ReadFile(f, v, 2, &n, NULL) && n == 2;
+}
+
+int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
+{
+    (void)hi; (void)hp; (void)cl; (void)show;
+    wchar_t me[MAX_PATH], dir[MAX_PATH], logp[MAX_PATH + 32];
+    GetModuleFileNameW(NULL, me, MAX_PATH);
+    wcscpy(dir, me); { wchar_t *s = wcsrchr(dir, L'\\'); if (s) *s = 0; }
+    swprintf(logp, MAX_PATH + 32, L"%ls\\JC2Launch.log", dir);
+    g_log = _wfopen(logp, L"w");
+    logf_("JC2Launch 1.0");
+
+    /* the command Steam gave = everything after our own path; without one, start the exe next to us */
+    const wchar_t *rest = skip_token(GetCommandLineW());
+    wchar_t cmd[32768], exe[MAX_PATH];
+    if (*rest) { wcsncpy(cmd, rest, 32767); cmd[32767] = 0; first_token(rest, exe, MAX_PATH); }
+    else { swprintf(exe, MAX_PATH, L"%ls\\JustCause2.exe", dir); swprintf(cmd, 32768, L"\"%ls\"", exe); }
+    logf_("game: %ls", exe);
+
+    /* 1. the 4 GB bit (only for JustCause2.exe) */
+    HANDLE f = INVALID_HANDLE_VALUE; long off = -1; WORD orig = 0, patched = 0; int changed = 0;
+    if (ends_with_ci(exe, L"JustCause2.exe")) {
+        f = CreateFileW(exe, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+        if (f == INVALID_HANDLE_VALUE) logf_("could not open the exe for the 4 GB bit (error %lu) - starting it unchanged", GetLastError());
+        else if ((off = laa_offset(f)) < 0 || !rw_word(f, off, &orig, 0)) logf_("exe header not recognised - starting it unchanged");
+        else if (orig & IMAGE_FILE_LARGE_ADDRESS_AWARE) logf_("4 GB bit already set");
+        else {
+            patched = orig | IMAGE_FILE_LARGE_ADDRESS_AWARE;
+            if (rw_word(f, off, &patched, 1)) { changed = 1; FlushFileBuffers(f); logf_("4 GB bit set for this run"); }
+            else logf_("could not set the 4 GB bit (error %lu) - starting it unchanged", GetLastError());
+        }
+        if (f != INVALID_HANDLE_VALUE) { CloseHandle(f); f = INVALID_HANDLE_VALUE; }
+    } else logf_("not JustCause2.exe - started unchanged");
+
+    /* 2. start the game exactly as Steam asked, in its own folder */
+    wchar_t gdir[MAX_PATH]; wcscpy(gdir, exe); { wchar_t *s = wcsrchr(gdir, L'\\'); if (s) *s = 0; else wcscpy(gdir, dir); }
+    STARTUPINFOW si; PROCESS_INFORMATION pi; ZeroMemory(&si, sizeof si); si.cb = sizeof si; ZeroMemory(&pi, sizeof pi);
+    DWORD code = 1;
+    if (CreateProcessW(NULL, cmd, NULL, NULL, FALSE, 0, NULL, gdir, &si, &pi)) {
+        logf_("game started (process %lu)", pi.dwProcessId);
+        WaitForSingleObject(pi.hProcess, INFINITE);
+        GetExitCodeProcess(pi.hProcess, &code);
+        CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+        logf_("game ended (exit code %lu)", code);
+    } else logf_("could not start the game (error %lu)", GetLastError());
+
+    /* 3. give Steam its exe back (retry while the file is still closing) */
+    if (changed) {
+        int ok = 0;
+        for (int i = 0; i < 100 && !ok; i++) {
+            f = CreateFileW(exe, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+            if (f != INVALID_HANDLE_VALUE) {
+                WORD now = 0;
+                if (rw_word(f, off, &now, 0) && now == patched) ok = rw_word(f, off, &orig, 1);
+                else ok = 1;                       /* someone else (Steam) already replaced it: leave it */
+                CloseHandle(f);
+            }
+            if (!ok) Sleep(100);
+        }
+        logf_(ok ? "exe header restored (Steam finds its own file next launch)" : "could not restore the exe header - Steam will simply replace the exe next launch");
+    }
+    if (g_log) fclose(g_log);
+    return (int)code;
+}

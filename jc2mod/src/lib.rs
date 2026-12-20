@@ -53,6 +53,7 @@ fn start() {
     mods::nocuda::install(&cfg);
     mods::bootprof::start(&cfg);
     dropzone_check();
+    mods::remastercheck::start();
     let build = gamebuild::identify();
     log!("game build: {}", build.describe());
     let map = match map::for_build(&build) {
