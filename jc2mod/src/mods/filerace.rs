@@ -55,35 +55,34 @@ fn remember(f: *mut c_void, path: String) {
     if f.is_null() { return; }
     PATHS.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert_with(Default::default).insert(f as usize, full_path(&path));
 }
-/// 0.6.5: a deferred FILE is closed early only when its path is opened for WRITING (a save file must not be blocked).
-/// Reopening for reading is harmless (shared reads), and closing early there brought the race back: the game keeps
-/// reading through an old file object long after it closed it.
+/// (0.6.5 closed a deferred FILE early only for write reopens and kept files open until exit; that left the game
+/// stuck on the main menu with garbled menu textures, so 0.6.6 is back to 0.6.4: any reopen closes it early.)
 fn wants_write_mode(m: &str) -> bool { m.contains('w') || m.contains('a') || m.contains('+') }
 fn wants_write_access(a: u32) -> bool { a & (0x4000_0000 | 0x0001_0000 | 0x0000_0002 | 0x0000_0004 | 0x1000_0000) != 0 }
 unsafe extern "C" fn h_fopen(n: *const u8, m: *const u8) -> *mut c_void {
-    let p = cstr(n); if wants_write_mode(&cstr(m)) { before_open(&p); }
+    let p = cstr(n); before_open(&p); let _ = wants_write_mode(&cstr(m));
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u8, *const u8) -> *mut c_void>(O_FOPEN)(n, m); remember(f, p); f
 }
 unsafe extern "C" fn h_wfopen(n: *const u16, m: *const u16) -> *mut c_void {
-    let p = wstr(n); if wants_write_mode(&wstr(m)) { before_open(&p); }
+    let p = wstr(n); before_open(&p); let _ = wants_write_mode(&wstr(m));
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u16, *const u16) -> *mut c_void>(O_WFOPEN)(n, m); remember(f, p); f
 }
 unsafe extern "C" fn h_fsopen(n: *const u8, m: *const u8, sh: i32) -> *mut c_void {
-    let p = cstr(n); if wants_write_mode(&cstr(m)) { before_open(&p); }
+    let p = cstr(n); before_open(&p); let _ = wants_write_mode(&cstr(m));
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u8, *const u8, i32) -> *mut c_void>(O_FSOPEN)(n, m, sh); remember(f, p); f
 }
 unsafe extern "C" fn h_wfsopen(n: *const u16, m: *const u16, sh: i32) -> *mut c_void {
-    let p = wstr(n); if wants_write_mode(&wstr(m)) { before_open(&p); }
+    let p = wstr(n); before_open(&p); let _ = wants_write_mode(&wstr(m));
     let f = core::mem::transmute::<usize, unsafe extern "C" fn(*const u16, *const u16, i32) -> *mut c_void>(O_WFSOPEN)(n, m, sh); remember(f, p); f
 }
 type CFW = unsafe extern "system" fn(*const u16, u32, u32, *const c_void, u32, u32, *mut c_void) -> *mut c_void;
 type CFA = unsafe extern "system" fn(*const u8, u32, u32, *const c_void, u32, u32, *mut c_void) -> *mut c_void;
 unsafe extern "system" fn h_cfw(n: *const u16, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: *mut c_void) -> *mut c_void {
-    let e = windows_sys::Win32::Foundation::GetLastError(); if wants_write_access(a) { before_open(&wstr(n)); } windows_sys::Win32::Foundation::SetLastError(e);
+    let e = windows_sys::Win32::Foundation::GetLastError(); let _ = wants_write_access(a); before_open(&wstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
     core::mem::transmute::<usize, CFW>(O_CFW)(n, a, sh, sa, cd, fl, t)
 }
 unsafe extern "system" fn h_cfa(n: *const u8, a: u32, sh: u32, sa: *const c_void, cd: u32, fl: u32, t: *mut c_void) -> *mut c_void {
-    let e = windows_sys::Win32::Foundation::GetLastError(); if wants_write_access(a) { before_open(&cstr(n)); } windows_sys::Win32::Foundation::SetLastError(e);
+    let e = windows_sys::Win32::Foundation::GetLastError(); let _ = wants_write_access(a); before_open(&cstr(n)); windows_sys::Win32::Foundation::SetLastError(e);
     core::mem::transmute::<usize, CFA>(O_CFA)(n, a, sh, sa, cd, fl, t)
 }
 
@@ -162,9 +161,9 @@ unsafe extern "system" fn closer_thread(_: *mut c_void) -> u32 {
 
 pub fn install(cfg: &crate::config::Config, map: &'static Map) {
     if !cfg.flag("FileRaceFix", true) { crate::log!("FileRaceFix: off in JC2Mod.ini"); return; }
-    // 0.6.5: DeferSeconds=0 (default) keeps read-only game files open until the game exits (capped at 200): the game
-    // read a file 15 s after closing it, past the old 10 s delay
-    let ds = cfg.float("DeferSeconds", 0.0);
+    // 0.6.6: 30 s by default - the game read dropzone\separate_files.arc 14.5 s after closing it (past the old 10 s);
+    // 0 = until exit (0.6.5 behaviour, which left the game stuck on the menu)
+    let ds = cfg.float("DeferSeconds", 30.0);
     DEFER_MS.store(if ds <= 0.0 { u32::MAX } else { (ds.max(1.0) * 1000.0) as u32 }, Ordering::Relaxed);
     unsafe {
         CACHE = map.file_cache; LOCK_PTR = map.file_lock_ptr;
