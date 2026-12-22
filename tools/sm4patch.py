@@ -54,13 +54,13 @@ def with_neg(op):
 def parse_operand_text(t):
     """'r0.w' | '-r1.xyzx' | 'cb0[3].y' | 'l(2.0)' | 'l(1, 2, 3, 0)' -> operand dword list (source form)."""
     t = t.strip()
-    if t.startswith('-'): return with_neg(parse_operand_text(t[1:]))
+    if t.startswith('-') and not t.startswith('-|'): return with_neg(parse_operand_text(t[1:]))
     m = re.fullmatch(r'l\(([^)]*)\)', t)
     if m:
         vals = [float(v) for v in m.group(1).split(',')]
         return op_imm(vals[0]) if len(vals) == 1 else op_imm4(vals)
-    m = re.fullmatch(r'\|(.+)\|', t)
-    if m: o = parse_operand_text(m.group(1)); return [o[0] | (1 << 31), 1 | (2 << 6)] + o[1:]
+    m = re.fullmatch(r'(-?)\|(.+)\|', t)
+    if m: o = parse_operand_text(m.group(2)); return [o[0] | (1 << 31), 1 | ((3 if m.group(1) else 2) << 6)] + o[1:]
     m = re.fullmatch(r'cb(\d+)\[(\d+)\]\.([xyzw]+)', t)
     if m: return op_cb(int(m.group(1)), int(m.group(2)), m.group(3))
     m = re.fullmatch(r'([rvo])(\d+)\.([xyzw]+)', t)
