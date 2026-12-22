@@ -47,6 +47,9 @@ pub fn mark_clean() {
     if ARMED.swap(false, Ordering::SeqCst) { let _ = std::fs::write(path(), "clean unclean=0\n"); }
 }
 
+/// Key state as Windows gives it: negative while the key is down.
+pub unsafe fn key_state(key: i32) -> i16 { GetAsyncKeyState(key) }
+
 pub fn is_safe() -> bool { SAFE.load(Ordering::SeqCst) }
 
 /// For JC2FX: 1 = keep the effects off this session.

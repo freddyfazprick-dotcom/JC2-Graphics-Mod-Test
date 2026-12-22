@@ -10,6 +10,7 @@ pub mod remastercheck;
 pub mod lights;
 pub mod sceneprobe;
 pub mod texguard;
+pub mod aim;
 mod skip_logos;
 mod filerace;
 mod quitflag;
@@ -30,4 +31,5 @@ pub fn install_all(cfg: &Config, map: &'static Map) {
     skip_logos::install(cfg, map);
     gamestate::install(cfg, map);
     lights::install(cfg, map);
+    aim::install(cfg);
 }
