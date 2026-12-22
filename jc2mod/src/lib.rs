@@ -7,6 +7,7 @@
 //! Nothing of the game is copied: hooks redirect the game's own functions to the code in `mods/`.
 
 mod config;
+mod console;
 pub mod crashdump;
 pub mod flight;
 mod gamebuild;

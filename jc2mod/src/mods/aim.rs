@@ -115,7 +115,13 @@ fn write(at: usize, idx: usize, c: &[f32; 5], sight: bool) -> bool {
     true
 }
 
-fn game_in_front() -> bool {
+/// JC2FX's console is open: letters are text now, not keys.
+static TYPING: AtomicBool = AtomicBool::new(false);
+#[no_mangle]
+pub extern "C" fn jc2mod_set_typing(on: u32) { TYPING.store(on != 0, Ordering::Relaxed); }
+
+pub fn game_in_front() -> bool {
+    if TYPING.load(Ordering::Relaxed) { return false; }
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     let mut pid = 0u32;
     unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut pid); pid == windows_sys::Win32::System::Threading::GetCurrentProcessId() }

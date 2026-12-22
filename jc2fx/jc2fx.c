@@ -295,6 +295,7 @@ static unsigned g_bestDraws;          /* most draws seen on the locked depth buf
 static ID3D10Texture2D *g_lockTex;     /* the scene depth buffer, chosen once and kept (no frame-to-frame switching) */
 static ID3D10Texture2D *g_candTex; static int g_candFrames, g_switchFrames;
 static BOOL g_inFx;
+static BOOL g_conOpen, g_fxOff; static volatile LONG g_wantProbe, g_wantShot;   /* v4.46: the console, see overlay.h */
 static UINT g_bbW, g_bbH;
 static BOOL g_snapValid;
 static unsigned long long g_frameNo;   /* frames presented (engine data link bookkeeping) */
@@ -1652,7 +1653,7 @@ static void capture_frame(IDXGISwapChain *sc, int stage)
             f10Was = f10;
         }
         BOOL down = (GetAsyncKeyState(VK_F11) & 0x8000) != 0;
-        if (down && !keyWas) armed = TRUE;                   /* one capture per key press */
+        if ((down && !keyWas) || InterlockedExchange(&g_wantShot, 0)) armed = TRUE;   /* one capture per key press, or the console's "shot" */
         keyWas = down;
     }
     if (!armed) return;
@@ -1749,11 +1750,11 @@ static void fx_render(IDXGISwapChain *sc)
     if (mt) ((PFN_Lock)(*(void ***)mt)[3])(mt);       /* Enter */
     { static unsigned long long hf; hf++; if (hf % 10 == 0 && (hf < 1200 || hf % 3600 == 0)) heal_hooks(); }
     {   /* v4.33 Numpad 8: all JC2FX effects off / on, for a quick before-and-after (off = the game's own picture) */
-        static BOOL was, off;
-        BOOL down = (GetAsyncKeyState(VK_NUMPAD8) & 0x8000) != 0;
-        if (down && !was) { off = !off; logf_("effects %s (Numpad 8)", off ? "OFF - the game's own picture" : "ON"); }
+        static BOOL was;
+        BOOL down = !g_conOpen && (GetAsyncKeyState(VK_NUMPAD8) & 0x8000) != 0;
+        if (down && !was) { g_fxOff = !g_fxOff; logf_("effects %s (Numpad 8)", g_fxOff ? "OFF - the game's own picture" : "ON"); }
         was = down;
-        if (off) { if (mt) ((PFN_Lock)(*(void ***)mt)[4])(mt); return; }
+        if (g_fxOff) { if (mt) ((PFN_Lock)(*(void ***)mt)[4])(mt); return; }
     }
     fx_render_inner(sc);
     if (mt) ((PFN_Lock)(*(void ***)mt)[4])(mt);       /* Leave */
@@ -2281,7 +2282,7 @@ static void probe_present(void)
 {
     static BOOL f9Was, armed;
     BOOL f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
-    if (f9 && !f9Was && !g_probeOn) armed = TRUE;
+    if (((f9 && !f9Was) || InterlockedExchange(&g_wantProbe, 0)) && !g_probeOn) armed = TRUE;
     f9Was = f9;
     ID3D10Device *dev = g_dev;
     if (g_probeOn && dev) {                                           /* the probe frame just ended: write it out */
@@ -2363,6 +2364,8 @@ static void probe_present(void)
         }
     }
 }
+
+#include "overlay.h"
 
 /* v4.43 frame pacing (Fox Engine style: a steady cadence beats a higher but uneven one). Uneven frame times on a
    fixed-refresh screen show some frames twice (judder). The pacer presents every frame at an even interval: a
@@ -2450,6 +2453,7 @@ static HRESULT STDMETHODCALLTYPE h_Present(IDXGISwapChain *sc, UINT sync, UINT f
         if (dt > 1.0f) dt = 1.0f;
         g_onFrame(dt);
     }
+    if (!g_safeMode) overlay_frame(sc);                               /* v4.46: over everything, also with the effects off */
     probe_present();
     fx.frames++; g_frameNo++; cam.tries = 0;
     frame_pace(sync);
@@ -2459,7 +2463,7 @@ static HRESULT STDMETHODCALLTYPE h_Present(IDXGISwapChain *sc, UINT sync, UINT f
 static HRESULT STDMETHODCALLTYPE h_Resize(IDXGISwapChain *sc, UINT n, UINT w, UINT h, DXGI_FORMAT f, UINT fl)
 {
     logf_("ResizeBuffers %ux%u: releasing effect resources", w, h);
-    fx_release(); fx.failed = FALSE;
+    fx_release(); fx.failed = FALSE; ov_release_target();
     if (w && h) { g_bbW = w; g_bbH = h; }
     return o_Resize(sc, n, w, h, f, fl);
 }
@@ -2536,6 +2540,10 @@ static void load_jc2mod(void)
     g_getState = (PFN_GetState)(void *)GetProcAddress(m, "jc2mod_get_state");   /* v4.37: JC2Mod 0.7+ game state */
     g_onFrame = (PFN_OnFrame)(void *)GetProcAddress(m, "jc2mod_on_frame");      /* v4.42: JC2Mod 1.0 plugins */
     g_getLights = (PFN_GetLights)(void *)GetProcAddress(m, "jc2mod_get_lights");  /* v4.43: game lights for GI */
+    g_getHeat = (unsigned (*)(OvHeat *, unsigned))(void *)GetProcAddress(m, "jc2mod_get_heat");               /* v4.46: overlay */
+    g_getContacts = (unsigned (*)(OvContact *, unsigned))(void *)GetProcAddress(m, "jc2mod_get_contacts");
+    g_modConsole = (unsigned (*)(const char *, char *, unsigned))(void *)GetProcAddress(m, "jc2mod_console");
+    g_aimAt = (void (*)(unsigned))(void *)GetProcAddress(m, "jc2mod_aim_at"); g_setTyping = (void (*)(unsigned))(void *)GetProcAddress(m, "jc2mod_set_typing");
     g_sceneProbe = (PFN_SceneProbe)(void *)GetProcAddress(m, "jc2mod_scene_probe");   /* v4.44: render-block dump */
     {
         unsigned (*safe)(void) = (unsigned (*)(void))(void *)GetProcAddress(m, "jc2mod_safe_mode");
@@ -2668,7 +2676,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID res)
             g_log = fopen(logp, "w");
         }
         char exe[MAX_PATH] = ""; GetModuleFileNameA(NULL, exe, MAX_PATH);
-        logf_("JC2FX v4.45 loaded into process %lu", GetCurrentProcessId());
+        logf_("JC2FX v4.46 loaded into process %lu", GetCurrentProcessId());
         logf_("game: %s", exe);
         logf_("JC2FX folder: %s | log: %s", g_dir, logp);
         load_config();

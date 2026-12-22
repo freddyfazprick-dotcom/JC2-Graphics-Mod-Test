@@ -118,7 +118,7 @@ const MAX_PTR: usize = 200_000;
 const CHUNK: usize = 1 << 20;
 
 /// Reads our own memory; false (never a crash) if any of it is gone.
-fn peek(addr: usize, out: &mut [u8]) -> bool {
+pub fn peek(addr: usize, out: &mut [u8]) -> bool {
     let mut got = 0usize;
     addr >= 0x10000 && unsafe { ReadProcessMemory(GetCurrentProcess(), addr as *const c_void, out.as_mut_ptr() as *mut c_void, out.len(), &mut got) } != 0 && got == out.len()
 }
