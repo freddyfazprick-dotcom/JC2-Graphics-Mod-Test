@@ -56,6 +56,7 @@ fn start() {
     mods::dialogs::install();
     mods::quitwatch::install();
     mods::nocuda::install(&cfg);
+    mods::texguard::install(&cfg);
     if !safe { mods::bootprof::start(&cfg); }
     dropzone_check();
     mods::remastercheck::start();

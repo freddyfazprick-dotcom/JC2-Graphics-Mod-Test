@@ -21,6 +21,7 @@ code does at runtime; it contains none of the game's code or data.
 | FileRaceFix | JC2 reads files another of its threads already closed: read-only files are closed DeferSeconds late, inside the game's file lock (clearing its cached FILE*); write files close at once | import tables `MSVCR80!fclose` (exe, MSVCP80); map: cache 0x1081b6c, lock 0x129db88 |
 | CrtGuard | the game's MSVCR80 returns an error instead of terminating on an invalid parameter (JC2 freads a FILE another thread just closed) | `MSVCR80!_set_invalid_parameter_handler` |
 | NoCUDA | stops JC2's CUDA GPU water / bokeh (crashes on current NVIDIA drivers) | import table: `cudart!cudaD3D10SetDirect3DDevice` answers "no device" (device queries stay intact: JC2 uses them to pick the adapter) |
+| TextureGuard | an unreadable texture becomes a 4x4 placeholder and is logged; without it the game uses uninitialised memory as the texture size and closes with "Fatal DirectX error! Code: 17" | the exe's delay-import slot for `D3DX10GetImageInfoFromMemory` (data, no code change) |
 | SkipLogos | straight to the title screen | `Game::SkipTitleScreenLogos` (0x563270): always answers yes |
 | BootProfile | times every file read until the title screen; writes `JC2Mod_boot.txt` and `JC2Mod_prefetch.txt` | import tables of the exe, MSVCR80, MSVCP80: `CreateFileA/W`, `ReadFile(Ex)`, `MapViewOfFile` |
 | Prefetch | reads the learned start-up byte ranges ahead in a background thread | none (own reads) |

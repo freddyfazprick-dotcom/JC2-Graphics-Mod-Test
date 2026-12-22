@@ -9,6 +9,7 @@ pub mod gamestate;
 pub mod remastercheck;
 pub mod lights;
 pub mod sceneprobe;
+pub mod texguard;
 mod skip_logos;
 mod filerace;
 mod quitflag;
