@@ -66,6 +66,20 @@ unsafe fn hook_impl(module: usize, dll: &str, func: &str, new: usize, out_orig: 
     None
 }
 
+/// Copies `out.len()` bytes from `addr`; false (never a crash) if any of them is not readable. One quick system call:
+/// use this for anything that runs every frame. (`readable` asks for the whole region's state, which takes longer the
+/// bigger the region is.)
+pub fn copy(addr: usize, out: &mut [u8]) -> bool {
+    use windows_sys::Win32::System::{Diagnostics::Debug::ReadProcessMemory, Threading::GetCurrentProcess};
+    let mut got = 0usize;
+    addr >= 0x10000 && unsafe { ReadProcessMemory(GetCurrentProcess(), addr as *const c_void, out.as_mut_ptr() as *mut c_void, out.len(), &mut got) } != 0 && got == out.len()
+}
+/// One plain value from `addr`, or None if it is not readable.
+pub fn get<T: Copy>(addr: usize) -> Option<T> {
+    let mut v = core::mem::MaybeUninit::<T>::uninit();
+    copy(addr, unsafe { core::slice::from_raw_parts_mut(v.as_mut_ptr() as *mut u8, core::mem::size_of::<T>()) }).then(|| unsafe { v.assume_init() })
+}
+
 /// True if [p, p+n) is committed, readable memory.
 pub fn readable(p: usize, n: usize) -> bool {
     unsafe {

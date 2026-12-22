@@ -26,40 +26,35 @@ pub const MAX: usize = 1024;
 struct Addrs { mgr: usize, list: usize, count: usize }
 static ADDRS: OnceLock<Addrs> = OnceLock::new();
 
-unsafe fn rd<T: Copy>(a: usize) -> Option<T> {
-    if a < 0x10000 || !crate::iat::readable(a, core::mem::size_of::<T>()) { return None; }
-    Some(core::ptr::read_volatile(a as *const T))
-}
+fn rd<T: Copy>(a: usize) -> Option<T> { crate::iat::get(a) }
 fn ok(v: f32, lim: f32) -> bool { v.is_finite() && v.abs() <= lim }
 
 /// Reads the live lights into `out`; returns how many were written.
 pub fn read(out: &mut [Jc2Light]) -> usize {
     let Some(a) = ADDRS.get() else { return 0 };
+    let Some(mgr) = rd::<usize>(a.mgr) else { return 0 };
+    let Some(count) = rd::<i32>(mgr.wrapping_add(a.count)) else { return 0 };
+    let count = count.clamp(0, MAX as i32) as usize;
+    let mut list = [0u8; MAX * 4];
+    if count == 0 || !crate::iat::copy(mgr.wrapping_add(a.list), &mut list[..count * 4]) { return 0; }
     let mut n = 0;
-    unsafe {
-        let Some(mgr) = rd::<usize>(a.mgr) else { return 0 };
-        let Some(count) = rd::<i32>(mgr + a.count) else { return 0 };
-        let count = count.clamp(0, MAX as i32) as usize;
-        if count == 0 || !crate::iat::readable(mgr + a.list, count * 4) { return 0; }
-        for i in 0..count {
-            if n >= out.len() { break; }
-            let Some(l) = rd::<usize>(mgr + a.list + i * 4) else { continue };
-            if l == 0 || !crate::iat::readable(l, 0x74) { continue; }
-            let on = core::ptr::read_volatile(l as *const u8);
-            if on == 0 { continue; }
-            let f = |o: usize| core::ptr::read_volatile((l + o) as *const f32);
-            let li = Jc2Light {
-                pos: [f(0x38), f(0x3c), f(0x40)],
-                range: f(0x50),          // the radius the game's own light culling uses (sub_970120)
-                color: [f(0x18), f(0x1c), f(0x20)],
-                intensity: f(0x24),
-                kind: core::ptr::read_volatile((l + 2) as *const u16) as u32,
-                index: i as u32,
-                atten: [f(0x5c), f(0x60)], // linear, quadratic (setter 0x957450: +0x58 constant, +0x5c linear, +0x60 quadratic)
-            };
-            if !li.pos.iter().all(|&v| ok(v, 20000.0)) || !li.color.iter().all(|&v| ok(v, 1000.0)) || !ok(li.range, 10000.0) { continue; }
-            out[n] = li; n += 1;
-        }
+    for i in 0..count {
+        if n >= out.len() { break; }
+        let l = u32::from_le_bytes([list[i * 4], list[i * 4 + 1], list[i * 4 + 2], list[i * 4 + 3]]) as usize;
+        let mut b = [0u8; 0x74];                    // the whole light in one copy
+        if l == 0 || !crate::iat::copy(l, &mut b) || b[0] == 0 { continue; }
+        let f = |o: usize| f32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
+        let li = Jc2Light {
+            pos: [f(0x38), f(0x3c), f(0x40)],
+            range: f(0x50),          // the radius the game's own light culling uses (sub_970120)
+            color: [f(0x18), f(0x1c), f(0x20)],
+            intensity: f(0x24),
+            kind: u16::from_le_bytes([b[2], b[3]]) as u32,
+            index: i as u32,
+            atten: [f(0x5c), f(0x60)], // linear, quadratic (setter 0x957450: +0x58 constant, +0x5c linear, +0x60 quadratic)
+        };
+        if !li.pos.iter().all(|&v| ok(v, 20000.0)) || !li.color.iter().all(|&v| ok(v, 1000.0)) || !ok(li.range, 10000.0) { continue; }
+        out[n] = li; n += 1;
     }
     n
 }

@@ -1,6 +1,6 @@
 [package]
 name = "jc2mod"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
 description = "JC2Mod: a hook-based modding framework for your installed Just Cause 2 (build-checked, original code)"
 license = "MIT"

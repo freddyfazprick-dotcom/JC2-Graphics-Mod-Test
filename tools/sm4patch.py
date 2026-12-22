@@ -59,6 +59,8 @@ def parse_operand_text(t):
     if m:
         vals = [float(v) for v in m.group(1).split(',')]
         return op_imm(vals[0]) if len(vals) == 1 else op_imm4(vals)
+    m = re.fullmatch(r'\|(.+)\|', t)
+    if m: o = parse_operand_text(m.group(1)); return [o[0] | (1 << 31), 1 | (2 << 6)] + o[1:]
     m = re.fullmatch(r'cb(\d+)\[(\d+)\]\.([xyzw]+)', t)
     if m: return op_cb(int(m.group(1)), int(m.group(2)), m.group(3))
     m = re.fullmatch(r'([rvo])(\d+)\.([xyzw]+)', t)
@@ -70,8 +72,11 @@ def parse_operand_text(t):
     raise ValueError(t)
 
 def asm(line):
-    """Tiny assembler for 'op dst, src, src' with temps, cb, and scalar immediates."""
+    """Tiny assembler for 'op dst, src, src' with temps, cb, and scalar immediates; also if_nz/else/endif."""
+    if line in ('else', 'endif'): return instr(line)
     op, rest = line.split(None, 1)
+    if op == 'if_nz':
+        b = parse_operand_text(rest); return [OPC['if'] | (1 << 18) | ((len(b) + 1) << 24)] + b
     sat = op.endswith('_sat'); op = op[:-4] if sat else op
     args, depth, cur = [], 0, ''
     for ch in rest:                       # split on commas outside l(...)
@@ -82,6 +87,7 @@ def asm(line):
     args.append(cur.strip())
     m = re.fullmatch(r'([rvo])(\d+)\.([xyzw]+)', args[0])
     dst = op_reg(m.group(1), int(m.group(2)), m.group(3), dest=True)
+    if op == 'resinfo': args[1:2] = [f'l({struct.unpack("<f", struct.pack("<I", int(args[1][2:-1])))[0]!r})']   # integer mip number
     return instr(op, dst, *[parse_operand_text(a) for a in args[1:]], sat=sat)
 
 class Program:

@@ -53,16 +53,16 @@ const SMOOTH: f32 = 0.07;       // seconds: how quickly the view moves between s
 struct State {
     presets: Vec<(usize, usize)>,       // (address, index into PRESETS)
     cur: [f32; 5],                      // x, height above the preset's own, back, ahead of the look-at point, field of view
-    sight: bool, left: bool, keys: [bool; 2], weapon: u32, aimed: u32, logged: u32,
+    sight: bool, left: bool, keys: [bool; 2], weapon: u32, aimed: u32, logged: u32, scans: u32,
 }
 static ON: AtomicBool = AtomicBool::new(false);
 static SCAN: AtomicU32 = AtomicU32::new(0);       // 0 not started, 1 running, 2 done
 static FOUND: Mutex<Vec<(usize, usize)>> = Mutex::new(Vec::new());
-static ST: Mutex<State> = Mutex::new(State { presets: Vec::new(), cur: [SHOULDER_X, 0.05, 1.5, 0.0, 30.0], sight: false, left: false, keys: [false; 2], weapon: 0, aimed: 0, logged: 0 });
+static ST: Mutex<State> = Mutex::new(State { presets: Vec::new(), cur: [SHOULDER_X, 0.05, 1.5, 0.0, 30.0], sight: false, left: false, keys: [false; 2], weapon: 0, aimed: 0, logged: 0, scans: 0 });
 static KEYS: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
 static CHAR_MGR: AtomicU32 = AtomicU32::new(0);
 
-fn rd(a: usize) -> Option<u32> { if a < 0x10000 || a & 3 != 0 || !readable(a, 4) { None } else { Some(unsafe { core::ptr::read_volatile(a as *const u32) }) } }
+fn rd(a: usize) -> Option<u32> { if a & 3 != 0 { None } else { crate::iat::get(a) } }
 fn ptr(a: usize) -> Option<usize> { rd(a).map(|v| v as usize).filter(|&v| v >= 0x10000) }
 
 /// (aim state, weapon type) of the player, when there is one.
@@ -81,8 +81,14 @@ fn player() -> Option<(u32, Option<u32>)> {
 fn same(b: &[u8], o: usize, v: &[f32]) -> bool { v.iter().enumerate().all(|(i, x)| { let p = o + i * 4; (f32::from_le_bytes([b[p], b[p + 1], b[p + 2], b[p + 3]]) - x).abs() < 1e-4 }) }
 
 fn find_presets() {
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST};
+    unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST); }     // never in the way of the game's threads
+    let t0 = std::time::Instant::now();
+    let mut bytes = 0u64;
+    crate::log!("Aim: looking for the game's aim cameras in memory");
     let mut out = Vec::new();
     super::sceneprobe::each_private_block(0xe8, |base, b| {
+        bytes += b.len() as u64;
         for o in (0..b.len().saturating_sub(0xe7)).step_by(4) {
             if b[o + 1] != 0 || b[o + 2] != 0 || b[o + 3] != 0 { continue; }
             for (i, p) in PRESETS.iter().enumerate() {
@@ -91,7 +97,7 @@ fn find_presets() {
         }
     });
     out.sort_unstable(); out.dedup();
-    crate::log!("Aim: {} copies of the game's aim cameras found{}", out.len(),
+    crate::log!("Aim: {} copies of the game's aim cameras found ({} MB searched in {:.1} s){}", out.len(), bytes >> 20, t0.elapsed().as_secs_f32(),
                 if out.is_empty() { " - the per-weapon aim stays off (another mod's camera_settings.bin in the dropzone?)" } else { "" });
     *FOUND.lock().unwrap_or_else(|p| p.into_inner()) = out;
     SCAN.store(2, Ordering::Release);
@@ -101,7 +107,8 @@ fn sensitivity(fov: f32) -> f32 { (fov.to_radians() * 0.5).tan() / (HIP_FOV.to_r
 
 fn write(at: usize, idx: usize, c: &[f32; 5], sight: bool) -> bool {
     let p = &PRESETS[idx];
-    if rd(at) != Some(p.0) || !readable(at, 0xe8) { return false; }           // the preset is gone (level reload)
+    let mut now = [0u8; 0xe8];
+    if !crate::iat::copy(at, &mut now) || now[..4] != p.0.to_le_bytes() { return false; }         // the preset is gone (level reload)
     let y = p.1[1] + c[1];
     let look = [c[0], y, -c[3]];
     let pos = [c[0], y, c[2]];
@@ -149,7 +156,10 @@ pub fn frame(dt: f32) {
     let (cur, sight) = (s.cur, s.sight);
     let mut lost = false;
     for &(at, i) in &s.presets { lost |= !write(at, i, &cur, sight); }
-    if lost { s.presets.clear(); SCAN.store(0, Ordering::Release); }
+    if lost {                                                          // a level reload; look again, but not for ever
+        s.presets.clear(); s.scans += 1;
+        if s.scans < 8 { SCAN.store(0, Ordering::Release); } else { ON.store(false, Ordering::Relaxed); crate::log!("Aim: the aim cameras keep moving in memory - off until the next start"); }
+    }
     if aim != s.aimed {
         s.aimed = aim;
         if s.logged < 40 { s.logged += 1; crate::log!("Aim: state {aim}, weapon type {} ({}), view {:.0} deg, camera {:.2} m back", s.weapon, p.name, cur[4], cur[2]); }

@@ -6,6 +6,7 @@
 //!   3. installs only the hooks whose target bytes match what the address map expects for that build.
 //! Nothing of the game is copied: hooks redirect the game's own functions to the code in `mods/`.
 
+mod blocks;
 mod config;
 pub mod crashdump;
 pub mod flight;

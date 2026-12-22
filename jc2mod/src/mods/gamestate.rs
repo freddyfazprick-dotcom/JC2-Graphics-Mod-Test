@@ -37,13 +37,10 @@ static ADDRS: OnceLock<Addrs> = OnceLock::new();
 static READS: AtomicU32 = AtomicU32::new(0);
 static WARNED_SKY: AtomicBool = AtomicBool::new(false);
 
-unsafe fn rd<T: Copy>(a: usize) -> Option<T> {
-    if a < 0x10000 || !crate::iat::readable(a, core::mem::size_of::<T>()) { return None; }
-    Some(core::ptr::read_volatile(a as *const T))
-}
+fn rd<T: Copy>(a: usize) -> Option<T> { crate::iat::get(a) }
 fn finite(v: f32) -> bool { v.is_finite() && v.abs() < 1.0e6 }
 
-/// Reads the state now (cheap: a few VirtualQuery calls). Safe to call from any thread.
+/// Reads the state now (cheap: a few small reads). Safe to call from any thread.
 pub fn read() -> Jc2State {
     let mut s = Jc2State { version: STATE_VERSION, ..Default::default() };
     let Some(map) = ADDRS.get() else { return s };

@@ -118,7 +118,7 @@ const MAX_PTR: usize = 200_000;
 const CHUNK: usize = 1 << 20;
 
 /// Reads our own memory; false (never a crash) if any of it is gone.
-fn peek(addr: usize, out: &mut [u8]) -> bool {
+pub fn peek(addr: usize, out: &mut [u8]) -> bool {
     let mut got = 0usize;
     addr >= 0x10000 && unsafe { ReadProcessMemory(GetCurrentProcess(), addr as *const c_void, out.as_mut_ptr() as *mut c_void, out.len(), &mut got) } != 0 && got == out.len()
 }
@@ -144,9 +144,7 @@ fn scan(classes: &[(u32, &str)]) -> (Vec<(u32, u32)>, u64) {
         let Some(end) = base.checked_add(size) else { break };
         // committed, private (heaps, not DLLs or mapped files), plain read/write
         if mb.State == 0x1000 && mb.Type == 0x20000 && mb.Protect == 0x04 {
-            let mut p = base;
-            while p < end {
-                let n = CHUNK.min(end - p);
+            for (p, n) in crate::blocks::blocks(base, size, CHUNK, 0) {
                 if peek(p, &mut buf[..n]) {
                     bytes += n as u64;
                     for (i, w) in buf[..n].chunks_exact(4).enumerate() {
@@ -157,7 +155,6 @@ fn scan(classes: &[(u32, &str)]) -> (Vec<(u32, u32)>, u64) {
                         if let Ok(c) = classes.binary_search_by_key(&v, |c| c.0) { if hits.len() < MAX_OBJ { hits.push((c as u32, at as u32)); } }
                     }
                 }
-                p += n;
             }
         }
         a = end;
@@ -220,11 +217,8 @@ pub fn each_private_block(overlap: usize, mut f: impl FnMut(usize, &[u8])) {
         let (base, size) = (mb.BaseAddress as usize, mb.RegionSize);
         let Some(end) = base.checked_add(size) else { break };
         if mb.State == 0x1000 && mb.Type == 0x20000 && mb.Protect == 0x04 {
-            let mut p = base;
-            while p < end {
-                let n = (CHUNK + overlap).min(end - p);
+            for (p, n) in crate::blocks::blocks(base, size, CHUNK, overlap) {
                 if !own.contains(&p) && !(p..p + n).contains(&own.start) && peek(p, &mut buf[..n]) { f(p, &buf[..n]); }
-                p += CHUNK;
             }
         }
         a = end;
