@@ -113,3 +113,5 @@ areaset01.blz|530de63bb0f727a866873a70a65274ffd35371ca|Update 77
 jc2mod.dll|f662b8f888c0a509e5a156fe94b11f5a6dc941de|Update 79
 dxgi.dll|f8505460d80e8a17b07ce2537ca1834e612a7e4d|Update 79
 jc2mod.dll|dc796a476de482592d460616c04d79423dd6e283|Update 80
+jc2mod.dll|5358d0e6d93d7b3ab495bd64afa83ec74dce6998|Update 81
+dxgi.dll|56dad8ecd1d548c66b9b8b0ae3ec44bf061a7764|Update 81
