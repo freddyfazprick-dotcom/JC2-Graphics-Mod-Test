@@ -34,7 +34,7 @@ code does at runtime; it contains none of the game's code or data.
 ## Safe mode (1.0)
 If two starts in a row did not end normally (a crash, or the game had to be killed), JC2Mod starts the next one in safe
 mode: logging, crash dumps and the crash fixes (CrtGuard, NoCUDA, FileRaceFix) only - no game-state readers, no plugins -
-and JC2FX leaves the game's device untouched. Holding **Shift** while the game starts, or `SafeMode=1`, does the same.
+and JC2FX leaves the game's device untouched. Since 1.2.1 it asks first (Yes/No; safe mode after 30 seconds without an answer). Holding **Shift** while the game starts, or `SafeMode=1`, does the same.
 One session that ends normally clears it. `AutoSafeMode=0` turns the automatic part off. The session state is in
 `JC2Mod_session.txt`.
 

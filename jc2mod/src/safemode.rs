@@ -8,7 +8,21 @@ static SAFE: AtomicBool = AtomicBool::new(false);
 static ARMED: AtomicBool = AtomicBool::new(false);
 
 #[link(name = "user32")]
-extern "system" { fn GetAsyncKeyState(key: i32) -> i16; }
+extern "system" {
+    fn GetAsyncKeyState(key: i32) -> i16;
+    fn MessageBoxTimeoutW(owner: usize, text: *const u16, title: *const u16, flags: u32, lang: u16, ms: u32) -> i32;
+}
+
+/// Asks before switching everything off: nobody notices a line in a log. No answer within 30 seconds means safe mode.
+fn ask() -> bool {
+    let w = |t: &str| t.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let text = w("Just Cause 2 did not close normally the last two times.\n\nStart in SAFE MODE this time?\n\n\
+                  Yes = graphics effects and gameplay mods off, crash fixes on.\n\
+                  No = start with everything on.\n\n\
+                  (Safe mode starts by itself in 30 seconds.)");
+    // yes/no, question mark, in front of everything
+    unsafe { MessageBoxTimeoutW(0, text.as_ptr(), w("JC2Mod").as_ptr(), 0x4 | 0x20 | 0x0001_0000 | 0x0004_0000, 0, 30_000) != 7 }
+}
 
 fn path() -> std::path::PathBuf { crate::module_dir().join("JC2Mod_session.txt") }
 
@@ -30,7 +44,11 @@ pub fn check(cfg: &crate::config::Config) -> bool {
     if prev.starts_with("running") { unclean += 1; } else { unclean = 0; }
     let _ = std::fs::write(path(), format!("running unclean={unclean}\n"));
     ARMED.store(true, Ordering::SeqCst);
-    let auto = cfg.flag("AutoSafeMode", true) && unclean >= 2;
+    let mut auto = cfg.flag("AutoSafeMode", true) && unclean >= 2;
+    if auto && !forced && !shift && !ask() {
+        auto = false;
+        crate::log!("SafeMode: offered after {unclean} unclean endings, declined - starting with everything on");
+    }
     let safe = forced || shift || auto;
     if unclean > 0 { crate::log!("SafeMode: the last {unclean} session(s) did not end normally (crash, or the game was killed)"); }
     if safe {
