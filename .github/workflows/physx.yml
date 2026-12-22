@@ -1,0 +1,58 @@
+name: PhysX 4.1 (32-bit)
+
+# Builds NVIDIA's open-source PhysX 4.1 (BSD-3) as 32-bit static libraries, the last version that runs in a 32-bit game.
+on:
+  push:
+    paths: [ '.github/workflows/physx.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  physx-win32:
+    runs-on: windows-2022
+    steps:
+    - name: Get PhysX 4.1
+      uses: actions/checkout@v6
+      with:
+        repository: NVIDIAGameWorks/PhysX
+        ref: a2c0428acab643e60618c681b501e86f7fd558cc
+
+    - name: Prepare for Visual Studio 2022
+      shell: pwsh
+      run: |
+        $p = 'physx/buildtools/presets/public/vc16win32.xml'
+        $t = Get-Content $p -Raw
+        $t = $t -replace '(name="PX_BUILD(SNIPPETS|PUBLICSAMPLES)" value=)"True"', '$1"False"'
+        $t = $t -replace '(name="PX_GENERATE_STATIC_LIBRARIES" value=)"False"', '$1"True"' -replace '(name="NV_USE_DEBUG_WINCRT" value=)"True"', '$1"False"'
+        Set-Content $p $t
+        $p = 'physx/buildtools/cmake_generate_projects.py'
+        (Get-Content $p -Raw) -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content $p
+        # newer compiler: more warnings (not errors), and typeinfo.h is gone
+        Get-ChildItem physx/source/compiler -Recurse -Include CMakeLists.txt, *.cmake | ForEach-Object { $x = Get-Content $_ -Raw; if ($x -match '/WX') { Set-Content $_ ($x -replace '/WX ', '') } }
+        $p = 'physx/source/foundation/include/PsAllocator.h'
+        (Get-Content $p -Raw) -replace '<typeinfo.h>', '<typeinfo>' | Set-Content $p
+
+    - name: Generate
+      shell: cmd
+      working-directory: physx
+      run: generate_projects.bat vc16win32 < nul
+
+    - name: Build
+      shell: pwsh
+      run: |
+        $d = Get-ChildItem physx/compiler -Directory | Where-Object Name -like '*win32*' | Select-Object -First 1
+        cmake --build $d.FullName --config release --parallel
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        New-Item -ItemType Directory out/lib, out/include | Out-Null
+        Get-ChildItem physx/bin -Recurse -Filter *.lib | Copy-Item -Destination out/lib
+        Copy-Item -Recurse physx/include out/include/physx; Copy-Item -Recurse pxshared/include out/include/pxshared; Copy-Item LICENSE.md, README.md out
+        Get-ChildItem out/lib
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: physx-4.1-win32
+        path: out
+        if-no-files-found: error
