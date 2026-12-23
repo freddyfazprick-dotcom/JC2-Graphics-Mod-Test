@@ -14,6 +14,7 @@ pub mod texguard;
 pub mod aim;
 pub mod player;
 pub mod police;
+pub mod ops;
 mod skip_logos;
 mod filerace;
 mod quitflag;
@@ -36,4 +37,5 @@ pub fn install_all(cfg: &Config, map: &'static Map) {
     lights::install(cfg, map);
     aim::install(cfg);
     police::install(cfg);
+    ops::install(cfg);
 }

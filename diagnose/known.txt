@@ -133,3 +133,9 @@ dxgi.dll|4ecee6d3557a52d0645b5cd43606afe4cfe60527|Update 90
 jc2mod.dll|25c9ae2e4164643c12ef2e735476fe24dae31d89|Update 90
 dxgi.dll|bc9cdb4e9d2121dd933a297b5206f9c0fdccc1dc|Update 91
 jc2mod.dll|89137d075c3a03c9dc9f783a666124ab49c27cc7|Update 91
+dxgi.dll|914d77bb87384f3563806ed197a223bc4e08df8c|Update 92
+jc2mod.dll|86739d968f14faa73724d1607aa30c074ffa794f|Update 92
+animations.blz|4ef5a665973efc52fbab0b7bd7f7daead69e7f51|Update 92
+basestatemachine.afsm|ac73e6b63f3e7d860213696b7332175d8956da2f|Update 92
+kc001_base.asb|c02fb677af9951e35f4f32ce277e359e46deaae4|Update 92
+npc_combat_base.afsm|f1cefcea8711d9ed3a62036f6a3b97851f69a5e8|Update 92

@@ -6,11 +6,18 @@
 //!   3. installs only the hooks whose target bytes match what the address map expects for that build.
 //! Nothing of the game is copied: hooks redirect the game's own functions to the code in `mods/`.
 
+mod actor;
+mod adrenaline;
 mod aimtable;
+mod base;
 mod blocks;
 mod config;
 mod console;
+mod cqc;
 pub mod crashdump;
+mod dice;
+mod events;
+mod fame;
 pub mod flight;
 mod gamebuild;
 mod hook;
@@ -18,12 +25,20 @@ mod iat;
 mod log;
 mod map;
 mod mem;
+mod menu;
 mod mods;
+mod names;
+mod native;
+mod nemesis;
+mod places;
 mod plugins;
 mod safemode;
+mod save;
+mod sim;
 mod status;
 mod stealth;
 mod tactics;
+mod ui;
 
 use core::ffi::c_void;
 use windows_sys::Win32::Foundation::{BOOL, HMODULE};

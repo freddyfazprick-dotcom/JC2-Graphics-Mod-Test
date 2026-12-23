@@ -43,3 +43,5 @@ Build output (`dxgi.dll`, `.pdb`) is also left out. The tools rebuild everything
 ## Credits
 
 The photoscan materials come from Poly Haven and ambientCG (CC0). Sources are listed in `docs/photoscan_sources.json`.
+
+Some movements are made from motion capture data obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

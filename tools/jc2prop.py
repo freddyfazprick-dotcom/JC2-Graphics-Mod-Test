@@ -72,6 +72,58 @@ def parse(data, names=None):
         r.node(f'/{i}'); i += 1
     return r.values
 
+def read_tree(data):
+    """The whole file as nested lists, for edits that add or remove entries. A file is a list of nodes; a node is a list
+    of [section type, entries]; an entry is [key, child node] or [key, value type, value] (key: bytes or hash), and the
+    entries of a type 3 section are its raw bytes. write_tree(read_tree(x)) == x."""
+    o = 0
+    def take(fmt):
+        nonlocal o
+        v = struct.unpack_from(fmt, data, o); o += struct.calcsize(fmt)
+        return v[0] if len(v) == 1 else v
+    def raw(n):
+        nonlocal o
+        s = data[o:o + n]; o += n
+        return s
+    def value():
+        t = take('<B')
+        if t in VT: return [t, take(VT[t][1])]
+        if t == 3: return [t, raw(take('<H'))]
+        if t in (9, 10):
+            n = take('<i'); s = '<%d%s' % (n, 'i' if t == 9 else 'f'); v = take(s)
+            return [t, (v,) if n == 1 else v]
+        raise ValueError(f'unknown variant type {t} at {o - 1}')
+    def node():
+        out = []
+        for _ in range(take('<B')):
+            st, cnt = take('<H'), take('<H')
+            if st == 3: out.append([st, raw(cnt)]); continue
+            if st not in (1, 2, 4, 5): raise ValueError(f'unknown section {st}')
+            out.append([st, [[raw(take('<I')) if st < 3 else take('<I')] + ([node()] if st in (1, 4) else value())
+                             for _ in range(cnt)]])
+        return out
+    nodes = []
+    while o < len(data): nodes.append(node())
+    return nodes
+
+def write_tree(nodes):
+    out = bytearray()
+    def node(n):
+        out.append(len(n))
+        for st, body in n:
+            out.extend(struct.pack('<HH', st, len(body)))
+            if st == 3: out.extend(body); continue
+            for e in body:
+                if st < 3: out.extend(struct.pack('<I', len(e[0])) + e[0])
+                else: out.extend(struct.pack('<I', e[0]))
+                if st in (1, 4): node(e[1]); continue
+                t, v = e[1], e[2]; out.append(t)
+                if t in VT: out.extend(struct.pack(VT[t][1], *(v if VT[t][2] > 1 else (v,))))
+                elif t == 3: out.extend(struct.pack('<H', len(v)) + v)
+                else: out.extend(struct.pack('<i%d%s' % (len(v), 'i' if t == 9 else 'f'), len(v), *v))
+    for n in nodes: node(n)
+    return bytes(out)
+
 def patch(data, values, changes):
     """changes: {path: new value (scalar or tuple)}; only numeric values, same type and size."""
     out = bytearray(data); byp = {v[0]: v for v in values}

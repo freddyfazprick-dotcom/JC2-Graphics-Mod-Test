@@ -30,6 +30,7 @@ code does at runtime; it contains none of the game's code or data.
 | Aim | aiming with any hand weapon: the camera moves in over the shoulder with a zoom per weapon class, a key switches to a first-person sight view, another swaps the shoulder; sensitivity follows the zoom | none: writes the numbers of the game's own aim cameras in memory (presets 26 and 67, and the live camera while it shows one of them); reads the player's aim state and weapon |
 | Police | the police search from where they last saw you instead of from where you are: they split the area into sectors that grow with time. Heat has alert phases (pursuit, search, a 90 s hot area), a vehicle they have not seen hides you, sight is shorter in the calm and at night, and in a fight half of a team holds the distance. Feeds the stars, radar and markers of JC2FX. Decisions in `tactics.rs`, tests in `tests/police_sim.rs` | none: writes numbers of the game's AI and heat objects in memory, each checked by its class first |
 | Stealth | each guard has to notice you before he can see you: how fast depends on distance, field of view, stance, speed, noise, night and nearby lamps (`src/stealth.rs`). Until then his own sight and hearing values are held at 1 m; then the game's own test decides, which knows about walls. A shot or a hit is noticed at once. Slow motion when you are spotted; silence the only witness in time and no alarm follows. A body puts the others on their guard. `Stealth=0` / `Reflex=0` = off | none: writes each man's own sight and hearing values, and the clock's time scale |
+| Core (1.5) | runs with the game's own simulation step while Rico is on foot and calls the game's functions for states, places and weapons there. On it: **close combat** (`cqc.rs`), interrogation, **Mother Base** (`base.rs`), **nemeses** (`nemesis.rs`), **fame** (`fame.rs`), the **adrenaline burst** (`adrenaline.rs`), crouch-walk and prone, and the **menu** (`menu.rs`). `mods/ops.rs` applies the rules to the game. Progress is kept in `JC2Mod_save.txt` | a copied method table on one heap object (`sim.rs`); every function called is checked by its first bytes (`native.rs`) |
 | SceneProbe | on F9 (JC2FX 4.44+): every render block in memory, by class, with the data its pointers lead to -> `JC2Mod_scene_NNN.bin` | read-only (memory scan for the class vtables, each checked against the game's RTTI name) |
 | RemasterCheck | names the shader bundle in the game folder (vanilla / remaster v10-v13) and spots files Steam restored | none (reads files) |
 
@@ -52,6 +53,16 @@ Plugins follow JC2Mod's rule: never change JustCause2.exe's code in memory (Stea
 
 Other exports: `jc2mod_version` (0x00010000), `jc2mod_safe_mode`, `jc2mod_status` (a text self-report), `jc2mod_on_frame`.
 
+## Movements (1.5)
+The new movements (crouch-walk, prone, blows, grabs, holds) are states added to copies of the game's own state machines,
+with clips made from free motion capture (CMU) and by hand. The results contain the game's data, so they are not in this
+repository; the tools that make them from an installed game are:
+```
+python3 tools/jc2_makeclips.py <files of animations.blz> <biped.bsk> <CMU .bvh files> <clips>
+python3 tools/jc2_moves.py <folder with the .afsm files> <files of animations.blz> <clips> <output>   # -> dropzone
+```
+Without those files JC2Mod uses the game's nearest movements; only crouch-walk and prone are missing then.
+
 ## Building (Linux, no MinGW needed)
 Needs Rust with the `i686-pc-windows-gnu` target and zig (used as the linker through `tools/zigcc-i686.sh`; set `ZIG`
 to its path).
@@ -63,8 +74,9 @@ cargo build --release      # -> target/i686-pc-windows-gnu/release/jc2mod.dll (s
 ## Roadmap
 1. Loader, build check, hook engine, first hook (done: SkipLogos)
 1b. 1.0: safe mode, plugin API, per-frame tick, status report (done)
-2. Live in-game panel (drawn by JC2FX)
+2. Live in-game panel, drawn by JC2FX (done: `menu.rs`, 1.5)
 3. Engine map: ammo, AI senses, heat (alert) timers
-4. Real infinite ammo; MGSV-style alert phases
+4. Real infinite ammo; alert phases (done: 1.3/1.4)
+4b. Silencers, an equipment panel, hiding in plants, ledges and climbing
 5. Lua script loader (the game's own Lua state)
 6. Wind and drag on projectiles

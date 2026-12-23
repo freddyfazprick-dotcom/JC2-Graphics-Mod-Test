@@ -34,7 +34,7 @@
 use crate::config::Config;
 use crate::iat::{copy, get, poke};
 use crate::mem::{f, holds, is, p, shared, u, v3, weak};
-use crate::stealth::{self, Notice, Reflex, Stance, View, You};
+use crate::stealth::{self, Gate, Notice, Reflex, Stance, View, Warning, You};
 use crate::tactics::{self as tac, dot, sub, Known, Now, Phase, Roster, Scaled, V3};
 use super::player as body;
 use std::collections::HashMap;
@@ -109,8 +109,30 @@ struct State {
     marks: Vec<(u32, f32)>, notice: HashMap<usize, Notice>, aim: (u32, f32), since: f32,
     you: You, was_at: Option<V3>, reflex: Reflex, spot: Option<Spotter>, begin: bool, fresh: f32, before: Phase, quiet: f32, health: HashMap<usize, f32>, bodies: Vec<usize>, found: u32,
     was: (Phase, u32, u32), cost: (u32, f32, f32), logged: u32, seen_people: bool, seen_men: bool, sent: u32, sent_logged: u32, lost: bool, god: bool,
+    orders: Orders, gate: Gate, gate_was: Warning, found_now: Vec<usize>,
 }
 static ST: Mutex<Option<State>> = Mutex::new(None);
+
+/// What the rest of the mod tells the men's senses (mods/ops.rs).
+#[derive(Default, Clone, Debug)]
+pub struct Orders {
+    pub asleep: Vec<usize>,             // lying on the ground, unconscious: for the others that is a body
+    pub blind: Vec<usize>,              // held, reeling or with their hands up
+    pub sharp: Vec<(usize, f32)>,       // who sees better than others (a nemesis)
+    pub recognised: f32, pub hunted: f32, pub known: u32,       // the player's fame: speed, endurance, rank (0 = none told yet)
+}
+static ORDERS: Mutex<Orders> = Mutex::new(Orders { asleep: vec![], blind: vec![], sharp: vec![], recognised: 1.0, hunted: 1.0, known: 0 });
+fn orders() -> Orders { ORDERS.lock().unwrap_or_else(|p| p.into_inner()).clone() }
+pub fn order(o: Orders) { *ORDERS.lock().unwrap_or_else(|p| p.into_inner()) = o; }
+/// What the rest of the mod needs to know, copied out.
+#[derive(Default, Clone, Debug)]
+pub struct Report { pub list: Vec<Jc2Contact>, pub heat: Jc2Heat, pub gate: Warning, pub gate_left: f32, pub found: Vec<usize> }
+pub fn report() -> Option<Report> {
+    let mut g = ST.try_lock().ok()?; let s = g.as_mut()?;
+    Some(Report { list: s.list.clone(), heat: s.heat, gate: s.gate.stage, gate_left: s.gate.left, found: std::mem::take(&mut s.found_now) })
+}
+/// Marks a person for the display, as aiming at him does.
+pub fn mark(id: u32) { if let Ok(mut g) = ST.lock() { if let Some(s) = g.as_mut() { if !s.marks.iter().any(|m| m.0 == id) { s.marks.push((id, 0.0)); if s.marks.len() > 40 { s.marks.remove(0); } } } } }
 static ON: AtomicBool = AtomicBool::new(false);
 static TACTICS: AtomicBool = AtomicBool::new(false);
 static STEALTH: AtomicBool = AtomicBool::new(false);
@@ -120,7 +142,7 @@ static AIMED: AtomicU32 = AtomicU32::new(0);
 static FOCUS_LOCK: AtomicBool = AtomicBool::new(false);
 
 fn player() -> Option<usize> { p(p(CHARACTERS)? + 0x3570).filter(|&c| u(c).is_some()) }
-fn player_character() -> Option<usize> { p(player()? + 0x48).filter(|&c| is(c, CHARACTER)) }
+pub fn player_character() -> Option<usize> { p(player()? + 0x48).filter(|&c| is(c, CHARACTER)) }
 pub fn player_position() -> Option<V3> { v3(player_character()? + 0x18c) }
 fn ride(person: usize) -> usize { weak(person + 0x2e0).and_then(|seat| weak(seat + 0x14)).unwrap_or(0) }
 
@@ -264,19 +286,24 @@ fn senses(s: &mut State, my: i32, pos: V3, people: &[Person], enemies: &Relation
         let (mut see, mut shut) = (see, false);
         if sneak {
             let mut n = s.notice.get(&m.person).copied().unwrap_or_default();
+            let blind = s.orders.blind.contains(&m.person) || s.orders.asleep.contains(&m.person);
             let way = sub(pos, who.pos); let hit = s.health.get(&m.person).is_some_and(|h| who.health < h - 0.01);
-            if m.sees || m.hunts || phase == Phase::Pursuit { if m.sees || threats.on_sight(who.faction) { n.knows(); } }
+            if blind { n = Notice::default(); shut = true; }
+            else if m.sees || m.hunts || phase == Phase::Pursuit { if m.sees || threats.on_sight(who.faction) { n.knows(); } }
             else {
                 let view = View { dist: who.dist.max(0.1), rise: way[1], ahead: dot(who.dir, way) / who.dist.max(0.1), range: own[0], loud: own[2].clamp(10.0, 150.0),
                                   edge: f(m.sense + 0x48).unwrap_or(0.0).clamp(-0.5, 0.95), tall: f(m.sense + 0x44).unwrap_or(2500.0).clamp(1.0, 1.0e4).sqrt() };
-                let what = if !threats.on_sight(who.faction) { (0.0, 0.0) } else if hit { (99.0, 1.0) } else { stealth::rate(&you, &view, phase) };
+                let what = if !threats.on_sight(who.faction) { (0.0, 0.0) } else if hit { (99.0, 1.0) } else {
+                    let (r, sure) = stealth::rate(&you, &view, phase); let k = s.orders.recognised * s.orders.sharp.iter().find(|x| x.0 == m.person).map_or(1.0, |x| x.1);
+                    (r * k, if s.gate.holds() { sure.min(0.5) } else { sure })
+                };
                 // his other enemies matter as much: a man with one of them near keeps his eyes
                 let busy = people.iter().any(|x| x.id != who.id && x.health > 0.0 && enemies.hostile(who.faction, x.faction) && { let d = sub(x.pos, who.pos); dot(d, d) < 150.0 * 150.0 });
                 let open = n.step(what, phase, dt);
                 shut = !open && !busy;
                 if open { see = see.max(who.dist * 1.2 / own[0].max(1.0)); poke(m.sense + 0xd8, 0.0f32); }      // he looks now, not in a second
             }
-            if m.hunts && phase == Phase::Search { see *= you.visibility().clamp(0.35, 1.2); }
+            if m.hunts && !blind && phase == Phase::Search { see *= you.visibility().clamp(0.35, 1.2); }
             noticed.insert(m.person, n);
         }
         for (k, now) in [a, b, c].into_iter().enumerate() {
@@ -300,7 +327,7 @@ fn bodies(s: &mut State, people: &[Person], enemies: &Relations, my: i32) {
             x.health > 0.0 && x.faction == d.faction && l < 22.0 && w[1].abs() < 3.0 && (l < 2.0 || dot(x.dir, w) / l > 0.5)
         });
         if let Some(x) = finder {
-            s.bodies.push(d.id); s.found += 1;
+            s.bodies.push(d.id); s.found += 1; s.found_now.push(d.id);
             s.known = Known { phase: Phase::Hot, stars: 1, last: d.pos, hot: 60.0, radius: 120.0, ..Known::default() };
             if s.found <= 10 { crate::log!("Stealth: a body was found, {:.0} m from you - they are on their guard for 60 s", x.dist); }
             return;
@@ -314,7 +341,7 @@ fn heat(s: &mut State, person: usize, pos: V3, dt: f32) {
     let paused = get::<u8>(sys + 0x2c) != Some(0);
     let object = |i: usize, class: u32| p(sys + 0x88 + i * 4).filter(|&o| is(o, class) && u(o + 4) == Some((sys + 0x84) as u32));
     let mut amount = f(sys + 0x30).unwrap_or(0.0);
-    let seen = if s.quiet > 0.0 { s.men.iter().any(|m| m.sees && alive(m.person)) } else { p(AI).and_then(|a| get::<u8>(a + 0x78)).unwrap_or(0) != 0 || s.men.iter().any(|m| m.sees) };
+    let seen = if s.quiet > 0.0 { s.men.iter().any(|m| m.sees && alive(m.person) && !s.orders.asleep.contains(&m.person) && !s.orders.blind.contains(&m.person)) } else { p(AI).and_then(|a| get::<u8>(a + 0x78)).unwrap_or(0) != 0 || s.men.iter().any(|m| m.sees) };
     if s.quiet > 0.0 {
         // the only one who knew is dead: the alarm he raised runs out at once
         s.quiet = if seen || paused { 0.0 } else { s.quiet - dt };
@@ -337,10 +364,10 @@ fn heat(s: &mut State, person: usize, pos: V3, dt: f32) {
         };
         match state {
             1 if s.known.phase == Phase::Hot => if let Some(o) = object(1, UNDETECTED_STATE) { if f(o + 8).is_some_and(|v| (0.0..2.0).contains(&v)) { poke(o + 8, 2.0f32); } },
-            2 => if let Some(o) = object(2, SEARCH_STATE) { scale(o + 0xc, tac::cooling(&s.known, pos), 20.0); },
+            2 => if let Some(o) = object(2, SEARCH_STATE) { scale(o + 0xc, tac::cooling(&s.known, pos) / s.orders.hunted.max(1.0), 20.0); },
             3 => if let Some(o) = object(3, COMBAT_STATE) {
                 let (time, reach) = tac::persistence(s.known.stars);                       // against the game's 20 s and 30 m
-                scale(o + 0x1c, time / 20.0, 60.0); scale(o + 0x20, reach / 30.0, 150.0);
+                scale(o + 0x1c, time / 20.0 * s.orders.hunted.max(1.0), 60.0); scale(o + 0x20, reach / 30.0, 150.0);
             },
             _ => {}
         }
@@ -377,7 +404,7 @@ fn spotted(s: &mut State, before: Phase, seen: bool, dt: f32) {
     }
     let Some(mut k) = s.spot else { return };
     k.time += dt; s.spot = (k.time < 3.5 && s.known.phase == Phase::Pursuit).then_some(k);
-    if s.spot.is_some() && !alive(k.who) {
+    if s.spot.is_some() && (!alive(k.who) || s.orders.asleep.contains(&k.who) || s.orders.blind.contains(&k.who)) {
         s.spot = None; s.reflex.stop();
         if s.men.iter().any(|m| m.person != k.who && (m.sees || m.hunts)) { return; }
         crate::log!("Stealth: silenced {:.1} s after he saw you, nobody else knows - no alarm", k.time);
@@ -389,6 +416,7 @@ fn spotted(s: &mut State, before: Phase, seen: bool, dt: f32) {
 fn look(s: &mut State, me: usize, pos: V3, dt: f32) {
     let my = u(me + 0x480).unwrap_or(99) as i32;
     if s.god { if let Some(full) = f(me + 0xe4) { poke(me + 0xe8, full); } }
+    s.orders = orders();
     let mut count = (0, 0);
     s.men = men(me, pos, &mut count);
     let mut all = characters();
@@ -396,12 +424,16 @@ fn look(s: &mut State, me: usize, pos: V3, dt: f32) {
     let people: Vec<Person> = all.into_iter().filter(|&c| c != me).filter_map(|c| {
         let ([full, health], back, at, faction) = (get::<[f32; 2]>(c + 0xe4)?, v3(c + 0x17c)?, v3(c + 0x18c)?, u(c + 0x480)?);
         let way = sub(pos, at); let dist = dot(way, way).sqrt();
-        (full > 0.0 && dist <= REACH && health.is_finite()).then_some(Person { id: c, pos: at, dir: [-back[0], -back[1], -back[2]], health: (health / full).clamp(0.0, 1.0), dist, faction: faction as i32 })
+        (full > 0.0 && dist <= REACH && health.is_finite()).then_some(Person { id: c, pos: at, dir: [-back[0], -back[1], -back[2]], health: if s.orders.asleep.contains(&c) { 0.0 } else { (health / full).clamp(0.0, 1.0) }, dist, faction: faction as i32 })
     }).collect();
     let (enemies, threats) = (Relations::read(), Threats::read());
     let dark = p(WORLD_TIME).and_then(|w| f(w + 0x20)).filter(|h| (0.0..=24.0).contains(h)).map(tac::darkness).unwrap_or(0.0);
     let gone = s.was_at.map(|w| tac::flat(sub(pos, w)) / dt.max(0.02)).filter(|v| *v < 150.0).unwrap_or(0.0); s.was_at = Some(pos);
-    s.you = You { stance: body::stance(me, ride(me) != 0), speed: s.you.speed + (gone - s.you.speed) * 0.6, shot: body::shot_lately(me), dark, lit: if dark > 0.05 { body::lit(pos) } else { 0.0 }, disguised: s.known.disguised };
+    s.you = You { stance: body::stance(me, ride(me) != 0), speed: s.you.speed + (gone - s.you.speed) * 0.6, shot: body::shot_lately(me), dark, lit: if dark > 0.05 { body::lit(pos) } else { 0.0 }, disguised: s.known.disguised, plain: false };
+    let armed = p(me + 0x484).and_then(|i| u(i + 0x64)).unwrap_or(0) != 0; let zone = threats.zone;
+    s.you.plain = !armed && !zone && !s.you.shot && s.you.stance == Stance::Stand && s.you.speed < 2.6 && s.orders.known < 6;
+    let nearest = people.iter().filter(|x| x.health > 0.0 && threats.on_sight(x.faction) && dot(x.dir, sub(pos, x.pos)) > 0.0).map(|x| x.dist).fold(f32::MAX, f32::min);
+    if s.gate.step(zone, s.known.phase, armed, &s.you, pos, nearest, s.orders.known, dt) != s.gate_was { s.gate_was = s.gate.stage; if s.logged < 80 { s.logged += 1; crate::log!("Stealth: at the edge of a restricted area - {:?}", s.gate.stage); } }
     let (tactics, sneak) = (TACTICS.load(Ordering::Relaxed), STEALTH.load(Ordering::Relaxed));
     if tactics { direct(s); }
     if sneak { bodies(s, &people, &enemies, my); }
@@ -581,3 +613,7 @@ pub fn install(cfg: &Config) {
 #[cfg(test)]
 pub fn start_for_test(tactics: bool, stealth: bool) { *ST.lock().unwrap() = None; ON.store(true, Ordering::Relaxed); TACTICS.store(tactics, Ordering::Relaxed); STEALTH.store(stealth, Ordering::Relaxed); REFLEX.store(stealth, Ordering::Relaxed); }
 const _: () = assert!(core::mem::size_of::<Jc2Heat>() == 124 && core::mem::size_of::<Jc2Contact>() == 48);
+pub fn on() -> bool { ON.load(Ordering::Relaxed) }
+/// The hostile person in the middle of the picture while you aim, or 0.
+pub fn aimed() -> u32 { if player().and_then(|pl| u(pl + 0x300)).unwrap_or(0) != 0 { AIMED.load(Ordering::Relaxed) } else { 0 } }
+pub fn states() -> [bool; 3] { [TACTICS.load(Ordering::Relaxed), STEALTH.load(Ordering::Relaxed), REFLEX.load(Ordering::Relaxed)] }

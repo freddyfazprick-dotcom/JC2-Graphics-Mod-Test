@@ -5,12 +5,13 @@
 #[path = "../src/tactics.rs"] mod tactics;
 #[path = "../src/stealth.rs"] mod stealth;
 #[path = "../src/mem.rs"] mod mem;
+#[path = "../src/names.rs"] mod names;
 #[path = "../src/mods/player.rs"] mod player;
 mod lights { #[derive(Clone, Copy, Default)] pub struct Jc2Light { pub pos: [f32; 3], pub range: f32, pub color: [f32; 3], pub intensity: f32 } pub const MAX: usize = 4; pub fn read(_: &mut [Jc2Light]) -> usize { 0 } }
 #[macro_export] macro_rules! log { ($($a:tt)*) => { crate::LOG.lock().unwrap().push(format!($($a)*)) } }
 static LOG: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 mod config { pub struct Config; impl Config { pub fn flag(&self, _: &str, d: bool) -> bool { d } pub fn float(&self, _: &str, d: f32) -> f32 { d } } }
-mod safemode { pub unsafe fn key_state(_: i32) -> i16 { 0 } }
+mod safemode { pub static DOWN: std::sync::Mutex<Vec<i32>> = std::sync::Mutex::new(Vec::new()); pub unsafe fn key_state(k: i32) -> i16 { if DOWN.lock().unwrap().contains(&k) { -1 } else { 0 } } }
 mod iat {
     use std::{collections::HashMap, sync::{LazyLock, Mutex}};
     pub static MEM: LazyLock<Mutex<HashMap<usize, [u8; 4096]>>> = LazyLock::new(Default::default);
@@ -24,7 +25,41 @@ mod iat {
     }
     pub fn readable(_: usize, _: usize) -> bool { false }
 }
-mod aim { pub fn game_in_front() -> bool { false } }
+mod aim { pub fn game_in_front() -> bool { !crate::safemode::DOWN.lock().unwrap().is_empty() } }
+#[path = "../src/actor.rs"] mod actor;
+#[path = "../src/adrenaline.rs"] mod adrenaline;
+#[path = "../src/base.rs"] mod base;
+#[path = "../src/cqc.rs"] mod cqc;
+#[path = "../src/dice.rs"] mod dice;
+#[path = "../src/events.rs"] mod events;
+#[path = "../src/fame.rs"] mod fame;
+#[path = "../src/menu.rs"] mod menu;
+#[path = "../src/nemesis.rs"] mod nemesis;
+#[path = "../src/places.rs"] mod places;
+#[path = "../src/save.rs"] mod save;
+#[path = "../src/ui.rs"] mod ui;
+#[path = "../src/mods/ops.rs"] mod ops;
+#[path = "ops_tests.rs"] mod ops_tests;
+mod mods { pub(crate) use crate::{ops, player, police}; }
+mod sim { pub static TICKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); pub fn install() -> bool { true } pub fn attach() {} }
+fn module_dir() -> std::path::PathBuf { let d = std::env::temp_dir().join(format!("jc2mod_test_{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); d }
+/// What the game's own functions do to its memory.
+mod native {
+    use super::iat::{get, poke};
+    pub static OWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);        // the mod's own animations are installed
+    pub static NAMES: [&str; 32] = ["S_UPRIGHT_IDLE", "S_JM_JAB", "S_JM_CROSS", "S_JM_ELBOW", "S_CLOSE_COMBAT_KICK", "S_JM_GRAB", "S_JM_HOLD", "S_JM_CHOKE", "S_JM_THROW", "S_JM_SLAM", "S_HITREACT_STUMBLE_BACKWARD", "S_HITREACT_STUMBLE_FORWARD", "S_HITREACT_STUMBLE_HEAD",
+        "S_HITREACT_STUMBLE_SHAKE", "S_JM_HELD", "S_JM_HELD_WALK", "S_JM_TALK", "S_JM_CHOKED", "S_JM_THROWN", "S_JM_HANDS_UP", "S_DEAD", "S_HITREACT_GET_UP_BLENDIN", "S_HITREACT_GET_UP", "S_CROUCH_WALK", "S_CROUCH_STRAFE", "S_JM_PRONE_DOWN", "S_JM_PRONE", "S_JM_CRAWL", "S_JM_PRONE_UP", "S_UPRIGHT_BASIC_NAVIGATION", "S_JM_HOLD_WALK", ""];
+    pub fn state_name(person: usize) -> &'static str { let s = crate::player::state(person).unwrap_or(0); NAMES.iter().find(|n| crate::names::hash(n) == s).copied().unwrap_or("?") }
+    fn set(person: usize, id: u32) { let r = get::<u32>(person + 0x48c).unwrap() as usize; if r == 0 { return; } let m = get::<u32>(r + 0x30).unwrap() as usize; let run = get::<u32>(m + 0xc).unwrap() as usize; assert!(poke(run + 0xc, id)); }
+    pub fn force(person: usize, id: u32) { if let Some(n) = NAMES.iter().find(|n| crate::names::hash(n) == id) { if n.starts_with("S_JM") && !OWN.load(std::sync::atomic::Ordering::Relaxed) { return; } set(person, id); } }
+    pub fn send(person: usize, id: u32) { let h = crate::names::hash; if id == h("ACT_JM_RELEASE") { set(person, h("S_UPRIGHT_IDLE")); } if id == h("ACT_JM_RISE") { set(person, h("S_JM_PRONE_UP")); } if id == h("ACT_JM_STAND") { set(person, h("S_UPRIGHT_BASIC_NAVIGATION")); } }
+    pub fn teleport(person: usize, m: &[f32; 16]) { shift(person, m); }
+    pub fn shift(person: usize, m: &[f32; 16]) { assert!(m.iter().all(|v| v.is_finite())); assert!(poke(person + 0x15c, *m)); }
+    pub fn put_away(person: usize) { let i = get::<u32>(person + 0x484).unwrap() as usize; if i != 0 { poke(i + 0x64, 0u32); } }
+    pub fn pressed(_: usize, _: usize) -> bool { false }
+    pub fn settlement_name(_: usize) -> Option<String> { Some("Pekan Test".into()) }
+    pub fn known_build() -> bool { true }
+}
 #[path = "../src/mods/police.rs"] mod police;
 use iat::{get, map, poke};
 use tactics::{flat, sub, V3};
@@ -82,6 +117,8 @@ impl Game {
             agents.push(a); g.men.push((c, act, var, sense));
         }
         vec_of(&mut g, team + 0xc, &agents);
+        // a weapon in his hand
+        let inv = g.new_object(0xeba66c, 0x100); wu(inv + 0x64, 1); wu(g.me + 0x484, inv);
         g
     }
     fn state(&self, i: usize) -> usize { ru(self.sys + 0x88 + i * 4) }
@@ -230,6 +267,19 @@ const STAND: usize = 7; const CROUCH: usize = 100;
     let (near, far, low, night) = (see(STAND, 10.0, 12.0).unwrap(), see(STAND, 50.0, 12.0).unwrap(), see(CROUCH, 50.0, 12.0), see(CROUCH, 50.0, 0.0));
     println!("standing 10 m {near:.1} s, 50 m {far:.1} s; crouched 50 m {low:?}, at night {night:?}");
     assert!((0.3..1.2).contains(&near), "{near}"); assert!(far > near + 0.7, "{far}"); assert!(low.is_none_or(|l| l > far)); assert_eq!(night, None);
+}
+#[test] fn empty_hands_at_the_gate_earn_a_warning_first() {
+    let mut g = Game::base(1); police::start_for_test(true, true); g.at(0, [15.0, 10.0, 0.0]); wu(ru(g.me + 0x484) + 0x64, 0); let mut told = false; let mut t = 0.0;
+    loop { g.live([0.0; 3]); t += DT; let r = police::report().unwrap(); told |= r.gate == stealth::Warning::Told; if r.gate == stealth::Warning::Over { break; } assert!(!g.sees_me(0) && t < 60.0, "{t}"); }
+    assert!(told && t > 12.0, "{t}"); assert!(g.until_seen([0.0; 3], 3.0).is_some());
+    let mut g = Game::base(1); police::start_for_test(true, true); g.at(0, [15.0, 10.0, 0.0]); wu(ru(g.me + 0x484) + 0x64, 0); assert_eq!(g.until_seen([0.0; 3], 6.0), None); wu(ru(g.me + 0x484) + 0x64, 1); assert!(g.until_seen([0.0; 3], 3.0).is_some(), "a drawn gun ends it");
+}
+#[test] fn the_unconscious_see_nothing_and_are_found() {
+    let mut g = Game::base(2); police::start_for_test(true, true); g.at(0, [10.0, 10.0, 0.0]); g.at(1, [200.0, 10.0, 0.0]); g.face(1, [1.0, 0.0, 0.0]);
+    let out = police::Orders { asleep: vec![g.men[0].0], recognised: 1.0, hunted: 1.0, ..police::Orders::default() }; police::order(out);
+    assert_eq!(g.until_seen([0.0; 3], 8.0), None); assert!(!g.people().iter().any(|c| c.id == g.men[0].0 as u32)); assert!(police::report().unwrap().found.is_empty());
+    g.at(1, [18.0, 10.0, 0.0]); g.face(1, [-1.0, 0.0, 0.0]); g.stance(CROUCH); let mut found = vec![]; for _ in 0..30 { g.live([0.0; 3]); found.extend(police::report().unwrap().found); } assert_eq!(found, [g.men[0].0]); assert_ne!(g.info().mode, 0);
+    police::order(police::Orders { recognised: 1.0, hunted: 1.0, ..police::Orders::default() });
 }
 #[test] fn a_wall_hides_you_until_you_step_out() {
     let mut g = Game::base(1); police::start_for_test(true, true); g.at(0, [12.0, 10.0, 0.0]); g.wall = true;

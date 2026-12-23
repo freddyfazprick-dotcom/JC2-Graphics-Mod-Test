@@ -7,6 +7,7 @@
 //!   shot      character +0xa08: the clock's milliseconds at his last shot (0x638020)
 //!   clock     *0x118fd24 +4: +4 paused, +0x10 frames per second, +0x20 time scale, +0x40 milliseconds (0x4e1d90)
 use crate::mem::{f, p, u};
+use crate::names::hash;
 use crate::stealth::{self, Stance};
 use crate::tactics::{sub, dot, V3};
 
@@ -19,15 +20,19 @@ const STATES: [(usize, Stance); 18] = [
     (0x0119_65ac, Stance::Air), (0x0119_64dc, Stance::Air), (0x0119_6f84, Stance::Cover),       // the last: ducked in a vehicle
 ];
 
+/// The states this mod adds to the player's state machine (tools/jc2_moves.py).
+const OWN: [(u32, Stance); 6] = [(hash("S_CROUCH_WALK"), Stance::Crouch), (hash("S_CROUCH_STRAFE"), Stance::Crouch),
+    (hash("S_JM_PRONE_DOWN"), Stance::Prone), (hash("S_JM_PRONE"), Stance::Prone), (hash("S_JM_CRAWL"), Stance::Prone), (hash("S_JM_PRONE_UP"), Stance::Prone)];
+
 /// Id of the animation state that runs.
-fn state(person: usize) -> Option<u32> {
+pub fn state(person: usize) -> Option<u32> {
     let rules = p(person + 0x48c)?;
     let running = u(p(rules + 0x30)? + 0xc)?;
     u(if running == 0 { rules + 0x44 } else { running as usize + 0xc }).filter(|&v| v != 0)
 }
 pub fn stance(person: usize, rides: bool) -> Stance {
     let now = state(person);
-    let of = STATES.iter().find(|s| now.is_some() && u(s.0) == now).map(|s| s.1);
+    let of = STATES.iter().find(|s| now.is_some() && u(s.0) == now).map(|s| s.1).or_else(|| OWN.iter().find(|s| now == Some(s.0)).map(|s| s.1));
     match of { Some(Stance::Cover) if rides => Stance::Cover, _ if rides => Stance::Ride, Some(s) => s, None => Stance::Stand }
 }
 fn clock() -> Option<usize> { p(CLOCK).map(|c| c + 4).filter(|&c| f(c + 0x10).is_some_and(|v| v > 0.0 && v < 100_000.0)) }
@@ -35,6 +40,8 @@ pub fn shot_lately(person: usize) -> bool {
     let (Some(now), Some(at)) = (clock().and_then(|c| u(c + 0x40)), u(person + 0xa08)) else { return false };
     at != 0 && now.wrapping_sub(at) < 2000
 }
+/// The game's own milliseconds: they stand still in menus and run slowly in slow motion.
+pub fn game_ms() -> Option<u32> { u(clock()? + 0x40) }
 pub fn time_scale() -> Option<f32> { f(clock()? + 0x20) }
 pub fn set_time_scale(v: f32) -> bool { clock().is_some_and(|c| crate::iat::poke(c + 0x20, v)) }
 
