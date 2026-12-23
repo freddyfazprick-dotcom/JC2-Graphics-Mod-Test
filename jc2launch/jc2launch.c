@@ -15,7 +15,9 @@
  * for it to exit, then does the three steps above. If the relaunched game dies within 20 s (refused), it writes
  * JC2Launch_failed.txt so JC2FX never tries again, and says so.
  *
- * Build: zig cc -target x86-windows-gnu -O2 -mwindows -o JC2Launch.exe jc2launch.c
+ * 1.3: while the game runs, JC2Launch also watches for a freeze and writes a report from outside (see hangwatch.h).
+ *
+ * Build: zig cc -target x86-windows-gnu -O2 -Wall -Wextra -Werror -municode -Wl,--subsystem,windows -o JC2Launch.exe jc2launch.c -lpsapi
  */
 #include <windows.h>
 #include <stdio.h>
@@ -30,6 +32,8 @@ static void logf_(const char *fmt, ...)
     va_list ap; va_start(ap, fmt); vfprintf(g_log, fmt, ap); va_end(ap);
     fputc('\n', g_log); fflush(g_log);
 }
+
+#include "hangwatch.h"
 
 /* skip one command-line token (quoted or not) and the spaces after it */
 static const wchar_t *skip_token(const wchar_t *p)
@@ -80,7 +84,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     wcscpy(dir, me); { wchar_t *s = wcsrchr(dir, L'\\'); if (s) *s = 0; }
     swprintf(logp, MAX_PATH + 32, L"%ls\\JC2Launch.log", dir);
     g_log = _wfopen(logp, L"w");
-    logf_("JC2Launch 1.2");
+    logf_("JC2Launch 1.3");
 
     /* the command Steam gave = everything after our own path; without one, start the exe next to us */
     const wchar_t *rest = skip_token(GetCommandLineW());
@@ -159,12 +163,15 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     wchar_t gdir[MAX_PATH]; wcscpy(gdir, exe); { wchar_t *s = wcsrchr(gdir, L'\\'); if (s) *s = 0; else wcscpy(gdir, dir); }
     STARTUPINFOW si; PROCESS_INFORMATION pi; ZeroMemory(&si, sizeof si); si.cb = sizeof si; ZeroMemory(&pi, sizeof pi);
     DWORD code = 1; DWORD t0 = GetTickCount();
+    SetEnvironmentVariableW(L"JC2LAUNCH_WATCH", L"1");          /* JC2Mod 1.2.3 leaves hang dumps to us */
     if (CreateProcessW(NULL, cmd, NULL, NULL, FALSE, 0, NULL, gdir, &si, &pi)) {
         logf_("game started (process %lu)", pi.dwProcessId);
+        hang_wait(pi.hProcess, pi.dwProcessId, dir);
         WaitForSingleObject(pi.hProcess, INFINITE);
         GetExitCodeProcess(pi.hProcess, &code);
         CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
-        logf_("game ended (exit code %lu) after %lu s", code, (GetTickCount() - t0) / 1000);
+        logf_("game ended (exit code %lu) after %lu s%s", code, (GetTickCount() - t0) / 1000,
+              code == 0xCFFFFFFF ? " - it was frozen and Windows closed it" : code == 0xC0000374 ? " - heap corruption" : code == 0xC0000409 ? " - a library ended it (fail-fast)" : "");
     } else logf_("could not start the game (error %lu)", GetLastError());
     DWORD secs = (GetTickCount() - t0) / 1000;
     if (relaunch && (secs < 5 || (secs < 20 && code != 0))) {   /* refused: never try again */

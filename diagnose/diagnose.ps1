@@ -111,11 +111,11 @@ if (Test-Path -LiteralPath $arc) {
 # ---- what the last runs said
 Say "`nLast runs:" 'Cyan'
 $scan = @(
-  @('JC2Mod.log', 'JC2Mod .* loaded|SAFE MODE|FATAL|TextureGuard: unreadable|message box|COPY PROTECTION|DROPZONE|RemasterCheck: shader|CrashDumps: (the game is quitting|.*->)'),
+  @('JC2Mod.log', 'JC2Mod .* loaded|SAFE MODE|FATAL|TextureGuard: unreadable|message box|COPY PROTECTION|DROPZONE|RemasterCheck: shader|Aim: .* presets|CrashDumps: (the game is quitting|.*->)'),
   @('JC2FX.log', 'JC2FX v|FAILED|falling back|4 GB patch|unloading'),
   @('JC2Pack.log', 'JC2Pack \d|ERROR|DONE|replace files|left in'),
   @('JC2Start.log', 'JC2Start \d|access violation|exception 0x|process ending'),
-  @('JC2Launch.log', 'game ended|failed'), @('JustCause2_d3d11.log', '^err'), @('JustCause2_dxgi.log', '^err|DXVK:'))
+  @('JC2Launch.log', 'game ended|failed|hang watch'), @('JustCause2_d3d11.log', '^err'), @('JustCause2_dxgi.log', '^err|DXVK:'))
 foreach ($s in $scan) {
   $p = Join-Path $Game $s[0]
   if (Test-Path -LiteralPath $p) { Say ("  {0} ({1:yyyy-MM-dd HH:mm})" -f $s[0], (Get-Item -LiteralPath $p).LastWriteTime); foreach ($m in @(Select-String -LiteralPath $p -Pattern $s[1] | Select-Object -Last 8)) { Say ("     " + $m.Line.Trim()) } }

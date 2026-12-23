@@ -204,23 +204,3 @@ pub extern "C" fn jc2mod_scene_probe(index: u32) -> u32 {
     if crate::safemode::is_safe() { return 0; }
     match run(index) { Ok(n) => n, Err(e) => { crate::log!("SceneProbe: could not write the file: {e}"); 0 } }
 }
-
-/// Calls `f(address, bytes)` for every piece of the game's private read/write memory; pieces overlap by `overlap`
-/// bytes, so an object of that size is always whole in one of them (and can be seen twice).
-pub fn each_private_block(overlap: usize, mut f: impl FnMut(usize, &[u8])) {
-    let mut buf = vec![0u8; CHUNK + overlap];
-    let own = buf.as_ptr() as usize..buf.as_ptr() as usize + buf.len();
-    let mut a = 0x10000usize;
-    loop {
-        let mut mb: MEMORY_BASIC_INFORMATION = unsafe { core::mem::zeroed() };
-        if unsafe { VirtualQuery(a as *const c_void, &mut mb, core::mem::size_of_val(&mb)) } == 0 { break; }
-        let (base, size) = (mb.BaseAddress as usize, mb.RegionSize);
-        let Some(end) = base.checked_add(size) else { break };
-        if mb.State == 0x1000 && mb.Type == 0x20000 && mb.Protect == 0x04 {
-            for (p, n) in crate::blocks::blocks(base, size, CHUNK, overlap) {
-                if !own.contains(&p) && !(p..p + n).contains(&own.start) && peek(p, &mut buf[..n]) { f(p, &buf[..n]); }
-            }
-        }
-        a = end;
-    }
-}

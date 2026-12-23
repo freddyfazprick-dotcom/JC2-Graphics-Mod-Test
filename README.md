@@ -6,6 +6,8 @@ Source code for a personal Just Cause 2 remaster (Steam, DX10, 32-bit).
 history. This repository keeps the rest:
 
 - **JC2Mod** (`jc2mod/`): a Rust hook framework with the gameplay mods. JC2FX asks it for the game's lights and time.
+- **JC2Launch** (`jc2launch/`): starts the game with 4 GB of address space, and writes a report from outside when the
+  game freezes (`hangwatch.h`).
 - **Engine remaster tools** (`tools/`): Python tools that read and patch JC2's own data:
   - archives: `.tab/.arc`, SARC containers
   - property files, including the PCBB format

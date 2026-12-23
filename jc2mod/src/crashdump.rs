@@ -250,6 +250,10 @@ unsafe extern "system" fn find_window(h: HWND, out: LPARAM) -> BOOL {
     if pid == GetCurrentProcessId() && IsWindowVisible(h) != 0 && GetWindow(h, GW_OWNER).is_null() { *(out as *mut HWND) = h; return 0; }
     1
 }
+/// JC2Launch 1.3 sets this for the game it starts. It then writes the hang report itself: a frozen game often cannot
+/// (Update 84: every thread stopped, the one that writes the dump included).
+fn watched_from_outside() -> bool { std::env::var_os("JC2LAUNCH_WATCH").is_some() }
+
 unsafe extern "system" fn hang_watch(_: *mut c_void) -> u32 {
     let limit = HANG_SECONDS.load(Ordering::Relaxed).max(3);
     let (mut hung_for, mut dumped) = (0u32, false);
@@ -262,6 +266,10 @@ unsafe extern "system" fn hang_watch(_: *mut c_void) -> u32 {
         crate::mods::quitwatch::watch_window(wnd);
         if IsHungAppWindow(wnd) != 0 {
             hung_for += 1;
+            if hung_for >= limit && !dumped && watched_from_outside() {
+                dumped = true;
+                crate::log!("CrashDumps: the game has not responded for {hung_for} s - JC2Launch is writing the report from outside (JC2Launch_hang.txt)");
+            }
             if hung_for >= limit && !dumped {
                 crate::flight::event(format!("not responding for {hung_for} s"));
                 crate::log!("CrashDumps: the game has not responded for {hung_for} s - writing a dump of every thread");
