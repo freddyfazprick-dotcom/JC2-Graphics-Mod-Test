@@ -84,6 +84,13 @@ pub fn get<T: Copy>(addr: usize) -> Option<T> {
     copy(addr, unsafe { core::slice::from_raw_parts_mut(v.as_mut_ptr() as *mut u8, core::mem::size_of::<T>()) }).then(|| unsafe { v.assume_init() })
 }
 
+/// Writes one plain value; false (never a crash) if the memory is gone. Only for the game's own data on its heap.
+pub fn poke<T: Copy>(addr: usize, v: T) -> bool {
+    use windows_sys::Win32::System::{Diagnostics::Debug::WriteProcessMemory, Threading::GetCurrentProcess};
+    let mut put = 0usize;
+    addr >= 0x10000 && unsafe { WriteProcessMemory(GetCurrentProcess(), addr as *const c_void, &v as *const T as *const c_void, core::mem::size_of::<T>(), &mut put) } != 0 && put == core::mem::size_of::<T>()
+}
+
 /// True if [p, p+n) is committed, readable memory.
 pub fn readable(p: usize, n: usize) -> bool {
     unsafe {

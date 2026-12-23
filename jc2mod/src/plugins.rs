@@ -89,6 +89,7 @@ pub fn load(cfg: &crate::config::Config) {
 #[no_mangle]
 pub unsafe extern "C" fn jc2mod_on_frame(dt: f32) {
     crate::mods::aim::frame(dt);
+    crate::mods::police::frame(dt);
     let Ok(list) = PLUGINS.try_lock() else { return };     // never block the render thread
     for p in list.iter() { if let Some(f) = p.frame { f(dt); } }
 }

@@ -9,6 +9,7 @@
 mod aimtable;
 mod blocks;
 mod config;
+mod console;
 pub mod crashdump;
 pub mod flight;
 mod gamebuild;
@@ -20,6 +21,7 @@ mod mods;
 mod plugins;
 mod safemode;
 mod status;
+mod tactics;
 
 use core::ffi::c_void;
 use windows_sys::Win32::Foundation::{BOOL, HMODULE};

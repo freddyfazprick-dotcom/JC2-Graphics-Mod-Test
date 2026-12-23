@@ -88,7 +88,13 @@ fn live(s: &State) -> Option<(usize, usize, Option<usize>, Option<usize>)> {
     Some((which, cam, part(LIVE_COLLISION, &[0x00eb_8354], 0x5c), part(LIVE_INPUT, &[0x00eb_81b4, 0x00eb_81c8, 0x00eb_81dc, 0x00eb_81f0], 8)))
 }
 
-fn game_in_front() -> bool {
+/// JC2FX's console is open: letters are text now, not keys.
+static TYPING: AtomicBool = AtomicBool::new(false);
+#[no_mangle]
+pub extern "C" fn jc2mod_set_typing(on: u32) { TYPING.store(on != 0, Ordering::Relaxed); }
+
+pub fn game_in_front() -> bool {
+    if TYPING.load(Ordering::Relaxed) { return false; }
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     let mut pid = 0u32;
     unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut pid); pid == windows_sys::Win32::System::Threading::GetCurrentProcessId() }
