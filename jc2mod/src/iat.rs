@@ -1,5 +1,6 @@
 //! Import-table hooks: redirect a module's calls to a Windows API function (e.g. KERNEL32!ReadFile) by rewriting that
-//! module's import address table entry. Build-independent: it uses names, not game addresses.
+//! module's import address table entry. Build-independent: it uses names, not game addresses. A function imported by number
+//! (as the game does with WS2_32) is written "#52".
 use core::ffi::c_void;
 use windows_sys::Win32::System::Diagnostics::Debug::IMAGE_NT_HEADERS32;
 use windows_sys::Win32::System::Memory::{VirtualProtect, PAGE_READWRITE};
@@ -26,12 +27,14 @@ unsafe fn hook_impl(module: usize, dll: &str, func: &str, new: usize, out_orig: 
     if dir.VirtualAddress == 0 || dir.Size == 0 { return None; }
     let image_end = module + nt.OptionalHeader.SizeOfImage as usize;
     let inside = |a: usize, n: usize| a >= module && a + n <= image_end && readable(a, n);
+    let ordinal: Option<u16> = func.strip_prefix('#').and_then(|n| n.parse().ok());
     // the real function, to match imports whose names are not available (bound or name-less import tables)
     let target = {
         let mut dn: Vec<u8> = dll.bytes().collect(); dn.push(0);
         let m = windows_sys::Win32::System::LibraryLoader::GetModuleHandleA(dn.as_ptr());
         let mut fnm: Vec<u8> = func.bytes().collect(); fnm.push(0);
-        if m.is_null() { 0 } else { windows_sys::Win32::System::LibraryLoader::GetProcAddress(m, fnm.as_ptr()).map(|f| f as usize).unwrap_or(0) }
+        let fp = match ordinal { Some(o) => o as usize as *const u8, None => fnm.as_ptr() };
+        if m.is_null() { 0 } else { windows_sys::Win32::System::LibraryLoader::GetProcAddress(m, fp).map(|f| f as usize).unwrap_or(0) }
     };
     let mut d = (module + dir.VirtualAddress as usize) as *const IMAGE_IMPORT_DESCRIPTOR;
     for _ in 0..1024 {
@@ -47,8 +50,9 @@ unsafe fn hook_impl(module: usize, dll: &str, func: &str, new: usize, out_orig: 
                     let nm = module + *names as usize + 2;
                     inside(nm, 1) && cstr_bounded(nm, image_end) == func
                 };
+                let by_ordinal = ordinal.is_some_and(|o| !names.is_null() && inside(names as usize, 4) && *names & 0x8000_0000 != 0 && *names as u16 == o);
                 let by_addr = target != 0 && *slots == target;
-                if by_name || by_addr {
+                if by_name || by_ordinal || by_addr {
                     let old = *slots; let mut prot = 0u32;
                     if old == new { return Some(old); }
                     if !out_orig.is_null() && core::ptr::read_volatile(out_orig) == 0 { core::ptr::write_volatile(out_orig, old); }

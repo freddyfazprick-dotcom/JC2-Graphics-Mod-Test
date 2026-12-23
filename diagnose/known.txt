@@ -126,3 +126,6 @@ jc2launch.exe|06d1702ae1ce237c9962df22bbad3818a78534d0|Update 86
 jc2launch.exe|485f1c905740615d44a78afe1e9deb8265e9dd56|Update 87
 dxgi.dll|4c0513511dae3b2c630d6bc79badefaedbad1551|Update 88
 jc2launch.exe|6db0e4ee432b1680b137bd715b5336e8d95113e6|Update 88
+dxgi.dll|9a7af24eca056650f386c5c34625aa55b9e11e77|Update 89
+jc2mod.dll|529fab8a897bcb43b28354f148c5988bbd5e16ad|Update 89
+jc2launch.exe|14adc09b3a18d846af0498b6813a2162c12d0db3|Update 89

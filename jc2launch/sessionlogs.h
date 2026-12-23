@@ -88,6 +88,12 @@ static const wchar_t *const k_logs[] = {
     L"JC2FX_scene_*.bin", L"JC2Mod_scene_*.bin", L"JC2FX_capture_*.raw", L"JC2FX_capture_*.txt" };
 #define N_LOGS (sizeof k_logs / sizeof *k_logs)
 
+/* onto the disk now: a PC that went down seconds after the game left the last copies full of zeros (2026-12-22) */
+static void sl_flush(const wchar_t *path)
+{
+    HANDLE h = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (h != INVALID_HANDLE_VALUE) { FlushFileBuffers(h); CloseHandle(h); }
+}
 static int sl_copy(const wchar_t *dir, const wchar_t *out, const wchar_t *pattern, const FILETIME *since)
 {
     wchar_t a[MAX_PATH * 2], b[MAX_PATH * 2]; WIN32_FIND_DATAW d; int copied = 0;
@@ -97,7 +103,7 @@ static int sl_copy(const wchar_t *dir, const wchar_t *out, const wchar_t *patter
     do {
         if ((d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || CompareFileTime(&d.ftLastWriteTime, since) < 0) continue;
         swprintf(a, MAX_PATH * 2, L"%ls\\%ls", dir, d.cFileName); swprintf(b, MAX_PATH * 2, L"%ls\\%ls", out, d.cFileName);
-        if (CopyFileW(a, b, FALSE)) copied++; else logf_("session logs: %ls not copied (error %lu)", d.cFileName, GetLastError());
+        if (CopyFileW(a, b, FALSE)) { copied++; sl_flush(b); } else logf_("session logs: %ls not copied (error %lu)", d.cFileName, GetLastError());
     } while (FindNextFileW(h, &d));
     FindClose(h);
     return copied;
@@ -118,7 +124,9 @@ static int collect_logs(const wchar_t *dir, const SYSTEMTIME *started, const FIL
 static int last_session_copied(const wchar_t *logp)
 {
     FILE *f = _wfopen(logp, L"rb"); if (!f) return 1;            /* no session before this one */
-    char line[1024]; int ok = 0, ran = 0;
+    char line[1024]; int ok = 0, ran = 0, c = fgetc(f);
+    if (c == 0) { fclose(f); return 0; }                         /* zeros: the PC went down before the log reached the disk */
+    rewind(f);
     while (fgets(line, sizeof line, f)) { if (strstr(line, "game started (process")) ran = 1, ok = 0; if (strstr(line, "session logs:")) ok = 1; }
     fclose(f);
     return ok || !ran;
@@ -134,7 +142,7 @@ static int rescue_logs(const wchar_t *dir, const wchar_t *logp)
     FILETIME since, local; SYSTEMTIME st; since.dwLowDateTime = u.LowPart; since.dwHighDateTime = u.HighPart;
     FileTimeToLocalFileTime(&d.ftLastWriteTime, &local); FileTimeToSystemTime(&local, &st);
     wchar_t to[MAX_PATH + 64], b[MAX_PATH * 2]; int n = collect_logs(dir, &st, &since, to, MAX_PATH + 64);
-    if (to[0]) { swprintf(b, MAX_PATH * 2, L"%ls\\JC2Launch.log", to); CopyFileW(logp, b, FALSE); }
+    if (to[0]) { swprintf(b, MAX_PATH * 2, L"%ls\\JC2Launch.log", to); if (CopyFileW(logp, b, FALSE)) sl_flush(b); }
     return n;
 }
 /* right before the game starts: the last session's files leave the game folder */

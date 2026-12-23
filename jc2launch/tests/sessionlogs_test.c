@@ -55,6 +55,13 @@ static BOOL CopyFileW(const wchar_t *a, const wchar_t *b, BOOL x)
     while ((c = fgetc(i)) != EOF) fputc(c, o);
     fclose(i); fclose(o); struct stat s; stat(p, &s); struct utimbuf t = { s.st_atime, s.st_mtime }; utime(q, &t); return 1;
 }
+#define GENERIC_WRITE 0x40000000u
+#define FILE_SHARE_READ 1
+#define OPEN_EXISTING 3
+static int g_flushed, g_open;
+static HANDLE CreateFileW(const wchar_t *w, DWORD a, DWORD s, void *x, DWORD c, DWORD f, void *t) { (void)a; (void)s; (void)x; (void)c; (void)f; (void)t; char p[1100]; if (access(u(w, p), W_OK)) return INVALID_HANDLE_VALUE; g_open++; return calloc(1, sizeof(Find)); }
+static BOOL FlushFileBuffers(HANDLE h) { (void)h; g_flushed++; return 1; }
+static BOOL CloseHandle(HANDLE h) { free(h); g_open--; return 1; }
 static void GetSystemTimeAsFileTime(FILETIME *f) { *f = ft(time(NULL)); }
 static int CompareFileTime(const FILETIME *a, const FILETIME *b) { ULARGE_INTEGER x, y; x.LowPart = a->dwLowDateTime; x.HighPart = a->dwHighDateTime; y.LowPart = b->dwLowDateTime; y.HighPart = b->dwHighDateTime; return x.QuadPart < y.QuadPart ? -1 : x.QuadPart > y.QuadPart; }
 static BOOL FileTimeToLocalFileTime(const FILETIME *a, FILETIME *b) { *b = *a; return 1; }
@@ -98,12 +105,15 @@ int main(int c, char **v)
     puts("the session ends:");
     put("JC2FX.log", "new", 0); put("JC2Mod.log", "new", 0); put("JC2Start_old.log", "older session", 0.5);
     now = ft(time(NULL) - 3600); since = ft(time(NULL) - 60); FileTimeToLocalFileTime(&now, &l); FileTimeToSystemTime(&l, &st);
-    OK(collect_logs(dir, &st, &since, to, 400) == 2); char p[1100]; u(to, p); printf("    %s\n", p + strlen(G) + 1);
+    g_flushed = 0; OK(collect_logs(dir, &st, &since, to, 400) == 2); OK(g_flushed == 2); char p[1100]; u(to, p); printf("    %s\n", p + strlen(G) + 1);
     OK(has(p + strlen(G) + 1)); OK(has("JC2FX.log")); OK(!has("JC2-Logs/2026-12-22_10-00-00")); OK(has("JC2-Logs/2026-12-20_12-00-00"));
     puts("the PC went down in the session after that: nothing was copied");
     put("JC2Launch.log", "[1] game started (process 6)\n", 0.01); put("JC2Mod.log", "last words", 0.01); put("JC2FX.log", "last words", 0.01); put("JC2Mod_crash_x.dmp", "from another week", 6);
     OK(rescue_logs(dir, logp) == 3); erase_old_logs(dir);   /* the .dmp of another week is not part of it */
     { int n = 0; char q[700]; snprintf(q, sizeof q, "%s/JC2-Logs", G); DIR *d = opendir(q); struct dirent *e; while ((e = readdir(d))) if (e->d_name[0] != '.') { snprintf(q, sizeof q, "JC2-Logs/%.60s/JC2Launch.log", e->d_name); n += has(q); } closedir(d); OK(n == 1); } OK(!has("JC2Mod.log")); OK(!has("JC2Mod_crash_x.dmp"));
+    puts("the PC went down before the launcher's log reached the disk: it holds only zeros");
+    { char q[700]; put("JC2Mod.log", "last words", 0.01); snprintf(q, sizeof q, "%s/JC2Launch.log", G); FILE *f = fopen(q, "wb"); for (int i = 0; i < 900; i++) fputc(0, f); fclose(f); }
+    OK(last_session_copied(logp) == 0); OK(rescue_logs(dir, logp) >= 1); OK(g_open == 0);
     puts("first start ever:"); unlink((snprintf(p, sizeof p, "%s/JC2Launch.log", G), p)); OK(rescue_logs(dir, logp) == 0); erase_old_logs(dir);
     puts(bad ? "FAILURES" : "all right"); return bad != 0;
 }

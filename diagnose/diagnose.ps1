@@ -29,7 +29,7 @@ foreach ($o in Get-ChildItem -LiteralPath $Out) {
 $lines = New-Object System.Collections.Generic.List[string]; $problems = New-Object System.Collections.Generic.List[string]
 function Say($t, $col = 'Gray') { Write-Host $t -ForegroundColor $col; $lines.Add($t) }
 function Bad($t) { Say "  PROBLEM: $t" 'Yellow'; $problems.Add($t) }
-Say "JC2 diagnosis 1.3 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
+Say "JC2 diagnosis 1.4 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
 Say "game: $Game"
 
 # ---- which version of each mod file is installed
@@ -151,6 +151,28 @@ if ($isWin) {
   $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001, 1002; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'JustCause2' } | Select-Object -First 15)
   if (-not $ev) { Say '  none' }
   foreach ($e in $ev) { Say ("  {0:yyyy-MM-dd HH:mm:ss} id {1}: {2}" -f $e.TimeCreated, $e.Id, (($e.Message -split "`r?`n" | Where-Object { $_ -match 'module|code|offset|P\d+:|stopped interacting|hang' } | Select-Object -First 8) -join '; ')) }
+}
+
+# ---- did the PC itself go down? Windows' system log: unexpected shutdowns, blue screens, graphics driver resets, disk and hardware errors
+function SystemEvents($events) {
+  $rules = @(
+    @('Kernel-Power', @(41), 'the PC reset or lost power without shutting down'),
+    @('EventLog', @(6008), 'the shutdown before this start was unexpected'),
+    @('WER-SystemErrorReporting|BugCheck', @(1001), 'blue screen'),
+    @('^Display$', @(4101), 'the graphics driver stopped responding and was restarted'),
+    @('nvlddmkm', @(), 'NVIDIA driver error'),
+    @('WHEA', @(), 'hardware error (processor, memory or graphics bus)'),
+    @('^(disk|Ntfs|Microsoft-Windows-Ntfs|stor.*)$', @(7, 11, 51, 55, 129, 153), 'disk error or disk not answering'))
+  foreach ($e in $events) { foreach ($r in $rules) { if ($e.ProviderName -match $r[0] -and ($r[1].Count -eq 0 -or $r[1] -contains $e.Id)) { [pscustomobject]@{ Time = $e.TimeCreated; What = $r[2]; Id = $e.Id; Text = (("$($e.Message)" -split "`r?`n")[0]) }; break } } }
+}
+if ($isWin) {
+  Say "`nThe PC itself (Windows' system log, last 7 days):" 'Cyan'
+  $se = @(SystemEvents @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2, 3; StartTime = (Get-Date).AddDays(-7) } -ErrorAction SilentlyContinue))
+  if (-not $se) { Say '  no unexpected shutdown, blue screen, graphics driver reset or disk error' }
+  foreach ($g in @($se | Group-Object What)) {
+    Bad ("{0}: {1} time(s), last {2:yyyy-MM-dd HH:mm:ss}" -f $g.Name, $g.Count, ($g.Group | Sort-Object Time | Select-Object -Last 1).Time)
+    foreach ($x in @($g.Group | Sort-Object Time -Descending | Select-Object -First 4)) { $t = $x.Text; if ($t.Length -gt 160) { $t = $t.Substring(0, 160) }; Say ("    {0:yyyy-MM-dd HH:mm:ss} id {1}: {2}" -f $x.Time, $x.Id, $t) }
+  }
 }
 
 # ---- summary, then the files (user name removed from every text file)

@@ -91,7 +91,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     int unpatch = wcsncmp(rest, L"--unpatch", 9) == 0;
     int rescued = unpatch ? 0 : rescue_logs(dir, logp);        /* 1.5: before the old log is overwritten */
     g_log = _wfopen(logp, unpatch ? L"a" : L"w");
-    logf_("JC2Launch 1.5");
+    logf_("JC2Launch 1.6");
     if (rescued) logf_("the last session's logs had not been copied (PC or launcher went down?) - saved %d files in JC2-Logs", rescued);
     int relaunch = 0;
     /* 1.2: "--unpatch" / "--unpatch-after <pid>": clear a 4 GB bit left in Steam's exe (a game killed before JC2Launch
@@ -215,7 +215,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
             logf_("session logs: %d files copied to %ls", n, to);
             if (g_log) fclose(g_log);
             g_log = NULL;
-            swprintf(b, MAX_PATH * 2, L"%ls\\JC2Launch.log", to); CopyFileW(logp, b, FALSE);
+            swprintf(b, MAX_PATH * 2, L"%ls\\JC2Launch.log", to); if (CopyFileW(logp, b, FALSE)) sl_flush(b);
         }
     }
     if (g_log) fclose(g_log);

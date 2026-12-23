@@ -5,6 +5,7 @@ pub mod dialogs;
 pub mod errorsweep;
 pub mod quitwatch;
 pub mod nocuda;
+pub mod newsfeed;
 pub mod gamestate;
 pub mod remastercheck;
 pub mod lights;

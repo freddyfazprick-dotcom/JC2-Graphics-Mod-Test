@@ -27,7 +27,7 @@ code does at runtime; it contains none of the game's code or data.
 | Prefetch | reads the learned start-up byte ranges ahead in a background thread | none (own reads) |
 | GameState | the game's clock and sky/sun vector, for JC2FX's sun (`jc2mod_get_state`) | read-only (g_CWorldTime, sky render block) |
 | Lights | every active game light: position, colour, range (`jc2mod_get_lights`) | read-only (g_CLightManager list) |
-| Aim | aiming with any hand weapon: the camera moves in over the shoulder with a zoom per weapon class, a key switches to a first-person sight view, another swaps the shoulder; sensitivity follows the zoom | none: writes the numbers of the game's own aim camera presets (26, 67) in memory; reads the player's aim state and weapon |
+| Aim | aiming with any hand weapon: the camera moves in over the shoulder with a zoom per weapon class, a key switches to a first-person sight view, another swaps the shoulder; sensitivity follows the zoom | none: writes the numbers of the game's own aim cameras in memory (presets 26 and 67, and the live camera while it shows one of them); reads the player's aim state and weapon |
 | SceneProbe | on F9 (JC2FX 4.44+): every render block in memory, by class, with the data its pointers lead to -> `JC2Mod_scene_NNN.bin` | read-only (memory scan for the class vtables, each checked against the game's RTTI name) |
 | RemasterCheck | names the shader bundle in the game folder (vanilla / remaster v10-v13) and spots files Steam restored | none (reads files) |
 
