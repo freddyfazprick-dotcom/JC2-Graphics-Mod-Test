@@ -7,7 +7,7 @@ use crate::map::Map;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::OnceLock;
 
-/// Shared with JC2FX (jc2fx.c `JC2State`): only ever append fields, and bump `version`.
+/// Shared with JC2FX (jc2fx.c `JC2State`, in the JC2PathTracing-NoRTX_RemixFork repository): only ever append fields, and bump `version`.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct Jc2State {
