@@ -1,8 +1,12 @@
 //! mods/police.rs against a small stand-in for the game: the same memory layout, with the search routine written after
-//! the disassembly (0x5d5e60 and its steps 0x5e2320, 0x8539c0, 0x669f60), the heat states after 0x519390, 0x61cf30 and
-//! 0x6ffad0. Run: rustc --edition 2021 --test tests/police_sim.rs -o sim && ./sim --test-threads=1
+//! the disassembly (0x5d5e60 and its steps 0x5e2320, 0x8539c0, 0x669f60), the heat states after 0x519390, 0x8439f0,
+//! 0x61cf30 and 0x6ffad0, and what a man notices after 0x6e8140, 0x7af8b0 and 0x71f5a0. Run: rustc --edition 2021 --test tests/police_sim.rs -o sim && ./sim --test-threads=1
 #![allow(dead_code)]
 #[path = "../src/tactics.rs"] mod tactics;
+#[path = "../src/stealth.rs"] mod stealth;
+#[path = "../src/mem.rs"] mod mem;
+#[path = "../src/mods/player.rs"] mod player;
+mod lights { #[derive(Clone, Copy, Default)] pub struct Jc2Light { pub pos: [f32; 3], pub range: f32, pub color: [f32; 3], pub intensity: f32 } pub const MAX: usize = 4; pub fn read(_: &mut [Jc2Light]) -> usize { 0 } }
 #[macro_export] macro_rules! log { ($($a:tt)*) => { crate::LOG.lock().unwrap().push(format!($($a)*)) } }
 static LOG: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 mod config { pub struct Config; impl Config { pub fn flag(&self, _: &str, d: bool) -> bool { d } pub fn float(&self, _: &str, d: f32) -> f32 { d } } }
@@ -32,14 +36,14 @@ fn rf(a: usize) -> f32 { get::<f32>(a).unwrap() }
 fn wv(a: usize, v: V3) { assert!(poke(a, v)); }
 fn rv(a: usize) -> V3 { get::<V3>(a).unwrap() }
 
-struct Game { next: usize, seed: u32, men: Vec<(usize, usize, usize, usize)>, me: usize, sys: usize, ai: usize, vehicle: usize }
+struct Game { next: usize, seed: u32, men: Vec<(usize, usize, usize, usize)>, me: usize, sys: usize, ai: usize, clock: usize, world: usize, wall: bool, ms: f32, head: usize }
 impl Game {
     fn new_object(&mut self, class: usize, n: usize) -> usize { let a = self.next; self.next += (n + 0x3f) & !0x1f; map(a, n); for i in (0..n).step_by(4) { wu(a + i, 0); } wu(a, class); a }
     fn rand(&mut self) -> f32 { self.seed = self.seed.wrapping_mul(214013).wrapping_add(2531011); ((self.seed >> 16) & 0x7fff) as f32 / 32768.0 }
     fn start(men: usize) -> Game {
         iat::MEM.lock().unwrap().clear(); LOG.lock().unwrap().clear();
-        map(0x118f000, 0x3000);
-        let mut g = Game { next: 0x1000_0000, seed: 1, men: vec![], me: 0, sys: 0, ai: 0, vehicle: 0 };
+        map(0x118f000, 0x9000);
+        let mut g = Game { next: 0x1000_0000, seed: 1, men: vec![], me: 0, sys: 0, ai: 0, clock: 0, world: 0, wall: false, ms: 5000.0, head: 0 };
         let person = |g: &mut Game, at: V3, faction| { let c = g.new_object(0xeb881c, 0x800); wf(c + 0xe4, 100.0); wf(c + 0xe8, 100.0); wf(c + 0x184, 1.0); wv(c + 0x18c, at); wu(c + 0x480, faction); c };
         g.me = person(&mut g, [0.0, 10.0, 0.0], 1);
         let mgr = g.new_object(0, 0x3600); wu(0x118fb24, mgr); let pl = g.new_object(1, 0x400); wu(mgr + 0x3570, pl); wu(pl + 0x48, g.me);
@@ -48,8 +52,15 @@ impl Game {
         g.ai = g.new_object(1, 0x100); wu(0x118fd1c, g.ai);
         let head = g.new_object(0, 0x20); wu(head, head); wu(head + 4, head); wu(head + 8, head); wu(head + 0x10, 0x0100_0100);
         let ts = g.new_object(1, 0x20); wu(0x11900f0, ts); wu(ts + 0x10, head);
+        g.head = head;
+        // clock and time of day (noon)
+        g.clock = g.new_object(1, 0x80); wu(0x118fd24, g.clock); wf(g.clock + 0x14, 60.0); wf(g.clock + 0x24, 1.0);
+        g.world = g.new_object(1, 0x40); wu(0x1191154, g.world); wf(g.world + 0x20, 12.0);
+        // the player's state machine
+        let rules = g.new_object(1, 0x80); let machine = g.new_object(1, 0x20); let run = g.new_object(1, 0x20); wu(g.me + 0x48c, rules); wu(rules + 0x30, machine); wu(machine + 0xc, run);
+        for (i, a) in [0x1196838, 0x119711c, 0x1196658, 0x119672c, 0x119697c, 0x1196570].into_iter().enumerate() { wu(a, 100 + i); } wu(run + 0xc, 7);
         // heat machine with its four states
-        g.sys = g.new_object(0xebd720, 0x400); wu(0x1191710, g.sys); wu(g.sys + 0xc, 0); wf(g.sys + 0x14, 100.0);
+        g.sys = g.new_object(0xebd720, 0x400); wu(0x1191710, g.sys); wf(g.sys + 0x14, 100.0);
         for (i, class) in [0xebdf8c, 0xebe17c, 0xebe198, 0xebe1b4].into_iter().enumerate() { let o = g.new_object(class, 0x40); wu(o + 4, g.sys + 0x84); wu(g.sys + 0x88 + i * 4, o); }
         wf(g.state(1) + 8, 2.0); wf(g.state(2) + 0xc, 1.25); wf(g.state(3) + 0x1c, 20.0); wf(g.state(3) + 0x20, 30.0);
         // one team
@@ -65,7 +76,7 @@ impl Game {
             wu(act + 0x88, pa); for k in 0..4 { wf(act + 0xb8 + k * 20, 1.0); }
             let (s, co) = (if i % 2 == 0 { 3.4f32 } else { -3.4 }).sin_cos(); for (k, v) in [(0, co), (2, -s), (8, s), (10, co)] { wf(act + 0xb8 + k * 4, v); }
             wu(act + 0xa0, 2);
-            let sense = g.new_object(0xec606c, 0x220); wf(sense + 0x40, 150.0 * 150.0); wf(sense + 0x4c, 144.0); wf(sense + 0x50, 400.0);
+            let sense = g.new_object(0xec606c, 0x220); wf(sense + 0x40, 150.0 * 150.0); wf(sense + 0x44, 2500.0); wf(sense + 0x48, 0.3); wf(sense + 0xd8, 0.4); wf(sense + 0x4c, 144.0); wf(sense + 0x50, 400.0);
             let senses = g.new_object(1, 0x20); wu(pa + 0x40, senses); vec_of(&mut g, senses + 4, &[1, sense][1..]);
             let sys = g.new_object(0xec4664, 0x90); let var = g.new_object(0xec0d3c, 0x40); wu(sys + 0x20, var); wu(var + 0xc, g.me + 4); vec_of(&mut g, pa + 0x48, &[sys]);
             agents.push(a); g.men.push((c, act, var, sense));
@@ -74,7 +85,48 @@ impl Game {
         g
     }
     fn state(&self, i: usize) -> usize { ru(self.sys + 0x88 + i * 4) }
-    fn heat(&self, state: usize, level: usize, amount: f32) { wu(self.sys + 0x84, state); wu(self.sys + 0xc, level); wf(self.sys + 0x30, amount); }
+    fn heat(&self, state: usize, zones: usize, amount: f32) { wu(self.sys + 0x84, state); wu(self.sys + 0xc, zones); wf(self.sys + 0x30, amount); }
+    /// A restricted zone at noon with `men` police who know nothing.
+    fn base(men: usize) -> Game {
+        let g = Game::start(men); g.heat(1, 1, 0.0);
+        for (i, m) in g.men.iter().enumerate() { wu(m.0 + 0x480, 0); wu(m.2 + 0xc, 0); wu(m.1, 1); wu(m.2 + 0x24, 4); wv(m.0 + 0x18c, [200.0 + 20.0 * i as f32, 10.0, 0.0]); g.face(i, [-1.0, 0.0, 0.0]); }
+        let fh = ru(0x1191064); wu(fh + 0x10 + 12 * 4, 1); g
+    }
+    fn face(&self, i: usize, d: V3) { wv(self.men[i].0 + 0x17c, [-d[0], -d[1], -d[2]]); }
+    fn stance(&self, id: usize) { wu(ru(ru(ru(self.me + 0x48c) + 0x30) + 0xc) + 0xc, id); }
+    fn at(&self, i: usize, v: V3) { wv(self.men[i].0 + 0x18c, v); }
+    fn sees_me(&self, i: usize) -> bool { ru(self.men[i].2 + 0xc) == self.me + 4 && ru(self.men[i].2 + 0x24) == 0 }
+    /// One frame of the men's senses, the alarm and the clock; `v`: the player's movement.
+    fn live(&mut self, v: V3) {
+        let dt = DT * rf(self.clock + 0x24); self.ms += dt * 1000.0; wu(self.clock + 0x44, self.ms as usize);
+        let me = rv(self.me + 0x18c); let me = [me[0] + v[0] * dt, me[1] + v[1] * dt, me[2] + v[2] * dt]; wv(self.me + 0x18c, me);
+        let threat = rf(self.sys + 0x30) > 0.0 || ru(self.sys + 0xc) as i32 > 0;
+        let loud = ru(self.me + 0xa08) != 0 && (self.ms as usize) < ru(self.me + 0xa08) + 2000;
+        for &(c, _, var, sense) in &self.men {
+            if rf(c + 0xe8) <= 0.0 { wu(var + 0x24, 4); continue; }
+            wf(sense + 0xd8, rf(sense + 0xd8) - dt); if rf(sense + 0xd8) > 0.0 { continue; }
+            wf(sense + 0xd8, 1.0);
+            let back = rv(c + 0x17c); let w = sub(me, rv(c + 0x18c)); let d2 = w[0] * w[0] + w[2] * w[2]; let len = (d2 + w[1] * w[1]).sqrt();
+            let ahead = -(back[0] * w[0] + back[1] * w[1] + back[2] * w[2]) / len; let knew = ru(var + 0xc) == self.me + 4 && ru(var + 0x24) < 4;
+            let ear = rf(sense + if loud { 0x50 } else { 0x4c });
+            let sensed = d2 < rf(sense + 0x40) && w[1] * w[1] < rf(sense + 0x44) && (knew || ahead > rf(sense + 0x48)) || len * len < ear;
+            if sensed && threat && !self.wall { wu(var + 0xc, self.me + 4); wu(var + 0x24, 0); } else if knew { wu(var + 0x24, 1); }
+        }
+        let seen = (0..self.men.len()).any(|i| self.sees_me(i)); assert!(poke(self.ai + 0x78, seen as u8));
+        let c = self.state(3);
+        match ru(self.sys + 0x84) {
+            3 if seen => { wf(c + 0x10, 20.0); wf(c + 0x14, rf(c + 0x1c)); }
+            3 => { for o in [0x10, 0x14] { wf(c + o, rf(c + o) - dt); } if rf(c + 0x10) <= 0.0 && rf(c + 0x14) <= 0.0 { wu(self.sys + 0x84, 2); } }
+            _ if seen => { wu(self.sys + 0x84, 3); wf(self.sys + 0x30, rf(self.sys + 0x30).max(10.0)); }
+            2 => { let a = (rf(self.sys + 0x30) - rf(self.state(2) + 0xc) * dt).max(0.0); wf(self.sys + 0x30, a); if a == 0.0 { wu(self.sys + 0x84, 1); } }
+            _ => {}
+        }
+        police::frame(DT);
+    }
+    /// Seconds until one of them sees the player, at most `most`.
+    fn until_seen(&mut self, v: V3, most: f32) -> Option<f32> { for i in 0..(most / DT) as usize { if (0..self.men.len()).any(|k| self.sees_me(k)) { return Some(i as f32 * DT); } self.live(v); } None }
+    fn info(&self) -> police::Jc2Heat { let mut h = police::Jc2Heat::default(); assert_eq!(unsafe { police::jc2mod_get_heat(&mut h, 124) }, 124); h }
+    fn people(&self) -> Vec<police::Jc2Contact> { let mut l = [police::Jc2Contact::default(); 96]; let n = unsafe { police::jc2mod_get_contacts(l.as_mut_ptr(), 96) }; l[..n as usize].to_vec() }
     fn sees(&self, yes: bool) { assert!(poke(self.ai + 0x78, yes as u8)); for m in &self.men { wu(m.2 + 0x24, if yes { 0 } else { 1 }); } }
     /// One tick of the men: the game's own search.
     fn men(&mut self, dt: f32) {
@@ -100,14 +152,14 @@ impl Game {
 const DT: f32 = 1.0 / 60.0;
 /// A chase along +x, seen for 5 s, then the player hides 180 m to the side. Returns, over the search, each spot the men were sent to.
 fn chase(tactics: bool) -> (Game, Vec<V3>) {
-    let mut g = Game::start(6); police::start_for_test(tactics);
-    g.heat(3, 4, 80.0); g.sees(true);
+    let mut g = Game::start(6); police::start_for_test(tactics, false);
+    g.heat(3, 0, 80.0); g.sees(true);
     for i in 0..300 { wv(g.me + 0x18c, [i as f32 * 0.1, 10.0, 0.0]); police::frame(DT); }
     let last = rv(g.me + 0x18c); g.sees(false);
     for _ in 0..12 { police::frame(DT); }                                                   // the men are read eight times a second
     wv(g.me + 0x18c, [0.0, 10.0, 180.0]);
     for _ in 0..120 { police::frame(DT); }
-    g.heat(2, 4, 80.0); let mut spots = vec![];
+    g.heat(2, 0, 80.0); let mut spots = vec![];
     for _ in 0..60 * 60 {
         let was: Vec<usize> = g.men.iter().map(|m| ru(m.1 + 0xa0)).collect();
         g.men(DT); police::frame(DT);
@@ -132,7 +184,7 @@ fn chase(tactics: bool) -> (Game, Vec<V3>) {
 #[test] fn heat_and_senses_follow_the_alarm() {
     let (g, _) = chase(true); let sense = g.men[0].3;
     let mut h = police::Jc2Heat::default(); assert_eq!(unsafe { police::jc2mod_get_heat(&mut h, 92) }, 92);
-    assert_eq!((h.mode, h.stars, h.seeing, h.version), (2, 4, 0, 2)); assert_eq!(h.searching, 6);
+    assert_eq!((h.mode, h.stars, h.seeing, h.version), (2, 4, 0, 3)); assert_eq!(h.searching, 6);
     assert!((rf(sense + 0x40).sqrt() - 150.0 * tactics::sight(tactics::Phase::Search, 1.0, false)).abs() < 0.5 || (rf(sense + 0x40).sqrt() - 157.5).abs() < 0.5, "{}", rf(sense + 0x40).sqrt());
     let drain = rf(g.state(2) + 0xc); assert!(drain > 1.25 && drain < 5.0, "outside the area: {drain}");
     wv(g.me + 0x18c, [30.0, 10.0, 0.0]); for _ in 0..30 { police::frame(DT); } assert!(rf(g.state(2) + 0xc) < 1.25, "inside the area");
@@ -140,7 +192,7 @@ fn chase(tactics: bool) -> (Game, Vec<V3>) {
     g.heat(1, 0, 0.0); wf(g.state(1) + 8, 0.5); for _ in 0..30 { police::frame(DT); }
     unsafe { police::jc2mod_get_heat(&mut h, 92) }; assert_eq!((h.mode, h.stars), (3, 4)); assert_eq!(rf(g.state(1) + 8), 2.0);
     // seen again: the old heat is back, once
-    g.heat(3, 1, 5.0); g.sees(true); police::frame(DT); assert_eq!(rf(g.sys + 0x30), 56.0); wf(g.sys + 0x30, 57.0); police::frame(DT); assert_eq!(rf(g.sys + 0x30), 57.0);
+    g.heat(3, 0, 5.0); g.sees(true); police::frame(DT); assert_eq!(rf(g.sys + 0x30), 56.0); wf(g.sys + 0x30, 57.0); police::frame(DT); assert_eq!(rf(g.sys + 0x30), 57.0);
     // switched off: the game's own values are back; and on again
     let before = [sense + 0x40, sense + 0x4c, g.state(3) + 0x1c]; assert!(before.iter().any(|&a| ![22500.0, 144.0, 20.0].contains(&rf(a))));
     police::toggle_tactics(); police::frame(DT); assert_eq!([rf(before[0]), rf(before[1]), rf(before[2]), rf(g.state(3) + 0x20), rf(g.state(2) + 0xc)], [22500.0, 144.0, 20.0, 30.0, 1.25]);
@@ -150,7 +202,7 @@ fn chase(tactics: bool) -> (Game, Vec<V3>) {
     unsafe { police::jc2mod_get_heat(&mut h, 92) }; assert_eq!((h.mode, h.stars), (0, 0));
 }
 #[test] fn an_advance_is_split_and_a_removed_man_is_skipped() {
-    let g = Game::start(6); police::start_for_test(true); g.heat(3, 3, 60.0); g.sees(true);
+    let g = Game::start(6); police::start_for_test(true, false); g.heat(3, 0, 60.0); g.sees(true);
     for m in &g.men { wu(m.1, 0xec192c); wf(m.1 + 0x9c, 0.1); }
     for _ in 0..30 { police::frame(DT); }
     let c: Vec<f32> = g.men.iter().map(|m| rf(m.1 + 0x9c)).collect(); assert_eq!(c.iter().filter(|&&v| v < 0.1).count(), 3, "{c:?}"); assert!(c.iter().any(|&v| v > 0.5));
@@ -159,4 +211,70 @@ fn chase(tactics: bool) -> (Game, Vec<V3>) {
     for _ in 0..60 { police::frame(DT); }
     let mut list = [police::Jc2Contact::default(); 96]; let n = unsafe { police::jc2mod_get_contacts(list.as_mut_ptr(), 96) }; assert!((3..=5).contains(&n), "{n}");
     wu(0x118fb24, 0); police::frame(DT); let mut h = police::Jc2Heat::default(); unsafe { police::jc2mod_get_heat(&mut h, 92) }; assert_eq!(h.valid, 0);
+}
+
+const STAND: usize = 7; const CROUCH: usize = 100;
+#[test] fn stars_come_from_the_amount_and_not_from_the_zones() {
+    let g = Game::start(2); police::start_for_test(true, true); g.sees(true);
+    for (zones, amount, stars) in [(0, 15.0, 1), (0, 55.0, 3), (3, 15.0, 1), (0, 100.0, 6)] { g.heat(3, zones, amount); police::frame(DT); let h = g.info(); assert_eq!((h.stars, h.zone), (stars, zones as u32), "{amount}"); }
+}
+#[test] fn sneaking_up_from_behind_works_and_running_does_not() {
+    let go = |stealth: bool, stance: usize, speed: f32| { let mut g = Game::base(1); police::start_for_test(true, stealth); g.at(0, [30.0, 10.0, 0.0]); g.face(0, [1.0, 0.0, 0.0]); g.stance(stance); for _ in 0..30 { g.live([0.0; 3]); }
+        let t = g.until_seen([speed, 0.0, 0.0], 28.0 / speed); (t, 30.0 - rv(g.me + 0x18c)[0], g) };
+    assert!(go(false, CROUCH, 2.0).0.is_some(), "the game's own man hears you at 12 m");
+    let (t, left, g) = go(true, CROUCH, 2.0); assert_eq!(t, None); assert!(left < 2.5, "{left}"); assert_eq!(g.info().mode, 0);
+    let (_, _, g) = go(true, STAND, 6.0); assert!(g.people()[0].notice > 0.5, "he hears steps: {}", g.people()[0].notice);
+}
+#[test] fn noticing_takes_time_in_the_open() {
+    let see = |stance: usize, d: f32, hour: f32| { let mut g = Game::base(1); police::start_for_test(true, true); wf(g.world + 0x20, hour); g.at(0, [d, 10.0, 0.0]); g.stance(stance); g.until_seen([0.0; 3], 30.0) };
+    let (near, far, low, night) = (see(STAND, 10.0, 12.0).unwrap(), see(STAND, 50.0, 12.0).unwrap(), see(CROUCH, 50.0, 12.0), see(CROUCH, 50.0, 0.0));
+    println!("standing 10 m {near:.1} s, 50 m {far:.1} s; crouched 50 m {low:?}, at night {night:?}");
+    assert!((0.3..1.2).contains(&near), "{near}"); assert!(far > near + 0.7, "{far}"); assert!(low.is_none_or(|l| l > far)); assert_eq!(night, None);
+}
+#[test] fn a_wall_hides_you_until_you_step_out() {
+    let mut g = Game::base(1); police::start_for_test(true, true); g.at(0, [12.0, 10.0, 0.0]); g.wall = true;
+    assert_eq!(g.until_seen([0.0; 3], 30.0), None); assert!(g.people()[0].notice < 0.5); g.wall = false; let t = g.until_seen([0.0; 3], 10.0).unwrap(); assert!(t < 3.5, "{t}");
+}
+#[test] fn a_shot_is_heard_and_a_hit_felt() {
+    let mut g = Game::base(2); police::start_for_test(true, true); g.at(0, [15.0, 10.0, 0.0]); g.at(1, [90.0, 10.0, 0.0]); for i in 0..2 { g.face(i, [1.0, 0.0, 0.0]); } g.stance(CROUCH);
+    assert_eq!(g.until_seen([0.0; 3], 5.0), None); wu(g.me + 0xa08, g.ms as usize); assert!(g.until_seen([0.0; 3], 3.0).is_some()); assert!(!g.sees_me(1));
+    for _ in 0..30 { g.live([0.0; 3]); } assert_eq!(rf(g.clock + 0x24), 1.0, "no slow motion after a shot");
+    let mut g = Game::base(1); police::start_for_test(true, true); g.at(0, [40.0, 10.0, 0.0]); g.face(0, [1.0, 0.0, 0.0]); g.stance(CROUCH); assert_eq!(g.until_seen([0.0; 3], 3.0), None);
+    wf(g.men[0].0 + 0xe8, 60.0); for _ in 0..12 { g.live([0.0; 3]); } assert!(rf(g.men[0].3 + 0x40) > 40.0 * 40.0, "he looks round");
+}
+#[test] fn silencing_the_only_witness_stops_the_alarm() {
+    let run = |others_know: bool, kill: bool| {
+        let mut g = Game::base(2); police::start_for_test(true, true); g.at(0, [15.0, 10.0, 0.0]); g.at(1, [300.0, 10.0, 0.0]);
+        g.until_seen([0.0; 3], 10.0).unwrap(); g.live([0.0; 3]); assert_eq!(g.info().mode, 1); let mut slow = rf(g.clock + 0x24);
+        for _ in 0..12 { g.live([0.0; 3]); slow = slow.min(rf(g.clock + 0x24)); } assert!(slow < 0.3 && g.info().reflex > 0.8, "{slow}");
+        assert!(g.people().iter().any(|c| c.flags & police::F_SPOTTER != 0));
+        if others_know { wu(g.men[1].2 + 0xc, g.me + 4); wu(g.men[1].2 + 0x24, 1); for _ in 0..12 { g.live([0.0; 3]); } }
+        if kill { wf(g.men[0].0 + 0xe8, 0.0); } let mut last = slow;
+        for i in 0..240 { g.live([0.0; 3]); let v = rf(g.clock + 0x24); assert!((0.27..=1.0).contains(&v)); if i > 20 { assert!(v >= last - 1e-6); } last = v; }
+        assert_eq!(last, 1.0); (g.info().mode, ru(g.sys + 0x84), rf(g.sys + 0x30))
+    };
+    assert_eq!(run(false, true), (0, 1, 0.0)); assert_eq!(run(true, true).0, 1); assert_eq!(run(false, false).0, 1);
+}
+#[test] fn the_time_never_stays_slow() {
+    let start = || { let mut g = Game::base(1); police::start_for_test(true, true); g.at(0, [15.0, 10.0, 0.0]); g.until_seen([0.0; 3], 10.0).unwrap(); for _ in 0..3 { g.live([0.0; 3]); } assert!(rf(g.clock + 0x24) < 0.3); g };
+    let g = start(); wu(0x118fb24, 0); for _ in 0..60 { police::frame(DT); } assert_eq!(rf(g.clock + 0x24), 1.0);           // a loading screen
+    let g = start(); police::toggle_stealth(); for _ in 0..200 { police::frame(DT); } assert_eq!(rf(g.clock + 0x24), 1.0); police::toggle_stealth();
+    let g = start(); wf(g.clock + 0x24, 0.1); for _ in 0..200 { police::frame(DT); } assert_eq!(rf(g.clock + 0x24), 0.1);   // the game over writes its own
+}
+#[test] fn everyone_gets_his_own_eyes_back() {
+    let own = |g: &Game, i: usize| [0x40, 0x4c, 0x50].map(|o| rf(g.men[i].3 + o)) == [22500.0, 144.0, 400.0];
+    let mut g = Game::base(2); police::start_for_test(true, true); for i in 0..2 { g.face(i, [1.0, 0.0, 0.0]); } for _ in 0..30 { g.live([0.0; 3]); }
+    assert_eq!(rf(g.men[0].3 + 0x40), 1.0); assert_eq!(g.people().len(), 2);
+    for _ in 0..4 { g.at(0, [900.0, 10.0, 0.0]); for _ in 0..30 { g.live([0.0; 3]); } assert!(own(&g, 0), "out of range"); g.at(0, [200.0, 10.0, 0.0]); for _ in 0..30 { g.live([0.0; 3]); } }
+    // with a gang near, he has other enemies than you
+    let gang = g.men[1].0; wu(gang + 0x480, 5); wu(ru(0x1191064) + 0x10 + 5 * 4, 1); for _ in 0..30 { g.live([0.0; 3]); } assert!(rf(g.men[0].3 + 0x40) > 100.0 * 100.0);
+    wu(gang + 0x480, 0); for _ in 0..30 { g.live([0.0; 3]); } assert_eq!(rf(g.men[0].3 + 0x40), 1.0);
+    police::toggle_stealth(); for _ in 0..30 { g.live([0.0; 3]); } assert!((rf(g.men[0].3 + 0x40).sqrt() - 105.0).abs() < 0.1, "the tactics' own scale");
+    police::toggle_tactics(); police::frame(DT); assert!(own(&g, 0) && own(&g, 1)); police::toggle_tactics(); police::toggle_stealth();
+    for _ in 0..30 { g.live([0.0; 3]); } wu(0x118fb24, 0); police::frame(DT); assert!(own(&g, 0) && own(&g, 1), "no player");
+}
+#[test] fn a_body_puts_them_on_guard() {
+    let mut g = Game::base(2); police::start_for_test(true, true); g.at(0, [60.0, 10.0, 0.0]); g.at(1, [70.0, 10.0, 0.0]); g.face(1, [1.0, 0.0, 0.0]); wf(g.men[0].0 + 0xe8, 0.0);
+    for _ in 0..60 { g.live([0.0; 3]); } assert_eq!(g.info().mode, 0); g.face(1, [-1.0, 0.0, 0.0]); g.stance(CROUCH); for _ in 0..12 { g.live([0.0; 3]); }
+    assert_eq!(g.info().mode, 3); assert_eq!(rf(g.sys + 0x30), 0.0); for _ in 0..61 * 60 { wv(g.men[1].0 + 0x17c, [-1.0, 0.0, 0.0]); g.live([0.0; 3]); } assert_eq!(g.info().mode, 0, "once per body");
 }

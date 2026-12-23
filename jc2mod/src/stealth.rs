@@ -1,0 +1,199 @@
+//! Stealth: the rules, without touching the game (mods/police.rs applies them; this can be tested alone).
+//!
+//! In JC2 a guard who has you in his range and field of view attacks after at most a second, at any distance, standing or
+//! crouched, day or night. Here each man has to notice you first: how fast depends on how far you are, how well you can
+//! be seen and how much noise you make. Until then his eyes and ears are held shut; then the game's own test decides,
+//! which also knows about walls.
+use crate::tactics::{hearing, sight, Phase};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[repr(u32)]
+pub enum Stance { #[default] Stand = 0, Crouch = 1, Cover = 2, Swim = 3, Dive = 4, Air = 5, Ride = 6 }
+
+/// The player, as others see and hear him.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct You {
+    pub stance: Stance, pub speed: f32,
+    pub shot: bool,                     // fired within the last two seconds
+    pub dark: f32, pub lit: f32,        // the night, and how much of it the lamps nearby take away (both 0-1)
+    pub disguised: bool,
+}
+impl You {
+    fn night(&self) -> f32 { self.dark * (1.0 - self.lit.clamp(0.0, 1.0)) }
+    /// How far off you can be made out, against someone standing upright in the open.
+    pub fn visibility(&self) -> f32 {
+        let base = match self.stance { Stance::Stand => 1.0, Stance::Crouch => 0.62, Stance::Cover => 0.35, Stance::Swim => 0.40, Stance::Dive => 0.04, Stance::Air => 1.10, Stance::Ride => 1.40 };
+        let moving = match self.stance {
+            Stance::Stand | Stance::Crouch if self.speed < 2.0 => 0.80 + 0.10 * self.speed.max(0.0),
+            Stance::Stand | Stance::Crouch => 1.0 + 0.0625 * (self.speed - 2.0).min(4.0),
+            _ => 1.0,
+        };
+        base * moving
+    }
+    /// How far your steps carry, in metres. Shots and engines go by what the man himself counts as loud (`loud`).
+    pub fn noise(&self, loud: f32) -> f32 {
+        let s = self.speed.max(0.0);
+        let own = match self.stance {
+            _ if s < 0.3 && self.stance != Stance::Ride => 0.0,
+            Stance::Stand if s < 2.2 => 3.0,
+            Stance::Stand => (3.0 + (s - 2.2) * 2.4).min(15.0),
+            Stance::Crouch => (0.9 * s).min(6.0), Stance::Cover => 1.0, Stance::Swim => 3.0, Stance::Dive | Stance::Air => 0.0,
+            Stance::Ride => loud * if s > 1.0 { 0.6 } else { 0.3 },
+        };
+        if self.shot { own.max(loud) } else { own }
+    }
+    /// For the display: 0 = invisible, 1 = standing upright in daylight.
+    pub fn shown(&self, phase: Phase) -> f32 { (self.visibility() * sight(phase, self.night(), self.disguised) / sight(phase, 0.0, false)).clamp(0.0, 1.0) }
+}
+
+/// One man, and where you are from him. `ahead`: 1 = he looks straight at you, -1 = you are behind him.
+#[derive(Clone, Copy, Debug)]
+pub struct View { pub dist: f32, pub rise: f32, pub ahead: f32, pub range: f32, pub loud: f32, pub edge: f32, pub tall: f32 }
+
+/// How far this man makes you out right now.
+pub fn reach(you: &You, v: &View, phase: Phase) -> f32 { v.range.clamp(20.0, 220.0) * sight(phase, you.night(), you.disguised) * you.visibility() }
+
+/// How fast he notices you (per second), and how sure he can become of it (1 = he acts).
+pub fn rate(you: &You, v: &View, phase: Phase) -> (f32, f32) {
+    let alert = match phase { Phase::Calm => 1.0, Phase::Hot => 1.8, Phase::Search | Phase::Pursuit => 3.0 };
+    let (mut r, mut sure) = (0.0f32, 0.0f32);
+    let far = v.dist / reach(you, v, phase);
+    if far < 1.0 && v.rise.abs() < v.tall && v.ahead > v.edge {
+        let middle = ((v.ahead - v.edge) / (1.0 - v.edge).max(0.05)).clamp(0.0, 1.0);       // the corner of the eye is slower
+        r = (0.3 + 0.7 * middle) / (0.3 + 3.7 * far * far.sqrt()); sure = 1.0;
+    }
+    let ear = you.noise(v.loud) * hearing(phase);
+    if v.dist < ear {
+        let loud = you.shot || you.stance == Stance::Ride;                                   // steps make him turn his head, a shot tells him everything
+        r += (1.0 - v.dist / ear) * if you.shot { 5.0 } else { 1.5 } + if you.shot { 1.0 } else { 0.0 };
+        sure = sure.max(if loud { 1.0 } else { 0.75 });
+    }
+    (r * alert, sure)
+}
+
+const LOOK: f32 = 1.1;                  // with open eyes and nothing seen for this long, something is in the way
+const DOUBT: f32 = 0.6;                 // he is this sure again after that
+const HOLD: f32 = 1.2;                  // seconds before he starts to forget
+
+/// What one man has noticed so far.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Notice { pub level: f32, hold: f32, open: f32, wait: f32, pub blocked: bool }
+impl Notice {
+    /// Returns true while the game may look for itself.
+    pub fn step(&mut self, (rate, sure): (f32, f32), phase: Phase, dt: f32) -> bool {
+        self.wait -= dt;
+        if self.open > 0.0 {
+            self.open += dt;
+            if self.open < LOOK { return true; }
+            *self = Notice { level: DOUBT, hold: HOLD, open: 0.0, wait: 1.4, blocked: true };
+            return false;
+        }
+        if rate > 0.0 {
+            let most = if self.wait > 0.0 { sure.min(DOUBT) } else { sure };
+            if self.level < most { self.level = (self.level + rate * dt).min(most); }
+            self.hold = HOLD;
+            if self.level >= 1.0 { self.open = 1e-3; return true; }
+        } else if self.hold > 0.0 { self.hold -= dt; } else {
+            self.level = (self.level - dt * if phase == Phase::Calm { 0.30 } else { 0.15 }).max(0.0);
+            if self.level < 0.2 { self.blocked = false; }
+        }
+        false
+    }
+    /// The game says he sees you, or he already knows about you.
+    pub fn knows(&mut self) { *self = Notice { level: 0.9, hold: HOLD, ..Notice::default() }; }
+    /// For the display. A man behind a wall only shows faintly.
+    pub fn shown(&self) -> f32 { self.level * if self.blocked { 0.4 } else { 1.0 } }
+}
+
+/// The moment you are spotted: time runs slowly, so that you can still do something about it.
+/// Others write the game's time scale too (the game over, cutscenes), so it starts only from 1 and lets go at once when
+/// the value is no longer the one written here.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Reflex { pub left: f32, rest: f32, wrote: Option<f32> }
+pub const REFLEX: f32 = 2.2;
+const SLOW: f32 = 0.28;
+const EASE: f32 = 0.45;
+impl Reflex {
+    /// `now`: the game's time scale; `dt`: real seconds. Returns what to write.
+    pub fn step(&mut self, start: bool, now: f32, dt: f32) -> Option<f32> {
+        if let Some(w) = self.wrote {
+            if now != w { self.wrote = None; self.left = 0.0; return None; }
+            self.left = (self.left - dt).max(0.0);
+            let t = (self.left / EASE).min(1.0);
+            let v = if t > 0.0 { (1.0 - (1.0 - SLOW) * t * t * (3.0 - 2.0 * t)).clamp(SLOW, 1.0) } else { 1.0 };
+            self.wrote = (self.left > 0.0).then_some(v);
+            return Some(v);
+        }
+        self.rest -= dt;
+        if !start || self.rest > 0.0 || now != 1.0 { return None; }
+        *self = Reflex { left: REFLEX, rest: 12.0, wrote: Some(SLOW) };
+        Some(SLOW)
+    }
+    /// Back to normal, smoothly.
+    pub fn stop(&mut self) { self.left = self.left.min(EASE); }
+    pub fn active(&self) -> bool { self.wrote.is_some() }
+}
+
+/// How much light lamps throw on you, 0-1. Each: distance, range, brightness.
+pub fn lit(lamps: impl Iterator<Item = (f32, f32, f32)>) -> f32 {
+    let e: f32 = lamps.filter(|l| l.0 < l.1 && l.2 > 0.0).map(|(d, r, b)| { let k = 1.0 - (d / r) * (d / r); b * k * k }).sum();
+    1.0 - (-1.5 * e).exp()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn man(dist: f32) -> View { View { dist, rise: 0.0, ahead: 1.0, range: 150.0, loud: 60.0, edge: 0.3, tall: 50.0 } }
+    fn you(stance: Stance, speed: f32) -> You { You { stance, speed, ..You::default() } }
+    /// Seconds until he is sure, or None within a minute.
+    fn time(y: &You, v: &View, phase: Phase) -> Option<f32> {
+        let mut n = Notice::default(); let mut t = 0.0;
+        while t < 60.0 { t += 0.125; if n.step(rate(y, v, phase), phase, 0.125) { return Some(t); } } None
+    }
+
+    #[test] fn a_crouched_man_far_away_takes_longest() {
+        let t = |s, v, d| time(&you(s, v), &man(d), Phase::Calm).unwrap_or(99.0);
+        assert!(t(Stance::Stand, 5.0, 4.0) < 0.6); assert!(t(Stance::Stand, 5.0, 30.0) < 1.3);
+        for d in [5.0, 15.0, 30.0, 45.0, 60.0] {
+            let v = [t(Stance::Cover, 0.0, d), t(Stance::Crouch, 0.0, d), t(Stance::Crouch, 2.0, d), t(Stance::Stand, 1.5, d), t(Stance::Stand, 6.0, d)];
+            assert!(v.windows(2).all(|w| w[0] >= w[1]), "{d} m: {v:?}");
+        }
+        assert!(t(Stance::Crouch, 0.0, 60.0) > 60.0); assert!(t(Stance::Stand, 6.0, 60.0) < 3.5); assert!(t(Stance::Dive, 0.0, 6.0) > 60.0);
+    }
+    #[test] fn the_night_hides_you_and_a_lamp_does_not_let_it() {
+        let mut y = you(Stance::Crouch, 1.0); let d = time(&y, &man(40.0), Phase::Calm).unwrap();
+        y.dark = 1.0; assert_eq!(time(&y, &man(40.0), Phase::Calm), None); y.lit = 1.0; assert_eq!(time(&y, &man(40.0), Phase::Calm), Some(d));
+        assert!(y.shown(Phase::Calm) < 0.7); y.lit = 0.0; assert!(y.shown(Phase::Calm) < 0.4); assert_eq!(you(Stance::Stand, 6.0).shown(Phase::Calm), 1.0);
+        assert!(lit([(3.0, 10.0, 2.0)].into_iter()) > 0.8); assert_eq!(lit([(30.0, 10.0, 2.0)].into_iter()), 0.0);
+    }
+    #[test] fn behind_his_back() {
+        let back = View { ahead: -1.0, ..man(4.0) };
+        assert_eq!(time(&you(Stance::Crouch, 2.0), &back, Phase::Calm), None);               // sneaking up works
+        assert_eq!(rate(&you(Stance::Crouch, 2.0), &back, Phase::Calm).0, 0.0);
+        let (r, sure) = rate(&you(Stance::Stand, 6.0), &back, Phase::Calm); assert!(r > 0.5 && sure < 1.0);          // running does not
+        assert_eq!(rate(&you(Stance::Stand, 0.0), &back, Phase::Calm).0, 0.0);
+        assert!(time(&You { shot: true, ..back_you() }, &View { ahead: -1.0, ..man(40.0) }, Phase::Calm).unwrap() < 1.0);
+        assert_eq!(time(&You { shot: true, ..back_you() }, &View { ahead: -1.0, ..man(70.0) }, Phase::Calm), None);  // too far to hear
+    }
+    fn back_you() -> You { you(Stance::Crouch, 0.0) }
+    #[test] fn alert_men_are_quicker() {
+        let t = |p| time(&you(Stance::Crouch, 1.0), &man(35.0), p).unwrap(); let v = [t(Phase::Calm), t(Phase::Hot), t(Phase::Search)];
+        assert!(v[0] > v[1] && v[1] > v[2] && v[2] < 1.0, "{v:?}");
+    }
+    #[test] fn a_wall_costs_him_time_and_he_forgets() {
+        let mut n = Notice::default(); let r = rate(&you(Stance::Stand, 5.0), &man(10.0), Phase::Calm); let mut open = 0; let mut looks = 0;
+        for _ in 0..160 { let was = n.open > 0.0; if n.step(r, Phase::Calm, 0.125) { open += 1; if !was { looks += 1; } } }       // 20 s in front of a wall
+        assert!((4..=9).contains(&looks), "{looks}"); assert!(open < 80, "{open}"); assert!(n.blocked && n.shown() < 0.5);
+        for _ in 0..80 { assert!(!n.step((0.0, 0.0), Phase::Calm, 0.125) || n.open > 0.0); } assert_eq!(n.level, 0.0); assert!(!n.blocked);
+        n.knows(); assert!(!n.step((0.0, 0.0), Phase::Calm, 0.125));
+    }
+    #[test] fn slow_motion_ends_and_never_fights_the_game() {
+        let mut r = Reflex::default(); let mut now = 1.0f32; assert_eq!(r.step(false, now, 0.016), None);
+        now = r.step(true, now, 0.016).unwrap(); assert_eq!(now, SLOW); let mut n = 0; let mut last = now;
+        while r.active() { now = r.step(false, now, 1.0 / 60.0).unwrap(); assert!(now >= last && now <= 1.0); last = now; n += 1; assert!(n < 200); }
+        assert_eq!(now, 1.0); assert!((n as f32 / 60.0 - REFLEX).abs() < 0.1); assert_eq!(r.step(true, now, 0.016), None, "it needs a rest");
+        let mut r = Reflex::default(); r.step(true, 1.0, 0.016); assert_eq!(r.step(false, 0.1, 0.016), None); assert!(!r.active()); assert_eq!(r.step(true, 0.1, 99.0), None);   // the game over took it
+        let mut r = Reflex::default(); let mut now = r.step(true, 1.0, 0.016).unwrap(); r.stop(); n = 0; while r.active() { now = r.step(false, now, 1.0 / 60.0).unwrap(); n += 1; } assert!(n < 30); assert_eq!(now, 1.0);
+        let mut r = Reflex::default(); let now = r.step(true, 1.0, 0.016).unwrap(); assert_eq!(r.step(false, now, 5.0), Some(1.0)); assert!(!r.active());      // one long frame
+    }
+}

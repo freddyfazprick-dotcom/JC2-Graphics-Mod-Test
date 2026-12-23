@@ -1,7 +1,7 @@
 //! Console commands that concern the game (JC2FX draws the console and handles the graphics commands itself).
 use crate::mods::police as aw;
 
-pub const HELP: &str = "time [0-24]        show or set the time of day\ntimespeed [x]      how fast time passes (1 = normal)\nheat               police heat, stars and who is near\nheat clear         end a search (not while they see you)\npolice             the new police tactics on / off\npeople             everyone around you\nfocus              keep Focus on / off\nunmark             forget marked enemies\nheal               full health\ngod                health stays full on / off\npos                where you are\nstatus             what JC2Mod is running";
+pub const HELP: &str = "time [0-24]        show or set the time of day\ntimespeed [x]      how fast time passes (1 = normal)\nheat               police heat, stars and who is near\nheat clear         end a search (not while they see you)\npolice             the new police tactics on / off\nhidden             how well you are hidden\nstealth            guards need time to notice you, on / off\nreflex             slow motion when spotted, on / off\npeople             everyone around you\nfocus              keep Focus on / off\nunmark             forget marked enemies\nheal               full health\ngod                health stays full on / off\npos                where you are\nstatus             what JC2Mod is running";
 
 fn num(s: Option<&str>) -> Option<f32> { s.and_then(|v| v.replace(',', ".").parse::<f32>().ok()).filter(|v| v.is_finite()) }
 
@@ -17,6 +17,9 @@ pub fn run(line: &str) -> Option<String> {
             match aw::world_time(set.map(|v| (0x24, v))) { Some((_, s)) => format!("time speed {s:.2}"), None => "no game clock yet".into() } }
         "heat" => match w.next() { Some("clear") => aw::cool().into(), None => aw::describe(), _ => "heat, or: heat clear".into() },
         "police" => format!("police tactics {}", onoff(aw::toggle_tactics())),
+        "hidden" => aw::hidden(),
+        "stealth" => format!("stealth {}", onoff(aw::toggle_stealth())),
+        "reflex" => format!("slow motion when spotted {}", onoff(aw::toggle_reflex())),
         "people" => aw::people(12),
         "focus" => format!("Focus stays {}", onoff(aw::toggle_focus())),
         "unmark" => { aw::clear_marks(); "marks cleared".into() }

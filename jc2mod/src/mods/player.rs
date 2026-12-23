@@ -1,0 +1,52 @@
+//! What the player is doing, and the game's clock.
+//!
+//! From the disassembly (Steam 2026-12 layout):
+//!   stance    character +0x48c rules -> +0x30 state machine -> +0xc: the running state, whose +0xc is its id; without
+//!             one, the id is at rules +0x44 (0x8df200). The ids are made at start-up from the states' names and kept in the variables below (0x572ca0
+//!             compares four of them for "crouched").
+//!   shot      character +0xa08: the clock's milliseconds at his last shot (0x638020)
+//!   clock     *0x118fd24 +4: +4 paused, +0x10 frames per second, +0x20 time scale, +0x40 milliseconds (0x4e1d90)
+use crate::mem::{f, p, u};
+use crate::stealth::{self, Stance};
+use crate::tactics::{sub, dot, V3};
+
+const CLOCK: usize = 0x0118_fd24;
+const STATES: [(usize, Stance); 18] = [
+    (0x0119_6838, Stance::Crouch), (0x0119_711c, Stance::Crouch), (0x0119_6658, Stance::Crouch), (0x0119_672c, Stance::Crouch), (0x0119_6d48, Stance::Crouch),
+    (0x0119_697c, Stance::Cover), (0x0119_6a1c, Stance::Cover), (0x0119_6570, Stance::Cover), (0x0119_6ac0, Stance::Cover), (0x0119_6768, Stance::Cover),
+    (0x0119_66cc, Stance::Crouch),                                                              // S_COVER_HEAD: he looks over it
+    (0x0119_6f34, Stance::Swim), (0x0119_6c4c, Stance::Swim), (0x0119_6c34, Stance::Dive), (0x0119_6fd0, Stance::Dive),
+    (0x0119_65ac, Stance::Air), (0x0119_64dc, Stance::Air), (0x0119_6f84, Stance::Cover),       // the last: ducked in a vehicle
+];
+
+/// Id of the animation state that runs.
+fn state(person: usize) -> Option<u32> {
+    let rules = p(person + 0x48c)?;
+    let running = u(p(rules + 0x30)? + 0xc)?;
+    u(if running == 0 { rules + 0x44 } else { running as usize + 0xc }).filter(|&v| v != 0)
+}
+pub fn stance(person: usize, rides: bool) -> Stance {
+    let now = state(person);
+    let of = STATES.iter().find(|s| now.is_some() && u(s.0) == now).map(|s| s.1);
+    match of { Some(Stance::Cover) if rides => Stance::Cover, _ if rides => Stance::Ride, Some(s) => s, None => Stance::Stand }
+}
+fn clock() -> Option<usize> { p(CLOCK).map(|c| c + 4).filter(|&c| f(c + 0x10).is_some_and(|v| v > 0.0 && v < 100_000.0)) }
+pub fn shot_lately(person: usize) -> bool {
+    let (Some(now), Some(at)) = (clock().and_then(|c| u(c + 0x40)), u(person + 0xa08)) else { return false };
+    at != 0 && now.wrapping_sub(at) < 2000
+}
+pub fn time_scale() -> Option<f32> { f(clock()? + 0x20) }
+pub fn set_time_scale(v: f32) -> bool { clock().is_some_and(|c| crate::iat::poke(c + 0x20, v)) }
+
+/// How much light the lamps nearby throw on him, 0-1.
+pub fn lit(pos: V3) -> f32 {
+    let mut l = vec![super::lights::Jc2Light::default(); super::lights::MAX];
+    let n = super::lights::read(&mut l); let chest = [pos[0], pos[1] + 1.1, pos[2]];
+    stealth::lit(l[..n].iter().map(|l| { let d = sub(l.pos, chest); (dot(d, d).sqrt(), l.range, l.intensity * (0.21 * l.color[0] + 0.72 * l.color[1] + 0.07 * l.color[2])) }))
+}
+
+/// The code these addresses come from: crouched test, state machine, last shot, clock.
+pub fn known_build() -> bool {
+    crate::mem::holds(&[(0x0057_2cc8, &[0x8b, 0x8e, 0x8c, 0x04, 0x00, 0x00]), (0x008d_f203, &[0x83, 0x7e, 0x30, 0x00]), (0x008d_f264, &[0x8d, 0x46, 0x44]), (0x0063_8036, &[0x8b, 0x8e, 0x08, 0x0a, 0x00, 0x00]),
+                        (0x0063_8026, &[0x8b, 0x0d, 0x24, 0xfd, 0x18, 0x01]), (0x004e_1edb, &[0xf3, 0x0f, 0x59, 0x46, 0x20]), (0x004e_1e7d, &[0x89, 0x4e, 0x40])])
+}

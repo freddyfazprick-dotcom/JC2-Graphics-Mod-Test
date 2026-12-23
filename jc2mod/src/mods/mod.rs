@@ -12,6 +12,7 @@ pub mod lights;
 pub mod sceneprobe;
 pub mod texguard;
 pub mod aim;
+pub mod player;
 pub mod police;
 mod skip_logos;
 mod filerace;

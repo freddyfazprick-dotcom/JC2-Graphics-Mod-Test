@@ -35,9 +35,12 @@ pub struct Known {
 
 /// The game's side of one frame.
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Now { pub state: u32, pub level: i32, pub amount: f32, pub full: f32, pub seen: bool, pub pos: V3, pub ride: usize }
+pub struct Now { pub state: u32, pub amount: f32, pub full: f32, pub seen: bool, pub pos: V3, pub ride: usize }
 
-pub fn stars(level: i32, amount: f32, full: f32) -> u32 { (level.clamp(1, 5) + (level >= 5 && full > 0.0 && amount >= full * 0.98) as i32) as u32 }
+/// The game's heat level, 0-5: it keeps only the amount, a fifth of the full one for each level (the story caps it at 20, 40 ... 100).
+pub fn level(amount: f32, full: f32) -> u32 { if full > 0.0 && amount > 0.0 { ((amount / full * 5.0 - 0.01).ceil() as u32).clamp(1, 5) } else { 0 } }
+/// One star per level while they are after you, and a sixth at the very top.
+pub fn stars(amount: f32, full: f32) -> u32 { level(amount, full).max(1) + (full > 0.0 && amount >= full * 0.98) as u32 }
 
 /// How far you can have got: the search widens from the last known position, further for more stars or a vehicle.
 pub fn search_radius(k: &Known) -> f32 {
@@ -61,11 +64,11 @@ pub fn update(k: &mut Known, n: &Now, dt: f32) -> Option<f32> {
             if was == Phase::Hot && k.peak * HOT_KEEP > n.amount { restore = Some(k.peak * HOT_KEEP); }
             if was == Phase::Calm { k.peak = 0.0; }
             k.phase = Phase::Pursuit; k.peak = k.peak.max(n.amount);
-            k.stars = stars(n.level, restore.unwrap_or(n.amount), n.full); k.hot = 0.0;
+            k.stars = stars(restore.unwrap_or(n.amount), n.full); k.hot = 0.0;
         }
         2 => {
             if was == Phase::Calm { k.last = n.pos; k.since = 0.0; k.vel = [0.0; 3]; k.ride = n.ride; k.peak = n.amount; }
-            k.phase = Phase::Search; k.stars = stars(n.level, n.amount, n.full);
+            k.phase = Phase::Search; k.stars = stars(n.amount, n.full);
         }
         _ => {
             if matches!(was, Phase::Pursuit | Phase::Search) { k.phase = Phase::Hot; k.hot = HOT_SECONDS; k.radius = search_radius(k).max(90.0 + 30.0 * k.stars as f32); }
@@ -176,7 +179,7 @@ impl Scaled {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn n(state: u32, seen: bool, x: f32) -> Now { Now { state, level: 3, amount: 60.0, full: 100.0, seen, pos: [x, 5.0, 0.0], ride: 0 } }
+    fn n(state: u32, seen: bool, x: f32) -> Now { Now { state, amount: 60.0, full: 100.0, seen, pos: [x, 5.0, 0.0], ride: 0 } }
     fn chase() -> Known { let mut k = Known::default(); for i in 0..60 { update(&mut k, &n(3, true, i as f32 * 0.1), 1.0 / 60.0); } k }
 
     #[test] fn they_know_only_what_they_saw() {
@@ -185,13 +188,17 @@ mod tests {
         assert!((k.last[0] - 5.9).abs() < 1e-3); assert!((k.since - 1.0).abs() < 0.02);
         update(&mut k, &n(2, false, 200.0), 0.1); assert_eq!(k.phase, Phase::Search); assert!((k.last[0] - 5.9).abs() < 1e-3);
     }
+    #[test] fn stars_follow_the_amount() {
+        assert_eq!([0.0, 0.5, 20.0, 20.5, 40.0, 60.0, 79.0, 81.0, 97.0, 100.0].map(|a| (level(a, 100.0), stars(a, 100.0))), [(0, 1), (1, 1), (1, 1), (2, 2), (2, 2), (3, 3), (4, 4), (5, 5), (5, 5), (5, 6)]);
+        assert_eq!((level(5.0, 0.0), stars(5.0, 0.0)), (0, 1));
+    }
     #[test] fn hot_area_ends_with_time_or_distance_and_brings_the_heat_back() {
         let mut k = chase(); update(&mut k, &n(2, false, 6.0), 0.1);
-        let calm = |x| Now { state: 1, level: 0, amount: 0.0, full: 100.0, seen: false, pos: [x, 5.0, 0.0], ride: 0 };
+        let calm = |x| Now { state: 1, amount: 0.0, full: 100.0, seen: false, pos: [x, 5.0, 0.0], ride: 0 };
         update(&mut k, &calm(10.0), 0.1); assert_eq!((k.phase, k.stars), (Phase::Hot, 3)); assert!(k.radius >= 180.0);
         let mut far = k; update(&mut far, &calm(900.0), 0.1); assert_eq!((far.phase, far.stars), (Phase::Calm, 0));
         let mut late = k; update(&mut late, &calm(10.0), 91.0); assert_eq!(late.phase, Phase::Calm);
-        let again = Now { amount: 2.0, level: 1, ..n(3, true, 10.0) };
+        let again = Now { amount: 2.0, ..n(3, true, 10.0) };
         assert_eq!(update(&mut k, &again, 0.1), Some(42.0)); assert_eq!(k.phase, Phase::Pursuit);
         assert_eq!(update(&mut k, &again, 0.1), None);                                        // once
         let mut fresh = Known::default(); assert_eq!(update(&mut fresh, &again, 0.1), None);

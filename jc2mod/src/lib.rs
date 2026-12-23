@@ -17,10 +17,12 @@ mod hook;
 mod iat;
 mod log;
 mod map;
+mod mem;
 mod mods;
 mod plugins;
 mod safemode;
 mod status;
+mod stealth;
 mod tactics;
 
 use core::ffi::c_void;
