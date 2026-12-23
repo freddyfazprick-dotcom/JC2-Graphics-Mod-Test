@@ -459,7 +459,7 @@ fn look(s: &mut State, me: usize, pos: V3, dt: f32) {
     s.heat.searching = searching;
 
     // marking: keep an enemy in the middle of the view for a quarter of a second while aiming (JC2FX knows who that is)
-    let aiming = player().and_then(|pl| u(pl + 0x300)).unwrap_or(0) != 0;
+    let aiming = aiming();
     let best = if aiming { AIMED.load(Ordering::Relaxed) } else { 0 };
     if best != 0 && best == s.aim.0 { s.aim.1 += dt; } else { s.aim = (best, 0.0); }
     if s.aim.0 != 0 && s.aim.1 > 0.25 && !s.marks.iter().any(|m| m.0 == s.aim.0) { s.marks.push((s.aim.0, 0.0)); if s.marks.len() > 40 { s.marks.remove(0); } }
@@ -615,5 +615,6 @@ pub fn start_for_test(tactics: bool, stealth: bool) { *ST.lock().unwrap() = None
 const _: () = assert!(core::mem::size_of::<Jc2Heat>() == 124 && core::mem::size_of::<Jc2Contact>() == 48);
 pub fn on() -> bool { ON.load(Ordering::Relaxed) }
 /// The hostile person in the middle of the picture while you aim, or 0.
-pub fn aimed() -> u32 { if player().and_then(|pl| u(pl + 0x300)).unwrap_or(0) != 0 { AIMED.load(Ordering::Relaxed) } else { 0 } }
+pub fn aiming() -> bool { player().and_then(|pl| u(pl + 0x300)).unwrap_or(0) != 0 }
+pub fn aimed() -> u32 { if aiming() { AIMED.load(Ordering::Relaxed) } else { 0 } }
 pub fn states() -> [bool; 3] { [TACTICS.load(Ordering::Relaxed), STEALTH.load(Ordering::Relaxed), REFLEX.load(Ordering::Relaxed)] }

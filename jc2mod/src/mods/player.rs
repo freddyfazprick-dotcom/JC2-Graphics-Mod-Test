@@ -21,8 +21,9 @@ const STATES: [(usize, Stance); 18] = [
 ];
 
 /// The states this mod adds to the player's state machine (tools/jc2_moves.py).
-const OWN: [(u32, Stance); 6] = [(hash("S_CROUCH_WALK"), Stance::Crouch), (hash("S_CROUCH_STRAFE"), Stance::Crouch),
-    (hash("S_JM_PRONE_DOWN"), Stance::Prone), (hash("S_JM_PRONE"), Stance::Prone), (hash("S_JM_CRAWL"), Stance::Prone), (hash("S_JM_PRONE_UP"), Stance::Prone)];
+const OWN: [(u32, Stance); 9] = [(hash("S_CROUCH_WALK"), Stance::Crouch), (hash("S_CROUCH_STRAFE"), Stance::Crouch),
+    (hash("S_JM_PRONE_DOWN"), Stance::Prone), (hash("S_JM_PRONE"), Stance::Prone), (hash("S_JM_CRAWL"), Stance::Prone), (hash("S_JM_PRONE_UP"), Stance::Prone),
+    (hash("S_JM_DIVE"), Stance::Prone), (hash("S_JM_ROLL_LEFT"), Stance::Prone), (hash("S_JM_ROLL_RIGHT"), Stance::Prone)];
 
 /// Id of the animation state that runs.
 pub fn state(person: usize) -> Option<u32> {

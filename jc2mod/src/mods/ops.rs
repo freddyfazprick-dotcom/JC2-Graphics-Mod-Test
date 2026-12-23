@@ -8,6 +8,7 @@ use crate::actor::Actor;
 use crate::adrenaline::{self, Rush};
 use crate::base::{Base, Job};
 use crate::config::Config;
+use crate::controls::{self, Cmd, Key};
 use crate::cqc::{Cqc, Do, Foe, In, Pose};
 use crate::dice::Dice;
 use crate::events::Event;
@@ -20,6 +21,7 @@ use crate::save::Save;
 use crate::stealth::{Stance, Warning};
 use crate::tactics::{dot, flat, sub, Phase, V3};
 use crate::ui::{self, Canvas, Jc2Draw, AMBER, BLUE, DIM, GREEN, LEFT, MIDDLE, PANEL, RED, RIGHT, WHITE};
+use super::moves::{self, Moves, HOLD_WALK};
 use super::player as body;
 use super::police::{self, Report, F_HOSTILE, F_SEES, F_THREAT};
 use std::collections::{HashMap, HashSet};
@@ -38,25 +40,23 @@ const fn state_of(p: Pose) -> (u32, u32) {                                  // (
         Pose::Out => (hash("S_DEAD"), hash("S_DEAD")), Pose::Up => (hash("S_HITREACT_GET_UP_BLENDIN"), hash("S_HITREACT_GET_UP")),
     }
 }
-const CROUCH_WALK: u32 = hash("S_CROUCH_WALK"); const CROUCH_STRAFE: u32 = hash("S_CROUCH_STRAFE");
-const PRONE_DOWN: u32 = hash("S_JM_PRONE_DOWN"); const PRONE: u32 = hash("S_JM_PRONE"); const CRAWL: u32 = hash("S_JM_CRAWL");
-const DEAD: u32 = hash("S_DEAD"); const HOLD_WALK: u32 = hash("S_JM_HOLD_WALK");
-const RISE: u32 = hash("ACT_JM_RISE"); const STAND: u32 = hash("ACT_JM_STAND"); const RELEASE: u32 = hash("ACT_JM_RELEASE");
-const CROUCH_ACTION: usize = 0x24;
+const DEAD: u32 = hash("S_DEAD"); const CARRIED: u32 = hash("S_JM_CARRIED"); const RELEASE: u32 = hash("ACT_JM_RELEASE");
+/// How far the thrown magazine lands, and how far off they hear it.
+const THROW: f32 = 14.0; const RATTLE: f32 = 17.0;
 
 /// What can be switched off, in JC2Mod.ini and in the menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Part { Cqc, Movement, Adrenaline, Fame, Nemesis, Base, Prompts }
-pub const PARTS: [(Part, &str, &str); 7] = [(Part::Cqc, "Cqc", "Close combat"), (Part::Movement, "Movement", "Crouch-walk and prone"), (Part::Adrenaline, "Adrenaline", "Adrenaline burst"), (Part::Fame, "Fame", "Fame"),
+pub const PARTS: [(Part, &str, &str); 7] = [(Part::Cqc, "Cqc", "Close combat"), (Part::Movement, "Movement", "Crouch-walk, prone, diving"), (Part::Adrenaline, "Adrenaline", "Adrenaline burst"), (Part::Fame, "Fame", "Fame"),
     (Part::Nemesis, "Nemesis", "Nemeses"), (Part::Base, "MotherBase", "Mother Base"), (Part::Prompts, "Prompts", "Key hints on screen")];
 static PARTS_ON: AtomicU32 = AtomicU32::new(0);
 pub fn on(p: Part) -> bool { PARTS_ON.load(Ordering::Relaxed) & 1 << p as u32 != 0 }
 pub fn switch(p: Part) { PARTS_ON.fetch_xor(1 << p as u32, Ordering::Relaxed); }
 static ON: AtomicBool = AtomicBool::new(false);
 static MENU_OPEN: AtomicBool = AtomicBool::new(false);
-static KEYS: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];             // close combat, talk / use, lie down, menu
-pub fn key_name(i: usize) -> String { let k = KEYS[i].load(Ordering::Relaxed); match k { 45 => "Ins".into(), 48..=57 | 65..=90 => (k as u8 as char).to_string(), 4 => "Mouse 3".into(), 5 => "Mouse 4".into(), 6 => "Mouse 5".into(), 112..=123 => format!("F{}", k - 111), _ => format!("key {k}") } }
 
+/// A guard who heard something: where, how long until he hears it, how long he looks there.
+struct Look { who: u32, at: V3, wait: f32, left: f32 }
 struct Down { left: f32, check: f32, faction: i32, told: bool, nemesis: bool }
 /// A line that somebody says or the mod reports.
 struct Line { who: String, text: String, left: f32 }
@@ -69,15 +69,17 @@ pub struct Ops {
     cqc: Cqc, rush: Rush, pub fame: Fame, pub foes: Foes, pub base: Base, pub places: Places, pub dice: Dice, pub tips: Vec<Tip>, pub taken: HashSet<u32>,
     seen: Report, down: HashMap<u32, Down>, blind: HashSet<u32>, health: HashMap<u32, f32>, wounded: HashMap<u32, i32>, armour: HashMap<u32, f32>, missing: HashMap<u32, f32>,
     said: Vec<Line>, news: Vec<(String, f32)>, card: Option<(usize, f32, &'static str)>,
-    last_ms: u32, phase: u32, alive: bool, keys: [bool; 4], use_for: f32, me: V3, dir: V3, stance: Stance, armed: bool,
-    slow: f32, rounds: u32, cleared: (u32, f32, u32), dirty: bool, since_save: f32, no_moves: bool, checked: bool, blow: f32, clock: f32,
+    moves: Moves, carry: Option<(u32, f32)>, looks: Vec<Look>, thrown: f32, dived: bool,
+    last_ms: u32, phase: u32, alive: bool, keys: [bool; 5], use_for: f32, me: V3, dir: V3, stance: Stance, armed: bool,
+    slow: f32, rounds: u32, cleared: (u32, f32, u32), dirty: bool, since_save: f32, checked: bool, blow: f32, clock: f32,
 }
 static OPS: Mutex<Option<Ops>> = Mutex::new(None);
 static MENU: Mutex<Option<Menu>> = Mutex::new(None);
 static DRAW: Mutex<Vec<Jc2Draw>> = Mutex::new(Vec::new());
 
 fn file() -> std::path::PathBuf { crate::module_dir().join("JC2Mod_save.txt") }
-fn held(i: usize) -> bool { let k = KEYS[i].load(Ordering::Relaxed); k != 0 && unsafe { crate::safemode::key_state(k as i32) } < 0 }
+/// The keys this file asks for on every tick.
+const TICK_KEYS: [Key; 5] = [Key::Cqc, Key::Talk, Key::Prone, Key::Use, Key::Throw];
 
 impl Ops {
     fn load() -> Ops {
@@ -171,7 +173,7 @@ impl Ops {
         let mut wake = vec![]; let mut lost = vec![];
         for (id, d) in &mut self.down {
             let Some(a) = Actor::of(*id).filter(|a| a.health() > 0.0) else { lost.push(*id); continue };
-            d.left -= dt; d.check -= dt; if d.left <= 0.0 { wake.push(*id); } else if d.check <= 0.0 { d.check = 0.7; if a.state() != DEAD { a.force(DEAD); } }
+            if self.carry.is_some_and(|c| c.0 == *id) { continue; } d.left -= dt; d.check -= dt; if d.left <= 0.0 { wake.push(*id); } else if d.check <= 0.0 { d.check = 0.7; if a.state() != DEAD { a.force(DEAD); } }
         }
         for id in lost { self.down.remove(&id); self.blind.remove(&id); }
         for id in wake {
@@ -180,14 +182,14 @@ impl Ops {
             else if d.nemesis { self.grudge(id, d.faction, Grudge::Humiliated); }
         }
         // extraction
-        let near = if self.cqc.busy() { None } else { self.down.keys().filter_map(|id| Actor::of(*id).and_then(|a| a.pos()).map(|p| (flat(sub(p, self.me)), *id, p))).filter(|n| n.0 < 2.2 && (n.2[1] - self.me[1]).abs() < 2.0).min_by(|a, b| a.0.total_cmp(&b.0)) };
+        let near = if self.cqc.busy() { None } else { self.sleeper() };
         let need = 2.2 - 1.4 * self.base.power(2);
-        match near { Some((_, id, _)) if use_key && on(Part::Base) && self.base.place.is_some() => {
+        match near { Some((id, _)) if use_key && on(Part::Base) && self.base.place.is_some() => {
             self.use_for += dt / body::time_scale().unwrap_or(1.0).clamp(0.05, 1.0);
             if self.use_for >= need {
                 self.use_for = -1.0;
                 match self.base.join(&mut self.dice) {
-                    Some(l) => { let f = self.down.remove(&id).map_or(-1, |d| d.faction); if self.foes.here.is_some_and(|h| h.0 == id) { if let Some(i) = self.foes.gone(true) { let n = self.foes.all[i].full_name(); self.hear(Event::NemesisBeaten { rank: self.foes.all[i].level }); self.tell(format!("{n} works for you now")); } }
+                    Some(l) => { if self.carry.take().is_some() { me.send(RELEASE); } let f = self.down.remove(&id).map_or(-1, |d| d.faction); if self.foes.here.is_some_and(|h| h.0 == id) { if let Some(i) = self.foes.gone(true) { let n = self.foes.all[i].full_name(); self.hear(Event::NemesisBeaten { rank: self.foes.all[i].level }); self.tell(format!("{n} works for you now")); } }
                         if let Some(a) = Actor::of(id) { a.place([self.me[0] + 2600.0, -60.0, self.me[2]], [0.0, 0.0, 1.0], false); }                  // far away, where the game removes people
                         self.hear(Event::Extracted { who: id, faction: f }); self.tell(l); }
                     None => self.tell("Mother Base has no free bed: build, or let someone go"),
@@ -214,6 +216,11 @@ impl Ops {
             if h <= 0.0 && was > 0.0 && (mine || self.wounded.contains_key(&c.id)) { dead.push((c.id, c.faction)); }
             self.health.insert(c.id, h);
         }
+        // the game takes the dead off the list at once, often before anybody looked
+        for (&id, _) in self.health.iter().filter(|(id, was)| **was > 0.0 && (mine || self.wounded.contains_key(*id)) && !self.seen.list.iter().any(|c| c.id == **id)) {
+            if let Some(a) = Actor::of(id).filter(|a| a.health() <= 0.0) { dead.push((id, a.faction())); }
+        }
+        for (id, _) in &dead { self.health.insert(*id, 0.0); }
         for (id, faction) in dead {
             self.hear(Event::Killed { who: id, faction, quiet }); self.wounded.remove(&id); self.down.remove(&id);
             if self.foes.here.is_some_and(|h| h.0 == id) { if let Some(i) = self.foes.gone(true) { let (n, rank) = (self.foes.all[i].full_name(), self.foes.all[i].level); self.hear(Event::NemesisBeaten { rank }); self.tell(format!("{n} is dead")); self.since_save = 99.0; } }
@@ -268,16 +275,42 @@ impl Ops {
         }
         let _ = me; self.since_save += dt; if self.dirty && self.since_save > 60.0 { self.store(); }
     }
-    /// The crouch-walk and lying down.
-    fn movement(&mut self, me: Actor, input: usize, lie: bool) {
-        let s = me.state();
-        if s == CROUCH_WALK || s == CROUCH_STRAFE {
-            let toggled = crate::mem::p(me.0 + 0xa34).and_then(|b| crate::iat::get::<u8>(b + 0x33b)).unwrap_or(0) != 0;
-            if !toggled && !crate::native::pressed(input, CROUCH_ACTION) { me.send(STAND); }
+    /// Picking a sleeping man up, walking with him and putting him down.
+    fn carrying(&mut self, me: Actor, pick: bool, drop: bool, dt: f32) {
+        if let Some((id, t)) = self.carry {
+            let him = Actor::of(id).filter(|a| a.health() > 0.0); let t = t + dt; self.carry = Some((id, t));
+            let walks = matches!(me.state(), moves::CARRY | moves::CARRY_WALK);
+            if him.is_none() || drop || pick || !walks && t > 0.3 {
+                self.carry = None; if walks { me.send(RELEASE); if matches!(me.state(), moves::CARRY | moves::CARRY_WALK) { me.force(state_of(Pose::Rest).0); } }
+                if let Some(a) = him { a.place(self.ahead(0.75), self.dir, false); a.force(DEAD); } return;
+            }
+            let a = him.unwrap(); let at = self.ahead(crate::cqc::HELD_AT); if a.off(at, self.dir) > 0.02 { a.place(at, self.dir, true); } if a.state() != CARRIED { a.force(CARRIED); }
+            return;
         }
-        if !lie || self.cqc.busy() { return; }
-        if s == PRONE || s == CRAWL { me.send(RISE); }
-        else if matches!(self.stance, Stance::Stand | Stance::Crouch) && !self.no_moves && !me.force(PRONE_DOWN) { self.no_moves = true; crate::log!("Movement: this mod's own movements are not in the game - its loose files (dropzone) are missing or another mod replaces them"); self.tell("Lying down needs the files of the dropzone folder"); }
+        if !pick || self.cqc.busy() { return; } let Some((id, _)) = self.sleeper() else { return };
+        me.disarm(); if !me.force(moves::CARRY) { self.tell("Carrying needs the files of the dropzone folder"); return; }
+        if let Some(a) = Actor::of(id) { a.place(self.ahead(crate::cqc::HELD_AT), self.dir, false); a.force(CARRIED); } self.carry = Some((id, 0.0));
+    }
+    fn ahead(&self, k: f32) -> V3 { [self.me[0] + self.dir[0] * k, self.me[1], self.me[2] + self.dir[2] * k] }
+    /// The unconscious man at his feet: (who, how far).
+    fn sleeper(&self) -> Option<(u32, f32)> { self.down.keys().filter_map(|id| Some((*id, Actor::of(*id)?.pos()?))).map(|(id, p)| (id, flat(sub(p, self.me)), p[1] - self.me[1])).filter(|n| n.1 < 2.2 && n.2.abs() < 2.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|n| (n.0, n.1)) }
+    /// An empty magazine clatters ahead of him: whoever hears it turns that way.
+    fn noise(&mut self, throw: bool, dt: f32) {
+        self.thrown -= dt;
+        if throw && self.thrown <= 0.0 {
+            self.thrown = 1.5; let at = self.ahead(THROW); let mut men: Vec<(f32, u32)> = self.seen.list.iter().filter(|c| c.flags & (F_HOSTILE | F_THREAT) != 0 && c.flags & F_SEES == 0 && !self.down.contains_key(&c.id) && !self.blind.contains(&c.id)).map(|c| (flat(sub(c.pos, at)), c.id)).filter(|m| m.0 < RATTLE).collect();
+            men.sort_by(|a, b| a.0.total_cmp(&b.0)); if self.phase == Phase::Pursuit as u32 { men.clear(); }
+            for (k, (d, who)) in men.into_iter().enumerate() { self.looks.retain(|l| l.who != who); self.looks.push(Look { who, at, wait: 0.7 + 0.02 * d + 0.15 * k as f32, left: 5.0 }); }
+        }
+        let mut heard = false;
+        for l in &mut self.looks {
+            if l.wait > 0.0 { l.wait -= dt; heard |= l.wait <= 0.0; continue; } l.left -= dt;
+            let Some(a) = Actor::of(l.who).filter(|a| a.health() > 0.0 && !a.rides()) else { l.left = 0.0; continue }; let (Some(p), Some(d)) = (a.pos(), a.facing()) else { continue };
+            if self.seen.list.iter().any(|c| c.id == l.who && c.flags & F_SEES != 0) { l.left = 0.0; continue; }
+            let w = sub(l.at, p); let far = flat(w); if far < 0.5 { continue; } let w = [w[0] / far, 0.0, w[2] / far]; if dot(d, w) > 0.995 { continue; }
+            let (side, turn) = ((d[0] * w[2] - d[2] * w[0]).signum(), dot(d, w).clamp(-1.0, 1.0).acos().min(3.5 * dt)); let (s, c) = (turn * side).sin_cos(); a.place(p, [d[0] * c - d[2] * s, 0.0, d[0] * s + d[2] * c], true);
+        }
+        self.looks.retain(|l| l.left > 0.0); if heard && !self.said.iter().any(|l| l.who == "Soldier") { let l = *self.dice.pick(&["Huh? What was that?", "Did you hear something?", "Who's there?"]).unwrap(); self.say("Soldier", l); }
     }
     fn orders(&self) { let sharp = self.foes.here.and_then(|h| self.foes.all.get(h.1).map(|n| vec![(h.0 as usize, n.sight())])).unwrap_or_default(); let f = on(Part::Fame);
         police::order(police::Orders { asleep: self.down.keys().map(|k| *k as usize).collect(), blind: self.blind.iter().map(|k| *k as usize).collect(), sharp, recognised: if f { self.fame.recognised() } else { 1.0 }, hunted: if f { self.fame.hunted() } else { 1.0 }, known: if f { self.fame.rank() as u32 } else { 0 } }); }
@@ -285,29 +318,44 @@ impl Ops {
     fn tick(&mut self, me: Actor, input: usize) {
         let Some(ms) = body::game_ms() else { return }; let dt = ms.wrapping_sub(std::mem::replace(&mut self.last_ms, ms)) as f32 / 1000.0; if !(dt > 0.0) || dt > 1.0 { return; } let dt = dt.min(0.1);
         let (Some(pos), Some(dir)) = (me.pos(), me.facing()) else { return };
-        let moved = flat(sub(pos, self.me)) / dt; self.me = pos; self.dir = dir; self.clock += dt;
+        let way = sub(pos, self.me); let moved = flat(way) / dt; let way = [way[0] / dt, 0.0, way[2] / dt]; self.me = pos; self.dir = dir; self.clock += dt;
         if let Some(r) = police::report() { let found = std::mem::take(&mut self.seen.found); self.seen = r; self.seen.found.extend(found); }
         self.armed = me.armed(); let rides = me.rides(); self.stance = body::stance(me.0, rides); let full = me.full(); let health = me.health(); let alive = health > 0.0;
         if self.alive && !alive { self.died(); } self.alive = alive;
         let phase = self.seen.heat.mode; if phase != self.phase { let was = std::mem::replace(&mut self.phase, phase);
             if phase == Phase::Pursuit as u32 && was == Phase::Calm as u32 { self.hear(Event::Spotted); } if phase == Phase::Hot as u32 && was != Phase::Calm as u32 { self.hear(Event::Escaped); if self.dice.chance(0.12 + 0.02 * self.fame.rank() as f32) { if let Some((id, f)) = self.seen.list.iter().find(|c| c.flags & F_THREAT != 0).map(|c| (c.id, c.faction)) { self.grudge(id, f, Grudge::LostHim); } } } }
-        let front = super::aim::game_in_front() && !MENU_OPEN.load(Ordering::Relaxed); let now = [0, 1, 2].map(|i| front && held(i)); let edge = |o: &Ops, i: usize| now[i] && !o.keys[i]; let let_go = edge(self, 2); let lie = let_go && !self.cqc.busy();                 // one key, one meaning: with someone in his arms it lets go
+        let front = super::aim::game_in_front() && !MENU_OPEN.load(Ordering::Relaxed); let now = TICK_KEYS.map(|k| front && controls::down(k)); let edge = |o: &Ops, i: usize| now[i] && !o.keys[i];
+        let ground = alive && !rides && matches!(self.stance, Stance::Stand | Stance::Crouch); let mut foes = self.around(); for f in &mut foes { f.down = self.down.contains_key(&f.id); }
+        // the keys that share a meaning with the game's own
+        let busy = self.cqc.busy() || self.carry.is_some(); let gave = foes.iter().filter(|f| self.cqc.gave_up(f.id) && f.dist < 4.0).min_by(|a, b| a.dist.total_cmp(&b.dist)).map(|f| f.id);
+        let foe = on(Part::Cqc) && ground && foes.iter().any(|f| !f.down && f.dist < 1.7 && f.rise.abs() < 1.2 && f.ahead > 0.35 && self.seen.list.iter().any(|c| c.id == f.id && c.flags & (F_HOSTILE | F_THREAT) != 0));
+        let (mut cmds, fist) = controls::meet(input, controls::Now { foot: alive && !rides && front && (ground || self.stance == Stance::Prone), low: self.stance == Stance::Crouch, prone: self.stance == Stance::Prone, moving: moves::stick(me) > 0.3, aiming: police::aiming(), both: super::aim::both(), busy, foe,
+            ask: gave.is_some() || self.sleeper().is_some(), moves: on(Part::Movement) }, self.moves.low());
+        // one key, one meaning: with someone in his arms the stance keys let go
+        if edge(self, 2) && on(Part::Movement) { cmds.push(Cmd::Lie); } let let_go = busy && cmds.iter().any(|c| matches!(c, Cmd::Stance | Cmd::Lie)); if busy { cmds.clear(); }
         if alive && on(Part::Adrenaline) { let (h, began) = self.rush.step(health, full, 0.25 * self.base.power(4), dt, &mut self.dice); if let Some(h) = h { me.set_health(h.min(full)); } if began { self.rushed(); } }
         self.wounds(me, dt);
         // close combat
-        let ground = alive && !rides && matches!(self.stance, Stance::Stand | Stance::Crouch); let mut foes = self.around(); for f in &mut foes { f.down = self.down.contains_key(&f.id); }
         let aimed = if self.armed && self.phase != Phase::Pursuit as u32 { police::aimed() } else { 0 };
         if on(Part::Cqc) || self.cqc.busy() {
-            let real = dt / body::time_scale().unwrap_or(1.0).clamp(0.05, 1.0); let i = In { dt, real, key: now[0], ask: now[1], let_go, able: ground && on(Part::Cqc), speed: moved.min(8.0), aimed, power: 1.0 + 0.5 * self.base.power(1), fear: self.fame.fear() };
+            let real = dt / body::time_scale().unwrap_or(1.0).clamp(0.05, 1.0); let i = In { dt, real, key: now[0] || fist, ask: now[1], let_go, able: ground && on(Part::Cqc) && self.carry.is_none(), speed: moved.min(8.0), aimed, power: 1.0 + 0.5 * self.base.power(1), fear: self.fame.fear() };
             for d in self.cqc.step(&i, &foes, &mut self.dice) { self.act(me, d); }
         }
-        // someone who gave up can be asked without holding him
-        if edge(self, 1) && !self.cqc.busy() { if let Some(f) = foes.iter().filter(|f| self.cqc.gave_up(f.id) && f.dist < 4.0).min_by(|a, b| a.dist.total_cmp(&b.dist)) { let id = f.id; self.ask(id); } }
-        if on(Part::Movement) && alive && !rides { self.movement(me, input, lie); }
-        self.sleepers(me, dt, now[1]);
-        self.keys = [now[0], now[1], now[2], false];
+        // someone who gave up can be asked without holding him; a sleeping man is picked up with the same key
+        let mut pick = edge(self, 1) && !self.cqc.busy(); if let (true, Some(id), None) = (pick, gave, self.carry) { self.ask(id); pick = false; }
+        if on(Part::Cqc) || self.carry.is_some() { let strike = (now[0] || fist) && self.carry.is_some_and(|c| c.1 > 0.5); self.carrying(me, pick && (ground || self.carry.is_some()), let_go || strike || !alive, dt); }
+        if on(Part::Movement) && alive && !rides { for c in cmds { if self.moves.obey(me, c, self.stance) { self.tell("Lying down and diving need the files of the dropzone folder"); } } self.moves.tick(me, input, moved, way, dt); self.tackle(me, &foes); } else { self.moves.stop(); }
+        self.noise(edge(self, 4) && ground, dt);
+        self.sleepers(me, dt, now[3]);
+        self.keys = now;
         self.places.step(24); self.slow += dt; if self.slow >= 0.25 { let d = self.slow; self.slow = 0.0; self.slowly(me, d); }
         self.orders();
+    }
+    /// He dives into someone: that man goes down.
+    fn tackle(&mut self, me: Actor, foes: &[Foe]) {
+        if me.state() != moves::DIVE { self.dived = false; return; } if self.dived || !on(Part::Cqc) { return; }
+        let Some(f) = foes.iter().find(|f| !f.down && f.dist < 1.0 && f.rise.abs() < 1.2 && f.ahead > 0.5 && self.seen.list.iter().any(|c| c.id == f.id && c.flags & (F_HOSTILE | F_THREAT) != 0)) else { return };
+        self.dived = true; for d in [Do::Ready(f.id), Do::Him(f.id, Pose::Out), Do::Down(f.id, 40.0), Do::Tell(Event::KnockedOut { who: f.id, faction: f.faction, quiet: false })] { self.act(me, d); }
     }
     fn rushed(&mut self) { self.hear(Event::Rush); let s = self.rush.whole; self.tell(format!("ADRENALINE - {s:.0} seconds")); }
     fn died(&mut self) {
@@ -319,12 +367,14 @@ impl Ops {
     // ---- what is on the screen
     fn draw(&self, c: &mut Canvas) {
         if self.seen.heat.valid == 0 { return; }
-        let (x, t, z) = (key_name(0), key_name(1), key_name(2)); let hints = on(Part::Prompts);
+        let k = controls::name; let (x, q, e, c_) = (if controls::code(Key::Fist) != 0 { k(Key::Fist) } else { k(Key::Cqc) }, k(Key::Talk), k(Key::Use), k(Key::Stance)); let hints = on(Part::Prompts);
         // hints at the bottom, one line
-        let hint = if let Some(id) = self.cqc.held() { if self.cqc.holding() { format!("[{t}] interrogate   [{x}] throw   hold [{x}] choke   [{z}] let go") } else { let _ = id; String::new() } } else {
-            let near = self.down.keys().any(|id| Actor::of(*id).and_then(|a| a.pos()).is_some_and(|p| flat(sub(p, self.me)) < 2.2)); let gave = self.seen.list.iter().any(|m| self.cqc.gave_up(m.id) && m.dist < 4.0);
+        let home = self.base.place.is_some() && on(Part::Base);
+        let hint = if self.cqc.held().is_some() { if self.cqc.holding() { format!("[{q}] interrogate   [{x}] throw   hold [{x}] choke   [{c_}] let go") } else { String::new() } } else if self.carry.is_some() { format!("[{q}] put down{}", if home { format!("   hold [{e}] send to Mother Base") } else { String::new() }) } else {
+            let gave = self.seen.list.iter().any(|m| self.cqc.gave_up(m.id) && m.dist < 4.0);
             let foe = self.seen.list.iter().filter(|m| m.flags & (F_HOSTILE | F_THREAT) != 0 && m.dist < 1.9).min_by(|a, b| a.dist.total_cmp(&b.dist)).filter(|m| { let w = sub(m.pos, self.me); w[0] * self.dir[0] + w[2] * self.dir[2] > 0.0 });
-            if near && self.base.place.is_some() { format!("hold [{t}] send to Mother Base") } else if gave { format!("[{t}] interrogate   hold [{x}] grab") } else if foe.is_some() && on(Part::Cqc) { format!("[{x}] strike   hold [{x}] grab") } else { String::new() } };
+            if self.sleeper().is_some() { format!("[{q}] pick up{}", if home { format!("   hold [{e}] send to Mother Base") } else { String::new() }) } else if gave { format!("[{q}] interrogate   hold [{x}] grab") } else if foe.is_some() && on(Part::Cqc) { format!("[{x}] strike   hold [{x}] grab") }
+            else if self.stance == Stance::Prone { format!("[{c_}] get up   [{}] + left / right: roll", k(Key::Dive)) } else { String::new() } };
         if hints && !hint.is_empty() { c.label(MIDDLE, 0.0, 905.0, 20.0, WHITE, &hint); }
         if self.use_for > 0.05 { c.bar(MIDDLE, -110.0, 935.0, 220.0, 6.0, self.use_for / (2.2 - 1.4 * self.base.power(2)), GREEN); }
         // what is said
@@ -354,7 +404,7 @@ impl Ops {
             Act::Found(place, gang) => { self.base.found(place, gang); let n = self.places.called(place); self.tell(format!("Mother Base: {n}, held by the {}", self.base.gang_name())); }
             Act::Build(u) => if self.base.build(u) { self.tell(format!("{} is now level {}", crate::base::UNITS[u].0, self.base.level[u])); }, Act::Send(k) => { if self.base.send(k) { self.tell(format!("A team leaves: {}", crate::base::SORTIES[k].0)); } }
             Act::Take(i) => { if let Some(j) = self.base.jobs.get_mut(i) { j.taken = !j.taken; } } Act::Move(i) => { self.base.move_on(i); } Act::Dismiss(i) => { if i < self.base.staff.len() { self.base.staff.remove(i); } }
-            Act::Forget(i) => { if i < self.tips.len() { self.tips.remove(i); } } Act::None | Act::Var(..) | Act::Run(_) => return,
+            Act::Forget(i) => { if i < self.tips.len() { self.tips.remove(i); } } Act::None | Act::Var(..) | Act::Gun(..) | Act::GunBack | Act::Run(_) => return,
         }
         self.dirty = true; self.since_save = 99.0;
     }
@@ -363,10 +413,10 @@ impl Ops {
 }
 
 /// Starts afresh without looking at the game's code (tests).
-#[cfg(test)] pub fn start_for_test() { ON.store(true, Ordering::Relaxed); PARTS_ON.store(127, Ordering::Relaxed); for (k, v) in KEYS.iter().zip([88, 84, 90, 45]) { k.store(v, Ordering::Relaxed); } let _ = std::fs::remove_file(file()); *OPS.lock().unwrap_or_else(|p| p.into_inner()) = None; *MENU.lock().unwrap_or_else(|p| p.into_inner()) = None; MENU_OPEN.store(false, Ordering::Relaxed); }
+#[cfg(test)] pub fn start_for_test() { ON.store(true, Ordering::Relaxed); PARTS_ON.store(127, Ordering::Relaxed); for (k, _, c) in controls::KEYS { controls::set(k, c); } let _ = std::fs::remove_file(file()); *OPS.lock().unwrap_or_else(|p| p.into_inner()) = None; *MENU.lock().unwrap_or_else(|p| p.into_inner()) = None; MENU_OPEN.store(false, Ordering::Relaxed); }
 #[cfg(test)] pub fn with<R>(f: impl FnOnce(&mut Ops) -> R) -> R { f(OPS.lock().unwrap().as_mut().expect("running")) }
 #[cfg(test)] pub fn shown() -> Vec<Jc2Draw> { DRAW.lock().unwrap().clone() }
-#[cfg(test)] impl Ops { pub fn down(&self) -> usize { self.down.len() } pub fn holds(&self) -> Option<u32> { self.cqc.held() } pub fn rushes(&self) -> bool { self.rush.active() } pub fn told(&self) -> String { self.said.iter().map(|l| l.text.clone()).chain(self.news.iter().map(|n| n.0.clone())).collect::<Vec<_>>().join(" | ") } }
+#[cfg(test)] impl Ops { pub fn down(&self) -> usize { self.down.len() } pub fn holds(&self) -> Option<u32> { self.cqc.held() } pub fn carries(&self) -> Option<u32> { self.carry.map(|c| c.0) } pub fn rushes(&self) -> bool { self.rush.active() } pub fn told(&self) -> String { self.said.iter().map(|l| l.text.clone()).chain(self.news.iter().map(|n| n.0.clone())).collect::<Vec<_>>().join(" | ") } }
 
 /// Rico's controller has just run (simulation thread).
 pub fn tick(person: usize, input: usize) {
@@ -380,10 +430,10 @@ pub fn frame(dt: f32) {
     static CLOCK: Mutex<f32> = Mutex::new(9.0);
     if let Ok(mut c) = CLOCK.lock() { *c += dt; if *c > 1.0 { *c = 0.0; crate::sim::attach(); } }
     let (Ok(mut g), Ok(mut m)) = (OPS.try_lock(), MENU.lock()) else { return }; let menu = m.get_or_insert_with(Menu::default);
-    let front = super::aim::game_in_front(); let key = KEYS[3].load(Ordering::Relaxed);
-    let down = |k: u32| front && k != 0 && unsafe { crate::safemode::key_state(k as i32) } < 0;
+    let front = super::aim::game_in_front(); let alt = unsafe { crate::safemode::key_state(18) } < 0;
+    let down = |k: u32| front && unsafe { crate::safemode::key_state(k as i32) } < 0; let toggle = front && (controls::down(Key::Menu) && !alt || controls::down(Key::Menu2));
     let mut empty = Ops::default(); let live = g.is_some(); let ops = g.as_mut().unwrap_or(&mut empty);
-    if let Some(a) = menu.keys([key, 0x26, 0x28, 0x25, 0x27, 0x0d, 0x1b, 0x09].map(down), dt, ops) { if live { ops.choose(a); } else { match a { Act::Switch(_) | Act::Stealth | Act::Tactics | Act::Reflex => ops.choose(a), _ => {} } } }
+    if let Some(a) = menu.keys([toggle, down(0x26), down(0x28), down(0x25), down(0x27), down(0x0d), down(0x1b), down(0x51), down(0x45)], dt, ops) { if live { ops.choose(a); } else { match a { Act::Switch(_) | Act::Stealth | Act::Tactics | Act::Reflex => ops.choose(a), _ => {} } } }
     MENU_OPEN.store(menu.open, Ordering::Relaxed);
     let mut c = Canvas::default(); if live { ops.fade(dt.clamp(0.0, 0.2)); if !menu.open { ops.draw(&mut c); } }
     menu.draw(&mut c, ops);
@@ -420,7 +470,8 @@ pub fn install(cfg: &Config) {
     if !cfg.flag("Core", true) { crate::log!("Core: off in JC2Mod.ini"); return; }
     if !police::on() || !body::known_build() || !crate::native::known_build() || !crate::sim::install() { crate::log!("Core: the game's code is not where this build's map says (or Police=0) - close combat, Mother Base, nemeses and the menu are off"); return; }
     let mut bits = 0; for (p, key, _) in PARTS { if cfg.flag(key, true) { bits |= 1 << p as u32; } } PARTS_ON.store(bits, Ordering::Relaxed);
-    for (i, (k, d)) in [("CqcKey", 88.0), ("TalkKey", 84.0), ("ProneKey", 90.0), ("MenuKey", 45.0)].into_iter().enumerate() { KEYS[i].store(cfg.float(k, d) as u32, Ordering::Relaxed); }
+    for (k, ini, d) in controls::KEYS { controls::set(k, cfg.float(ini, d as f32) as u32); }
+    if !crate::sim::install_input() { crate::log!("Controls: the game's input is not where this build's map says - the shared keys also do what the game does with them"); }
     ON.store(true, Ordering::Relaxed);
-    crate::log!("Core: ready ({}); keys: [{}] close combat, [{}] talk / extract, [{}] lie down, [{}] menu", PARTS.iter().filter(|p| on(p.0)).map(|p| p.1).collect::<Vec<_>>().join(", "), key_name(0), key_name(1), key_name(2), key_name(3));
+    crate::log!("Core: ready ({}); keys: {}", PARTS.iter().filter(|p| on(p.0)).map(|p| p.1).collect::<Vec<_>>().join(", "), controls::KEYS.iter().map(|k| format!("{} [{}]", k.1.replace("Key", ""), controls::name(k.0))).collect::<Vec<_>>().join(" "));
 }

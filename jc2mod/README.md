@@ -27,7 +27,7 @@ code does at runtime; it contains none of the game's code or data.
 | Prefetch | reads the learned start-up byte ranges ahead in a background thread | none (own reads) |
 | GameState | the game's clock and sky/sun vector, for JC2FX's sun (`jc2mod_get_state`) | read-only (g_CWorldTime, sky render block) |
 | Lights | every active game light: position, colour, range (`jc2mod_get_lights`) | read-only (g_CLightManager list) |
-| Aim | aiming with any hand weapon: the camera moves in over the shoulder with a zoom per weapon class, a key switches to a first-person sight view, another swaps the shoulder; sensitivity follows the zoom | none: writes the numbers of the game's own aim cameras in memory (presets 26 and 67, and the live camera while it shows one of them); reads the player's aim state and weapon |
+| Aim | every hand weapon has its own aim (`src/sight.rs`, `JC2Mod_guns.ini`, or the menu's GUNS page): place, zoom and mouse speed over the shoulder, and down the sights the eye stands exactly behind the gun's own sights, which stay in the middle of the screen while they kick and sway | the game's camera controller (its own copy of the method table, no code change) and the numbers of the game's aim cameras |
 | Police | the police search from where they last saw you instead of from where you are: they split the area into sectors that grow with time. Heat has alert phases (pursuit, search, a 90 s hot area), a vehicle they have not seen hides you, sight is shorter in the calm and at night, and in a fight half of a team holds the distance. Feeds the stars, radar and markers of JC2FX. Decisions in `tactics.rs`, tests in `tests/police_sim.rs` | none: writes numbers of the game's AI and heat objects in memory, each checked by its class first |
 | Stealth | each guard has to notice you before he can see you: how fast depends on distance, field of view, stance, speed, noise, night and nearby lamps (`src/stealth.rs`). Until then his own sight and hearing values are held at 1 m; then the game's own test decides, which knows about walls. A shot or a hit is noticed at once. Slow motion when you are spotted; silence the only witness in time and no alarm follows. A body puts the others on their guard. `Stealth=0` / `Reflex=0` = off | none: writes each man's own sight and hearing values, and the clock's time scale |
 | Core (1.5) | runs with the game's own simulation step while Rico is on foot and calls the game's functions for states, places and weapons there. On it: **close combat** (`cqc.rs`), interrogation, **Mother Base** (`base.rs`), **nemeses** (`nemesis.rs`), **fame** (`fame.rs`), the **adrenaline burst** (`adrenaline.rs`), crouch-walk and prone, and the **menu** (`menu.rs`). `mods/ops.rs` applies the rules to the game. Progress is kept in `JC2Mod_save.txt` | a copied method table on one heap object (`sim.rs`); every function called is checked by its first bytes (`native.rs`) |
@@ -54,7 +54,7 @@ Plugins follow JC2Mod's rule: never change JustCause2.exe's code in memory (Stea
 Other exports: `jc2mod_version` (0x00010000), `jc2mod_safe_mode`, `jc2mod_status` (a text self-report), `jc2mod_on_frame`.
 
 ## Movements (1.5)
-The new movements (crouch-walk, prone, blows, grabs, holds) are states added to copies of the game's own state machines,
+The new movements (crouch-walk, prone, dive, rolling over, carrying, blows, grabs, holds) are states added to copies of the game's own state machines,
 with clips made from free motion capture (CMU) and by hand. The results contain the game's data, so they are not in this
 repository; the tools that make them from an installed game are:
 ```
@@ -62,6 +62,21 @@ python3 tools/jc2_makeclips.py <files of animations.blz> <biped.bsk> <CMU .bvh f
 python3 tools/jc2_moves.py <folder with the .afsm files> <files of animations.blz> <clips> <output>   # -> dropzone
 ```
 Without those files JC2Mod uses the game's nearest movements; only crouch-walk and prone are missing then.
+
+## Controls (1.6)
+On foot the keys follow MGSV on the PC (`src/controls.rs`): hold the right mouse button to aim, C for the stance, space to
+dive, Q to question somebody, E to carry him, Tab for the menu. The game's own actions are pressed or held back in its
+action map right after it has read the keyboard, so its key settings stay as they are; in vehicles and in the air
+nothing is changed.
+
+`src/mods/moves.rs` watches every state the mod adds. The game's controller marks crouching states as "no movement from
+the animation", which is why the crouched walk of 1.5 stood still; that mark is taken back for the mod's own states.
+
+## Tests
+`tests/police_sim.rs` runs the mod against a stand-in for the game's memory on any computer:
+```
+rustc --edition 2021 -O --extern windows_sys=<stub> --test tests/police_sim.rs -o sim && ./sim --test-threads=1
+```
 
 ## Building (Linux, no MinGW needed)
 Needs Rust with the `i686-pc-windows-gnu` target and zig (used as the linker through `tools/zigcc-i686.sh`; set `ZIG`

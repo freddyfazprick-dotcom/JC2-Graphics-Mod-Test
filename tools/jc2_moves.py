@@ -109,24 +109,34 @@ def player(m):
     m.state('S_JM_CRAWL', 'S_UPRIGHT_BASIC_NAVIGATION', always + rise + ['T_REEL', t('T_JM_CRAWL_REST', 'ACT_UPDATE', 'S_JM_PRONE', STILL), t('T_JM_CRAWL_NONE', 'ACT_NONE', 'S_JM_PRONE'), t('T_JM_CRAWL_STOP', 'ACT_UPRIGHT_STOP', 'S_JM_PRONE'), t('T_JM_CRAWL_ON', 'ACT_NAVIGATE', 'S_JM_CRAWL')],
             SPEED=1.1, BASE_SPEED=.5, WALK_AT=.75, RUN_AT=1.08)
     m.state('S_JM_PRONE_UP', 'S_DOWN_TO_CROUCH', always + ['T_CROUCH_UPDATE_WAIT'])
+    laid = always + ['T_JM_PRONE_LAID']
+    for s in ('DIVE', 'ROLL_LEFT', 'ROLL_RIGHT'): m.state('S_JM_' + s, 'S_DOWN_TO_CROUCH', laid)
     # close combat; JC2Mod says when
     let_go = t('T_JM_RELEASE', 'ACT_JM_RELEASE', 'S_UPRIGHT_IDLE'); kick = m.list('S_CLOSE_COMBAT_KICK')
     for s in ('JAB', 'CROSS', 'ELBOW', 'GRAB', 'CHOKE', 'THROW', 'SLAM'): m.state('S_JM_' + s, 'S_CLOSE_COMBAT_KICK', kick)
     m.state('S_JM_HOLD', 'S_CROUCH', [let_go, 'T_FALL', 'T_SWIM_ENTER_WATER_UPDATE', t('T_JM_HOLD_TO_WALK', 'ACT_UPDATE', 'S_JM_HOLD_WALK', MOVE)])
     m.state('S_JM_HOLD_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', [let_go, 'T_FALL', 'T_SWIM_ENTER_WATER_UPDATE', t('T_JM_HOLD_REST', 'ACT_UPDATE', 'S_JM_HOLD', STILL), t('T_JM_HOLD_NONE', 'ACT_NONE', 'S_JM_HOLD'), t('T_JM_HOLD_STOP', 'ACT_UPRIGHT_STOP', 'S_JM_HOLD'), t('T_JM_HOLD_ON', 'ACT_NAVIGATE', 'S_JM_HOLD_WALK')],
             SPEED=1.15, BASE_SPEED=.5, WALK_AT=.8, RUN_AT=1.13)
+    m.state('S_JM_CARRY', 'S_CROUCH', [let_go, 'T_FALL', 'T_SWIM_ENTER_WATER_UPDATE', t('T_JM_CARRY_TO_WALK', 'ACT_UPDATE', 'S_JM_CARRY_WALK', MOVE)])
+    m.state('S_JM_CARRY_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', [let_go, 'T_FALL', 'T_SWIM_ENTER_WATER_UPDATE', t('T_JM_CARRY_REST', 'ACT_UPDATE', 'S_JM_CARRY', STILL), t('T_JM_CARRY_NONE', 'ACT_NONE', 'S_JM_CARRY'), t('T_JM_CARRY_STOP', 'ACT_UPRIGHT_STOP', 'S_JM_CARRY'), t('T_JM_CARRY_ON', 'ACT_NAVIGATE', 'S_JM_CARRY_WALK')],
+            SPEED=1.6, BASE_SPEED=.6, WALK_AT=.96, RUN_AT=1.55)
+    # turning on the spot is one more way of walking there: without it he would stand still for a moment
+    for s in ('S_CROUCH_WALK', 'S_JM_CRAWL', 'S_JM_HOLD_WALK', 'S_JM_CARRY_WALK'): m.set_list(s, m.list(s) + [t('T_JM_TURN_' + s[2:], 'ACT_UPRIGHT_TURN_180', s)])
 def npc(m):
     let_go = m.transition('T_JM_RELEASE', 'ACT_JM_RELEASE', 'S_UPRIGHT_IDLE')
-    for s in ('HELD', 'HELD_WALK', 'TALK', 'HANDS_UP'): m.state('S_JM_' + s, 'S_HITREACT_STUMBLE_BACKWARD', [let_go])
+    for s in ('HELD', 'HELD_WALK', 'TALK', 'HANDS_UP', 'CARRIED'): m.state('S_JM_' + s, 'S_HITREACT_STUMBLE_BACKWARD', [let_go])
     for s in ('CHOKED', 'THROWN'): m.state('S_JM_' + s, 'S_HITREACT_STUMBLE_BACKWARD', [let_go, 'T_IDLE_UPDATE'])
 def clips(a):
     eight = lambda p, idle: {k: idle if v == 'idle' else p + v for k, v in WALK8.items()}
     a.add('S_CROUCH_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_cr_', 'cr_idle'), blend=.25, out=.25); a.add('S_CROUCH_STRAFE', 'S_UPRIGHT_STRAFE', {k: 'jm_cr_' + v for k, v in AIM10.items()}, blend=.2)
     a.add('S_JM_PRONE_DOWN', 'S_DOWN_TO_CROUCH', 'jm_prone_down', blend=.18, end=.12); a.add('S_JM_PRONE', 'S_CROUCH', 'jm_prone_idle', blend=.25)
     a.add('S_JM_CRAWL', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_prone_', 'jm_prone_idle'), blend=.25, out=.25, sound=False); a.add('S_JM_PRONE_UP', 'S_DOWN_TO_CROUCH', 'jm_prone_up', blend=.15, end=.1)
+    a.add('S_JM_DIVE', 'S_DOWN_TO_CROUCH', 'jm_dive', blend=.08, end=.08)
+    for s in ('left', 'right'): a.add('S_JM_ROLL_' + s.upper(), 'S_DOWN_TO_CROUCH', 'jm_roll_' + s, blend=.08, end=.08)
+    a.add('S_JM_CARRY', 'S_CROUCH', 'jm_carry_idle', blend=.25); a.add('S_JM_CARRY_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_carry_', 'jm_carry_idle'), blend=.25, out=.25)
     for s, end in (('jab', .12), ('cross', .14), ('elbow', .15), ('grab', .05), ('choke', .3), ('throw', .2), ('slam', .2)): a.add('S_JM_' + s.upper(), 'S_CLOSE_COMBAT_KICK', 'jm_cqc_' + s, blend=.08 if s in ('jab', 'cross') else .12, end=end, sound=s in ('jab', 'cross', 'elbow'))
     a.add('S_JM_HOLD', 'S_CROUCH', 'jm_cqc_hold_idle', blend=.15); a.add('S_JM_HOLD_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_cqc_hold_', 'jm_cqc_hold_idle'), blend=.2, out=.2)
-    for s, c in (('HELD', 'jm_cqc_held'), ('HELD_WALK', 'jm_cqc_held_walk'), ('TALK', 'jm_cqc_talk'), ('HANDS_UP', 'jm_hands_up')): a.add('S_JM_' + s, 'S_CROUCH', c, blend=.2)
+    for s, c in (('HELD', 'jm_cqc_held'), ('HELD_WALK', 'jm_cqc_held_walk'), ('TALK', 'jm_cqc_talk'), ('HANDS_UP', 'jm_hands_up'), ('CARRIED', 'jm_carried')): a.add('S_JM_' + s, 'S_CROUCH', c, blend=.2)
     for s in ('choked', 'thrown'): a.add('S_JM_' + s.upper(), 'S_DOWN_TO_CROUCH', 'jm_cqc_' + s, blend=.1, end=0)
 
 def check(path, anims, have):

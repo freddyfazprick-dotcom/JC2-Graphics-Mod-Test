@@ -14,6 +14,7 @@ pub mod texguard;
 pub mod aim;
 pub mod player;
 pub mod police;
+pub mod moves;
 pub mod ops;
 mod skip_logos;
 mod filerace;

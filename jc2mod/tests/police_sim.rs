@@ -23,9 +23,9 @@ mod iat {
         let mut m = MEM.lock().unwrap(); if !(0..b.len()).all(|i| m.contains_key(&((a + i) >> 12))) { return false; }
         for (i, x) in b.iter().enumerate() { m.get_mut(&((a + i) >> 12)).unwrap()[(a + i) & 4095] = *x; } true
     }
-    pub fn readable(_: usize, _: usize) -> bool { false }
+    pub fn readable(a: usize, n: usize) -> bool { let m = MEM.lock().unwrap(); (a >> 12..=(a + n.max(1) - 1) >> 12).all(|p| m.contains_key(&p)) }
 }
-mod aim { pub fn game_in_front() -> bool { !crate::safemode::DOWN.lock().unwrap().is_empty() } }
+mod aim { pub fn both() -> bool { false } pub fn gun() -> Option<crate::sight::Gun> { Some(crate::sight::of(&crate::sight::defaults(), 11)) } pub fn change(_: usize, _: f32) {} pub fn reset() {} pub fn game_in_front() -> bool { !crate::safemode::DOWN.lock().unwrap().is_empty() } }
 #[path = "../src/actor.rs"] mod actor;
 #[path = "../src/adrenaline.rs"] mod adrenaline;
 #[path = "../src/base.rs"] mod base;
@@ -38,17 +38,25 @@ mod aim { pub fn game_in_front() -> bool { !crate::safemode::DOWN.lock().unwrap(
 #[path = "../src/places.rs"] mod places;
 #[path = "../src/save.rs"] mod save;
 #[path = "../src/ui.rs"] mod ui;
+#[path = "../src/controls.rs"] mod controls;
+#[path = "../src/sight.rs"] mod sight;
+#[path = "../src/aimtable.rs"] mod aimtable;
+#[path = "../src/mods/aim.rs"] mod aimreal;
+#[path = "aim_tests.rs"] mod aim_tests;
+#[path = "../src/mods/moves.rs"] mod moves;
 #[path = "../src/mods/ops.rs"] mod ops;
 #[path = "ops_tests.rs"] mod ops_tests;
-mod mods { pub(crate) use crate::{ops, player, police}; }
-mod sim { pub static TICKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); pub fn install() -> bool { true } pub fn attach() {} }
+mod mods { pub(crate) use crate::{aim, moves, ops, player, police}; }
+mod sim { pub static TICKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); pub fn install() -> bool { true } pub fn install_input() -> bool { true } pub fn install_camera() -> bool { true } pub fn attach() {}
+    pub fn head(person: usize) -> Option<[f32; 3]> { let p: [f32; 3] = crate::iat::get(person + 0x18c)?; Some([p[0], p[1] + 1.6, p[2]]) }
+    pub fn set_item(w: usize, m: &[f32; 16]) { assert!(crate::sight::sound(m)); assert!(crate::iat::poke(w + 0x54, *m)); } }
 fn module_dir() -> std::path::PathBuf { let d = std::env::temp_dir().join(format!("jc2mod_test_{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); d }
 /// What the game's own functions do to its memory.
 mod native {
     use super::iat::{get, poke};
     pub static OWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);        // the mod's own animations are installed
-    pub static NAMES: [&str; 32] = ["S_UPRIGHT_IDLE", "S_JM_JAB", "S_JM_CROSS", "S_JM_ELBOW", "S_CLOSE_COMBAT_KICK", "S_JM_GRAB", "S_JM_HOLD", "S_JM_CHOKE", "S_JM_THROW", "S_JM_SLAM", "S_HITREACT_STUMBLE_BACKWARD", "S_HITREACT_STUMBLE_FORWARD", "S_HITREACT_STUMBLE_HEAD",
-        "S_HITREACT_STUMBLE_SHAKE", "S_JM_HELD", "S_JM_HELD_WALK", "S_JM_TALK", "S_JM_CHOKED", "S_JM_THROWN", "S_JM_HANDS_UP", "S_DEAD", "S_HITREACT_GET_UP_BLENDIN", "S_HITREACT_GET_UP", "S_CROUCH_WALK", "S_CROUCH_STRAFE", "S_JM_PRONE_DOWN", "S_JM_PRONE", "S_JM_CRAWL", "S_JM_PRONE_UP", "S_UPRIGHT_BASIC_NAVIGATION", "S_JM_HOLD_WALK", ""];
+    pub static NAMES: [&str; 39] = ["S_UPRIGHT_IDLE", "S_JM_JAB", "S_JM_CROSS", "S_JM_ELBOW", "S_CLOSE_COMBAT_KICK", "S_JM_GRAB", "S_JM_HOLD", "S_JM_CHOKE", "S_JM_THROW", "S_JM_SLAM", "S_HITREACT_STUMBLE_BACKWARD", "S_HITREACT_STUMBLE_FORWARD", "S_HITREACT_STUMBLE_HEAD",
+        "S_HITREACT_STUMBLE_SHAKE", "S_JM_HELD", "S_JM_HELD_WALK", "S_JM_TALK", "S_JM_CHOKED", "S_JM_THROWN", "S_JM_HANDS_UP", "S_DEAD", "S_HITREACT_GET_UP_BLENDIN", "S_HITREACT_GET_UP", "S_CROUCH_WALK", "S_CROUCH_STRAFE", "S_JM_PRONE_DOWN", "S_JM_PRONE", "S_JM_CRAWL", "S_JM_PRONE_UP", "S_UPRIGHT_BASIC_NAVIGATION", "S_JM_HOLD_WALK", "S_JM_DIVE", "S_JM_ROLL_LEFT", "S_JM_ROLL_RIGHT", "S_JM_CARRY", "S_JM_CARRY_WALK", "S_JM_CARRIED", "S_CROUCH", "S_EVADE"];
     pub fn state_name(person: usize) -> &'static str { let s = crate::player::state(person).unwrap_or(0); NAMES.iter().find(|n| crate::names::hash(n) == s).copied().unwrap_or("?") }
     fn set(person: usize, id: u32) { let r = get::<u32>(person + 0x48c).unwrap() as usize; if r == 0 { return; } let m = get::<u32>(r + 0x30).unwrap() as usize; let run = get::<u32>(m + 0xc).unwrap() as usize; assert!(poke(run + 0xc, id)); }
     pub fn force(person: usize, id: u32) { if let Some(n) = NAMES.iter().find(|n| crate::names::hash(n) == id) { if n.starts_with("S_JM") && !OWN.load(std::sync::atomic::Ordering::Relaxed) { return; } set(person, id); } }

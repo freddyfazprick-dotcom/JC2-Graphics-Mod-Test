@@ -87,10 +87,11 @@ class Maker:
     def __init__(self, clips, bsk, mocap, out):
         self.clips, self.mocap, self.out = clips, mocap, out; self.sk = read_skeleton(open(bsk, 'rb').read()); self.made = {}; os.makedirs(out, exist_ok=True)
     def raw(self, name): return open(os.path.join(self.clips, name + '.ban'), 'rb').read()
-    def save(self, name, m, travel=0.0, seconds=None, like='run_fwd'):
-        """travel: metres forward over the whole clip."""
+    def save(self, name, m, travel=0.0, seconds=None, like='run_fwd', left=0.0):
+        """travel, left: metres forward and to the left over the whole clip, or one number per frame."""
         t = self.raw(like); c = read_clip(t); rot, pos = T.tracks(m, c, self.sk); n = len(m.hips); mo = np.zeros((n, 4)); tr = np.linspace(0, 1, n)
         mo[:, 2] = -np.asarray(travel) if np.ndim(travel) else -travel * tr
+        mo[:, 0] = -np.asarray(left) if np.ndim(left) else -left * tr
         b = write_clip(t, rot, pos, mo, seconds or (n - 1) / 30); open(os.path.join(self.out, name + '.ban'), 'wb').write(b); self.made[name] = read_clip(b)
 
     def walk(self):
@@ -143,10 +144,39 @@ class Maker:
             return rig(sk, [(0, {**flat, **a}), (.25, {**up_l, 'roll': 0, 'yaw': turn_, 'cyaw': turn_}), (.5, b), (.75, {**up_r, 'roll': 0, 'yaw': turn_, 'cyaw': turn_}), (1, a)], 1.2)
         for n, a, tr in (('wk_fwd', {}, .50), ('run_fwd', {}, .80), ('run_lean_lft', dict(turn_=10), .80), ('run_lean_rgt', dict(turn_=-10), .80), ('run_fwd_up', dict(lift=.03), .7), ('run_fwd_down', {}, .8), ('dash_fwd', dict(lift=.02), 1.0)):
             self.save('jm_prone_' + n, crawl(**a), tr)
+        self.flat = flat
         kneel = dict(hips=(0, .45, 0), pitch=20, cpitch=8, hpitch=5, yaw=0, fl=(.13, .10, .22), fr=(-.13, .14, -.30), frp=55, hl=(.22, .55, .30), hr=(-.22, .55, .28), kl=(.3, .2, 1), kr=(-.2, -.2, 1))
         hands = dict(hips=(0, .40, -.16), pitch=62, cpitch=0, hpitch=20, hl=(.22, .06, .45), hr=(-.22, .06, .45), fl=(.17, .10, -.55), fr=(-.17, .10, -.75), flp=70, frp=75, kl=(.5, -.4, .6), kr=(-.5, -.4, .6), el=(1, 0, -.6), er=(-1, 0, -.6))
         self.save('jm_prone_down', rig(sk, [(0, kneel), (.5, hands), (1, flat)], .6), like='crouch_dn')
         self.save('jm_prone_up', rig(sk, [(0, flat), (.5, hands), (1, kneel)], .6), like='crouch_dn')
+
+    def dive(self):
+        """A leap forward that ends lying down, and rolling over to either side."""
+        sk, flat = self.sk, self.flat; ease = lambda x: x * x * (3 - 2 * x)
+        m = rig(sk, [(0, dict(hips=(0, .84, 0), pitch=24, cpitch=8, hpitch=0, fl=(.11, .10, .34), fr=(-.11, .16, -.36), frp=45, hl=(.26, 1.02, .30), hr=(-.26, 1.0, .10))),
+                     (.18, dict(hips=(0, .80, .08), pitch=52, cpitch=0, hpitch=4, fl=(.12, .12, -.42), flp=55, fr=(-.13, .36, -.66), frp=95, hl=(.22, 1.12, .78), hr=(-.22, 1.10, .74), kl=(.3, -.3, 1), kr=(-.3, -.6, 1), el=(1, -.4, 0), er=(-1, -.4, 0))),
+                     (.42, dict(hips=(0, .64, 0), pitch=82, cpitch=-8, hpitch=6, fl=(.13, .56, -.92), flp=140, fr=(-.13, .66, -.90), frp=145, hl=(.21, .56, .82), hr=(-.21, .56, .82))),
+                     (.62, dict(hips=(0, .40, -.10), pitch=94, cpitch=-14, hpitch=4, fl=(.15, .62, -.98), fr=(-.15, .66, -.96), hl=(.23, .07, .62), hr=(-.23, .07, .62))),
+                     (.80, dict(hips=(0, .17, -.22), pitch=88, cpitch=-16, hpitch=2, fl=(.17, .30, -1.08), fr=(-.17, .34, -1.06), flp=160, frp=160, hl=(.22, .05, .48), hr=(-.22, .05, .48))), (1, flat)], .9, smooth=False)
+        n = len(m.hips); speed = np.interp(np.linspace(0, 1, n), [0, .5, .68, .85, 1], [4.6, 4.6, 2.4, .5, 0]); way = np.concatenate([[0], np.cumsum((speed[1:] + speed[:-1]) / 2 / 30)]); self.save('jm_dive', m, way, like='crouch_dn')
+        tuck = dict(hips=(0, .16, -.25), cpitch=-4, hpitch=30, hl=(.10, .14, .16), hr=(-.10, .14, .16), el=(1, 0, -.4), er=(-1, 0, -.4), fl=(.07, .10, -1.16), fr=(-.07, .10, -1.16), kl=(.2, -1, .1), kr=(-.2, -1, .1))
+        for side, sg in (('left', 1), ('right', -1)):
+            m = rig(sk, [(0, flat), (.22, tuck), (.78, {}), (1, flat)], .85); n = len(m.hips); at = np.linspace(0, 1, n); f = ease(np.clip((at - .06) / .86, 0, 1)); q = T.quat([0, 0, 1], 2 * np.pi * f * sg); up = .16 + .05 * np.sin(np.pi * np.clip(f, 0, 1)) + .03 * np.abs(np.sin(2 * np.pi * f))
+            c = np.stack([np.zeros(n), np.full(n, .16), np.zeros(n)], 1); m.hips = qrot(q, m.hips - c) + np.stack([np.zeros(n), up, np.zeros(n)], 1)
+            for b in m.rot: m.rot[b] = T.norm(qmul(q, m.rot[b]))
+            self.save('jm_roll_' + side, m, left=1.15 * f * sg, like='crouch_dn')
+
+    def carry(self):
+        """A man over the left shoulder: his legs hang down in front, the left arm holds them."""
+        sk = self.sk; C = dict(hips=(-.03, .89, -.02), pitch=7, cpitch=5, croll=-5, hpitch=2, hyaw=-5, fl=(.13, .10, .10), fr=(-.14, .10, -.10), hl=(.15, 1.16, .30), el=(1, -.9, .1), hr=(-.30, .95, .10), er=(-.5, -.2, -1))
+        self.save('jm_carry_idle', rig(sk, [(0, C), (.5, dict(hips=(-.03, .882, -.02), cpitch=6.5)), (1, C)], 2.0), like='cr_idle')
+        def steps(s, lean, down=0.):
+            y = .87 - down; a = dict(fl=(.11, .10, s), flp=-8, fr=(-.12, .13, -s), frp=35, hips=(-.02, y - .02, -.02), hr=(-.30, .97, .24), yaw=lean - 4); b = dict(fr=(-.12, .10, s), frp=-8, fl=(.11, .13, -s), flp=35, hips=(-.05, y - .02, -.02), hr=(-.31, .97, -.06), yaw=lean + 4)
+            return rig(sk, [(0, {**C, **a}), (.25, dict(fl=(.11, .10, 0), flp=0, fr=(-.12, .20, .04), frp=25, hips=(0, y + .015, -.02), yaw=lean)), (.5, b), (.75, dict(fr=(-.12, .10, 0), frp=0, fl=(.11, .20, .04), flp=25, hips=(-.06, y + .015, -.02), yaw=lean)), (1, a)], 1.0, smooth=False)
+        for n, s, lean, down in (('wk_fwd', .24, 0, 0), ('run_fwd', .38, 0, .01), ('run_lean_lft', .38, 8, .01), ('run_lean_rgt', .38, -8, .01), ('run_fwd_up', .34, 0, .03), ('run_fwd_down', .32, 0, .03), ('dash_fwd', .42, 0, .03)): self.save('jm_carry_' + n, steps(s, lean, down), 4 * s)
+        # he is placed cqc::HELD_AT (0.42 m) ahead of the one who carries him and faces the same way
+        L = dict(hips=(.17, 1.60, -.40), yaw=180, pitch=112, cpitch=26, hpitch=165, hyaw=8, fl=(.10, .82, -.05), fr=(.25, .80, -.03), fly=180, fry=180, flp=50, frp=55, kl=(0, .3, 1), kr=(0, .3, 1), hl=(.06, .72, -.78), hr=(.30, .70, -.80), el=(-.4, 0, -1), er=(.4, 0, -1))
+        self.save('jm_carried', rig(sk, [(0, L), (.5, dict(hips=(.17, 1.592, -.40), hl=(.07, .71, -.76), hr=(.29, .69, -.82), hyaw=-6, fl=(.10, .81, -.03), fr=(.25, .79, -.05))), (1, L)], 1.0), like='cr_idle')
 
     HOLD = dict(hips=(0, .86, -.03), pitch=4, cpitch=6, cyaw=-10, hpitch=4, hyaw=-6, fl=(.14, .10, .16), fr=(-.17, .10, -.24), fry=-28, frp=8, kl=(.2, 0, 1), kr=(-.5, 0, 1),
                 hl=(-.13, 1.36, .30), el=(.9, -.25, .45), hr=(-.20, 1.10, .26), er=(-.8, -.5, -.6), hlr=60)
@@ -181,4 +211,4 @@ class Maker:
         self.save('jm_hands_up', rig(sk, [(0, up), (.5, dict(hyaw=8, hl=(.28, 1.76, .07), hips=(0, .915, 0))), (1, up)], 2.4), like='cr_idle')
 
 if __name__ == '__main__':
-    k = Maker(*sys.argv[1:5]); k.crouch(); k.prone(); k.cqc(); print(len(k.made), 'clips')
+    k = Maker(*sys.argv[1:5]); k.crouch(); k.prone(); k.dive(); k.carry(); k.cqc(); print(len(k.made), 'clips')

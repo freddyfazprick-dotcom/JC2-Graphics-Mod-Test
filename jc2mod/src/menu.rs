@@ -6,7 +6,7 @@ use crate::mods::police;
 use crate::nemesis::TRAITS;
 use crate::places::{Kind, Place};
 use crate::tactics::{flat, sub};
-use crate::ui::{fade, wrap, Canvas, AMBER, BAR, BLUE, DIM, GREEN, MIDDLE, PANEL, RED, WHITE};
+use crate::ui::{fade, wrap, Canvas, AMBER, BAR, BLUE, DIM, GREEN, LEFT, MIDDLE, PANEL, RED, WHITE};
 use core::ffi::{c_char, CStr};
 
 /// One of JC2FX's settings (its overlay.h `k_vars`).
@@ -14,16 +14,16 @@ use core::ffi::{c_char, CStr};
 pub struct Var { name: *const c_char, value: *mut f32, lo: f32, hi: f32, what: *const c_char, key: *const c_char }
 unsafe impl Send for Var {}
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Act { None, Switch(Part), Stealth, Tactics, Reflex, Found(u32, i32), Build(usize), Send(usize), Take(usize), Move(usize), Dismiss(usize), Forget(usize), Var(usize, f32), Run(&'static CStr) }
+pub enum Act { None, Switch(Part), Stealth, Tactics, Reflex, Found(u32, i32), Build(usize), Send(usize), Take(usize), Move(usize), Dismiss(usize), Forget(usize), Var(usize, f32), Gun(usize, f32), GunBack, Run(&'static CStr) }
 
 struct Row { left: String, right: String, hint: String, enter: Act, side: Option<(Act, Act)>, head: bool, bar: Option<f32> }
 fn row(left: impl Into<String>, right: impl Into<String>, hint: impl Into<String>, enter: Act) -> Row { Row { left: left.into(), right: right.into(), hint: hint.into(), enter, side: None, head: false, bar: None } }
 fn head(s: impl Into<String>) -> Row { Row { head: true, ..row(s, "", "", Act::None) } }
-const PAGES: [&str; 6] = ["RICO", "MOTHER BASE", "NEMESES", "INTEL", "PICTURE", "OPTIONS"];
+const PAGES: [&str; 7] = ["RICO", "MOTHER BASE", "NEMESES", "INTEL", "GUNS", "PICTURE", "OPTIONS"];
 const SHOWN: usize = 17;
 
-pub struct Menu { pub open: bool, page: usize, at: usize, top: usize, was: [bool; 8], hold: f32, vars: Vec<(String, String, Var)>, run: Option<unsafe extern "C" fn(*const c_char)>, gang: usize, sure: Option<Act> }
-impl Default for Menu { fn default() -> Menu { Menu { open: false, page: 0, at: 0, top: 0, was: [false; 8], hold: 0.0, vars: vec![], run: None, gang: 0, sure: None } } }
+pub struct Menu { pub open: bool, page: usize, at: usize, top: usize, was: [bool; 9], hold: f32, vars: Vec<(String, String, Var)>, run: Option<unsafe extern "C" fn(*const c_char)>, gang: usize, sure: Option<Act> }
+impl Default for Menu { fn default() -> Menu { Menu { open: false, page: 0, at: 0, top: 0, was: [false; 9], hold: 0.0, vars: vec![], run: None, gang: 0, sure: None } } }
 
 impl Menu {
     pub fn connect(&mut self, vars: &[Var], run: Option<unsafe extern "C" fn(*const c_char)>) {
@@ -69,7 +69,19 @@ impl Menu {
                 for (i, t) in o.tips.iter().enumerate() { if let Some(p) = o.places.find(t.place) { l.push(row(if p.kind == Kind::Crate { "Cargo".into() } else { o.places.called(p.id) }, format!("{}   {}", p.kind.word(), far(p)), "Shown in the world. Enter forgets it.", Act::Forget(i))); } }
                 l.push(head("Yours")); let mut n = 0; for p in o.places.all.iter().filter(|p| p.kind != Kind::Crate && (p.complete || o.taken.contains(&p.id))) { n += 1; if n <= 60 { l.push(row(o.places.called(p.id), format!("{}   {}", p.kind.word(), far(p)), "", Act::None)); } } if n == 0 { l.push(row("No base yet", "", "", Act::None)); }
             }
-            4 => {
+            4 => match crate::mods::aim::gun() {
+                None => l.push(row("Take a gun in your hands first", "", "This page then shows its own aiming numbers.", Act::None)),
+                Some(g) => {
+                    use crate::sight::{FIELDS, ON_GUN, SIDE, TIME}; let name = capital(&g.name);
+                    for (i, f) in FIELDS.iter().enumerate() {
+                        match i { SIDE => l.push(head(format!("{name}  -  over the shoulder"))), ON_GUN => l.push(head(format!("{name}  -  down the sights"))), TIME => l.push(head(format!("{name}  -  feel"))), _ => {} }
+                        let (what, v) = (f.what.rsplit_once(": ").map_or(f.what, |x| if i < ON_GUN || (11..13).contains(&i) { x.1 } else { f.what }), g.n[i]);
+                        l.push(Row { side: Some((Act::Gun(i, -1.0), Act::Gun(i, 1.0))), bar: Some((v - f.lo) / (f.hi - f.lo)), ..row(capital(what), if f.step >= 1.0 { format!("{v:.0}") } else if f.step < 0.01 { format!("{v:.3}") } else { format!("{v:.2}") }, format!("Aim, then open this menu: the aim stays and shows every change. {} in JC2Mod_guns.ini.", f.key), Act::None) });
+                    }
+                    l.push(row("Put this gun back to the way it came", "", "Only the gun in your hands.", Act::GunBack));
+                }
+            },
+            5 => {
                 l.push(head("Picture (JC2FX)")); if self.vars.is_empty() { l.push(row("JC2FX is not connected", "", "The menu needs JC2FX 4.52 or newer.", Act::None)); }
                 for (i, (n, what, v)) in self.vars.iter().enumerate() { let x = unsafe { *v.value }; let step = nice((v.hi - v.lo) / 40.0); l.push(Row { side: Some((Act::Var(i, -step), Act::Var(i, step))), bar: Some((x - v.lo) / (v.hi - v.lo).max(1e-6)), ..row(capital(what), format!("{x:.2}"), format!("Console name: {n}. Left and right change it at once."), Act::None) }); }
                 if !self.vars.is_empty() { l.push(row("Save these settings", "", "Writes them into JC2FX.ini. Without this they last until you quit.", Act::Run(c"save"))); l.push(row("All effects on / off", "", "", Act::Run(c"fx"))); l.push(row("Stars, radar and markers on / off", "", "", Act::Run(c"hud"))); }
@@ -77,17 +89,19 @@ impl Menu {
             _ => {
                 l.push(head("What the mod does")); for (p, key, name) in PARTS { l.push(row(name, yes(on(p)), format!("Until you quit. For good: {key}=0 or 1 in JC2Mod.ini."), Act::Switch(p))); }
                 let s = police::states(); l.push(row("Stealth: guards need time to notice you", yes(s[1]), "", Act::Stealth)); l.push(row("Police and army tactics", yes(s[0]), "", Act::Tactics)); l.push(row("Slow motion when spotted", yes(s[2]), "", Act::Reflex));
-                l.push(head("Keys")); let k = crate::mods::ops::key_name; for (i, n) in ["Close combat (tap: strike, hold: grab)", "Interrogate, extract", "Lie down, get up, let go", "This menu"].into_iter().enumerate() { l.push(row(n, k(i), "Change it in JC2Mod.ini.", Act::None)); }
+                l.push(head("Keys")); use crate::controls::{name, Key::*}; let (sp, lmb) = (name(Dive), name(Fist));
+                for (k, what) in [(name(Stance), "tap: crouch, stand up. Hold: lie down".to_string()), (sp.clone(), "moving, tap: dive. Hold: jump. Lying, with left or right: roll. Aiming: evade".into()), (lmb.clone(), "close to a man, not aiming: strike. Hold: grab, choke".into()), (name(Cqc), "the same, always".into()),
+                    (name(Talk), "interrogate; pick a sleeping man up, put him down".into()), (name(Use), "hold next to a sleeping man: send him to Mother Base".into()), (name(Throw), "throw an empty magazine: guards look there".into()), (name(Walk), "hold: walk slowly".into()), (name(Prone), "lie down, get up".into()), (format!("{} / {}", name(Menu), name(Menu2)), "this menu".into())] { l.push(row(what, k, "Change it in JC2Mod.ini.", Act::None)); }
             }
         }
         l
     }
-    /// menu key, up, down, left, right, enter, escape, tab
-    pub fn keys(&mut self, now: [bool; 8], dt: f32, o: &Ops) -> Option<Act> {
-        let mut new = [false; 8]; for i in 0..8 { new[i] = now[i] && !self.was[i]; }
+    /// menu key, up, down, left, right, enter, escape, previous page, next page
+    pub fn keys(&mut self, now: [bool; 9], dt: f32, o: &Ops) -> Option<Act> {
+        let mut new = [false; 9]; for i in 0..9 { new[i] = now[i] && !self.was[i]; }
         let arrow = (1..5).find(|&i| now[i] && self.was[i]); self.hold = if arrow.is_some() { self.hold + dt } else { 0.0 }; if self.hold > 0.35 { self.hold -= 0.06; if let Some(i) = arrow { new[i] = true; } } self.was = now;
         if new[0] { self.open = !self.open; self.sure = None; } if !self.open { return None; } if new[6] { self.open = false; return None; }
-        if new[7] { self.page = (self.page + 1) % PAGES.len(); self.at = 0; self.top = 0; self.sure = None; }
+        if new[7] || new[8] { self.page = (self.page + if new[8] { 1 } else { PAGES.len() - 1 }) % PAGES.len(); self.at = 0; self.top = 0; self.sure = None; }
         let rows = self.rows(o); let n = rows.len(); let stop = |r: &Row| !r.head;
         if self.at >= n || !stop(&rows[self.at]) { self.at = rows.iter().position(stop).unwrap_or(0); }
         for (k, d) in [(1usize, -1i32), (2, 1)] { if new[k] { let mut i = self.at as i32; loop { i += d; if i < 0 || i >= n as i32 { break; } if stop(&rows[i as usize]) { self.at = i as usize; self.sure = None; break; } } } }
@@ -99,6 +113,8 @@ impl Menu {
         self.sure = None;
         match act {
             Act::None => None,
+            Act::Gun(i, by) => { crate::mods::aim::change(i, by); None }
+            Act::GunBack => { crate::mods::aim::reset(); None }
             Act::Var(i, by) => { if let Some((_, _, v)) = self.vars.get(i) { unsafe { let x = (*v.value + by).clamp(v.lo, v.hi); *v.value = (x / by.abs()).round() * by.abs(); if *v.value > v.hi || *v.value < v.lo { *v.value = x; } } } None }
             Act::Run(c) => { if let Some(f) = self.run { unsafe { f(c.as_ptr()) } } None }
             a => Some(a),
@@ -106,18 +122,19 @@ impl Menu {
     }
     pub fn draw(&self, c: &mut Canvas, o: &Ops) {
         if !self.open { return; }
-        const W: f32 = 1240.0; let (x, y) = (-W / 2.0, 130.0); c.rect(MIDDLE, x, y, W, 820.0, PANEL); c.rect(MIDDLE, x, y, W, 3.0, BLUE);
-        let mut px = x + 34.0; for (i, p) in PAGES.iter().enumerate() { let me = i == self.page; c.text(MIDDLE, px, y + 22.0, 22.0, if me { WHITE } else { fade(DIM, 0.7) }, p); let w = p.len() as f32 * 12.4; if me { c.rect(MIDDLE, px, y + 54.0, w, 3.0, BLUE); } px += w + 44.0; }
+        // what you change on these two pages is in the middle of the screen, so the panel stands beside it
+        let beside = self.page == 4 || self.page == 5; let (at, w0, x) = if beside { (LEFT, 800.0, 24.0) } else { (MIDDLE, 1240.0, -620.0) }; let (y, mid, k) = (130.0, x + w0 / 2.0, if beside { 0.86 } else { 1.0 }); let fits = ((w0 - 330.0) / (9.45 * 19.0 / 17.0 * k)) as usize; c.rect(at, x, y, w0, 820.0, PANEL); c.rect(at, x, y, w0, 3.0, BLUE);
+        let mut px = x + 34.0; for (i, p) in PAGES.iter().enumerate() { let me = i == self.page; c.text(at, px, y + 22.0, 22.0 * if beside { 0.72 } else { 1.0 }, if me { WHITE } else { fade(DIM, 0.7) }, p); let w = p.len() as f32 * 12.4 * if beside { 0.72 } else { 1.0 }; if me { c.rect(at, px, y + 54.0, w, 3.0, BLUE); } px += w + if beside { 28.0 } else { 44.0 }; }
         let rows = self.rows(o); let mut ry = y + 80.0;
         for (i, r) in rows.iter().enumerate().skip(self.top).take(SHOWN) {
-            if r.head { c.text(MIDDLE, x + 34.0, ry + 10.0, 18.0, AMBER, &r.left.to_uppercase()); c.rect(MIDDLE, x + 34.0, ry + 34.0, W - 68.0, 1.0, fade(AMBER, 0.4)); ry += 38.0; continue; }
-            if i == self.at { c.rect(MIDDLE, x + 20.0, ry, W - 40.0, 34.0, BAR); }
-            c.text(MIDDLE, x + 38.0, ry + 7.0, 19.0, WHITE, &r.left); let right: String = r.right.chars().take(70).collect(); let w = right.chars().count() as f32 * 9.45;
-            let bx = x + W - 220.0; if let Some(b) = r.bar { c.bar(MIDDLE, bx, ry + 14.0, 180.0, 7.0, b, if self.page == 2 { RED } else { GREEN }); } c.text(MIDDLE, (if r.bar.is_some() { bx - 20.0 } else { x + W - 38.0 }) - w, ry + 8.0, 17.0, DIM, &right); ry += 36.0;
+            if r.head { c.text(at, x + 34.0, ry + 10.0, 18.0, AMBER, &r.left.to_uppercase()); c.rect(at, x + 34.0, ry + 34.0, w0 - 68.0, 1.0, fade(AMBER, 0.4)); ry += 38.0; continue; }
+            if i == self.at { c.rect(at, x + 20.0, ry, w0 - 40.0, 34.0, BAR); }
+            c.text(at, x + 38.0, ry + 7.0, 19.0 * k, WHITE, &if r.bar.is_some() { r.left.chars().take(fits).collect::<String>() } else { r.left.clone() }); let right: String = r.right.chars().take(70).collect(); let w = right.chars().count() as f32 * 9.45;
+            let long = if beside { 110.0 } else { 180.0 }; let bx = x + w0 - 40.0 - long; if let Some(b) = r.bar { c.bar(at, bx, ry + 14.0, long, 7.0, b, if self.page == 2 { RED } else { GREEN }); } c.text(at, (if r.bar.is_some() { bx - 20.0 } else { x + w0 - 38.0 }) - w, ry + 8.0, 17.0, DIM, &right); ry += 36.0;
         }
-        if self.top + SHOWN < rows.len() { c.label(MIDDLE, 0.0, y + 748.0, 16.0, DIM, "v  more  v"); }
-        if let Some(r) = rows.get(self.at) { let h = if self.sure.is_some() { "Press left again to let this person go." } else { &r.hint }; for (i, s) in wrap(h, 110).iter().take(2).enumerate() { c.text(MIDDLE, x + 38.0, y + 766.0 + i as f32 * 20.0, 16.0, if self.sure.is_some() { RED } else { DIM }, s); } }
-        c.label(MIDDLE, 0.0, y + 830.0, 16.0, DIM, "Tab  next page      Up / Down  choose      Left / Right  change      Enter  do it      Esc  close");
+        if self.top + SHOWN < rows.len() { c.label(at, mid, y + 748.0, 16.0, DIM, "v  more  v"); }
+        if let Some(r) = rows.get(self.at) { let h = if self.sure.is_some() { "Press left again to let this person go." } else { &r.hint }; for (i, s) in wrap(h, if beside { 78 } else { 110 }).iter().take(2).enumerate() { c.text(at, x + 38.0, y + 766.0 + i as f32 * 20.0, 16.0, if self.sure.is_some() { RED } else { DIM }, s); } }
+        c.label(at, mid, y + 830.0, 16.0, DIM, if beside { "Q/E pages    Up/Down choose    Left/Right change    Enter do it    Esc close" } else { "Q / E  pages      Up / Down  choose      Left / Right  change      Enter  do it      Esc  close" });
     }
 }
 fn nice(v: f32) -> f32 { let p = 10f32.powf(v.max(1e-4).log10().floor()); let m = v / p; p * if m < 1.5 { 1.0 } else if m < 3.5 { 2.0 } else if m < 7.5 { 5.0 } else { 10.0 } }

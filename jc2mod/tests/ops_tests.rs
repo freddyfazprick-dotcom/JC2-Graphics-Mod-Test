@@ -4,8 +4,8 @@ use super::*;
 use crate::native::state_name;
 use std::sync::atomic::Ordering;
 
-const X: i32 = 88; const T: i32 = 84; const Z: i32 = 90; const MENU: i32 = 45;
-fn keys(k: &[i32]) { *safemode::DOWN.lock().unwrap() = k.iter().copied().chain([1]).collect(); }                  // 1: anything, so that the window counts as in front
+const X: i32 = 88; const Q: i32 = 81; const E: i32 = 69; const Z: i32 = 90; const C: i32 = 67; const SPACE: i32 = 32; const LMB: i32 = 1; const H: i32 = 72; const MENU: i32 = 45;
+fn keys(k: &[i32]) { *safemode::DOWN.lock().unwrap() = k.iter().copied().chain([255]).collect(); }                  // 255: anything, so that the window counts as in front
 fn machine(g: &mut Game, who: usize) { let rules = g.new_object(1, 0x80); let m = g.new_object(1, 0x20); let run = g.new_object(1, 0x20); wu(who + 0x48c, rules); wu(rules + 0x30, m); wu(m + 0xc, run); wu(run + 0xc, names::hash("S_UPRIGHT_IDLE") as usize); }
 fn icon(g: &mut Game, class: usize, kind: usize, id: usize, at: V3) -> usize { let t = g.new_object(1, 0x20); let i = g.new_object(class, 0x80); wu(i + 8, t); wv(i + 0x10, at); wu(i + 0x1c, id); wu(i + 0x24, kind); wu(i + 0x54, 0); i }
 /// `men` guards on their post, Rico 0.9 m behind the first, two bases and a crate on the map.
@@ -29,13 +29,13 @@ fn press(g: &mut Game, k: i32) { keys(&[k]); run(g, 0.1); keys(&[]); run(g, 0.05
     keys(&[X]); run(&mut g, 0.4); keys(&[]); run(&mut g, 0.6);
     assert_eq!(ops::with(|o| o.holds()), Some(man as u32)); assert_eq!((state_name(g.me), state_name(man)), ("S_JM_HOLD", "S_JM_HELD")); assert_eq!(ru(ru(man + 0x484) + 0x64), 0, "his gun is gone");
     assert!((flat(sub(rv(man + 0x18c), rv(g.me + 0x18c))) - cqc::HELD_AT).abs() < 0.05, "in his arms"); assert!(!g.sees_me(1), "nobody saw it");
-    press(&mut g, T); assert_eq!(state_name(man), "S_JM_TALK"); run(&mut g, 1.8); let told = ops::with(|o| o.told()); assert!(!told.is_empty()); assert_eq!(state_name(man), "S_JM_HELD"); println!("he said: {told}"); picture("hold");
+    press(&mut g, Q); assert_eq!(state_name(man), "S_JM_TALK"); run(&mut g, 1.8); let told = ops::with(|o| o.told()); assert!(!told.is_empty()); assert_eq!(state_name(man), "S_JM_HELD"); println!("he said: {told}"); picture("hold");
     keys(&[X]); run(&mut g, 0.5); keys(&[]); assert_eq!((state_name(g.me), state_name(man)), ("S_JM_CHOKE", "S_JM_CHOKED")); run(&mut g, 2.6);
     assert_eq!((state_name(g.me), state_name(man)), ("S_UPRIGHT_IDLE", "S_DEAD")); assert!(rf(man + 0xe8) > 0.0, "asleep, not dead"); assert_eq!(ops::with(|o| (o.down(), o.fame.points > 0.0)), (1, true));
     // no Mother Base yet: nothing happens; with one he goes there
-    keys(&[T]); run(&mut g, 3.0); keys(&[]); run(&mut g, 0.1); assert_eq!(ops::with(|o| o.down()), 1);
+    keys(&[E]); run(&mut g, 3.0); keys(&[]); run(&mut g, 0.1); assert_eq!(ops::with(|o| o.down()), 1);
     ops::with(|o| { o.choose(menu::Act::Found(14, 1)); assert_eq!(o.base.staff.len(), 0); });
-    keys(&[T]); run(&mut g, 2.6); keys(&[]); run(&mut g, 0.1); assert_eq!(ops::with(|o| (o.down(), o.base.staff.len())), (0, 1)); assert!(flat(sub(rv(man + 0x18c), rv(g.me + 0x18c))) > 1000.0);
+    keys(&[E]); run(&mut g, 2.6); keys(&[]); run(&mut g, 0.1); assert_eq!(ops::with(|o| (o.down(), o.base.staff.len())), (0, 1)); assert!(flat(sub(rv(man + 0x18c), rv(g.me + 0x18c))) > 1000.0);
 }
 #[test] fn sleepers_wake_up_and_blows_knock_out() {
     let (mut g, _) = start(1); run(&mut g, 0.5); let man = g.men[0].0;
@@ -64,11 +64,16 @@ fn press(g: &mut Game, k: i32) { keys(&[k]); run(g, 0.1); keys(&[]); run(g, 0.05
     for _ in 0..40 { wf(g.me + 0xe8, 100.0); run(&mut g, 0.2); wf(g.me + 0xe8, 15.0); run(&mut g, 0.1); if ops::with(|o| o.rushes()) { n += 1; assert!(rf(g.me + 0xe8) >= 50.0); wf(g.me + 0xe8, 40.0); run(&mut g, 0.05); assert!(rf(g.me + 0xe8) > 47.0, "{}", rf(g.me + 0xe8)); run(&mut g, 62.0); assert!(!ops::with(|o| o.rushes())); run(&mut g, 121.0); } }
     println!("{n} of 40"); assert!((5..30).contains(&n));
 }
+#[test] fn a_kill_counts_even_if_the_list_drops_him_first() {
+    let (mut g, _) = start(1); g.at(0, [12.0, 10.0, 0.0]); run(&mut g, 0.5); let id = g.men[0].0; let before = ops::with(|o| o.fame.points);
+    for i in 0..30 { wf(id + 0xe8, 100.0); run(&mut g, 0.4 + 0.017 * i as f32); let n = ops::with(|o| o.fame.points); wu(g.me + 0xa08, g.ms as usize); wf(id + 0xe8, 0.0); run(&mut g, 0.3); assert!(ops::with(|o| o.fame.points) > n, "kill {i}"); }
+    assert!(ops::with(|o| o.fame.points) > before);
+}
 #[test] fn who_kills_you_comes_back() {
     let (mut g, _) = start(4); run(&mut g, 0.3); g.heat(3, 1, 80.0); for i in 0..4 { g.at(i, [6.0 + 9.0 * i as f32, 10.0, 4.0]); wu(g.men[i].2 + 0xc, g.me + 4); wu(g.men[i].2 + 0x24, 0); } run(&mut g, 1.0);
     wf(g.me + 0xe8, 0.0); run(&mut g, 0.3); assert_eq!(ops::with(|o| o.foes.living()), 1); let name = ops::with(|o| o.foes.all[0].full_name()); println!("{name}");
     wf(g.me + 0xe8, 100.0); let mut there = false; for _ in 0..400 { wf(g.me + 0xe8, 100.0); run(&mut g, 2.0); if ops::with(|o| o.foes.here.is_some()) { there = true; break; } } assert!(there, "he turns up");
-    let id = ops::with(|o| o.foes.here.unwrap().0) as usize; assert!(rf(id + 0xe4) > 100.0, "tougher than before"); run(&mut g, 0.5); assert!(ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains(&name)), "his card"); wf(g.me + 0xe8, 60.0); ops::text("adrenaline"); run(&mut g, 0.6); picture("fight"); press(&mut g, MENU); press(&mut g, 9); press(&mut g, 9); picture("menu_nemeses"); press(&mut g, MENU);
+    let id = ops::with(|o| o.foes.here.unwrap().0) as usize; assert!(rf(id + 0xe4) > 100.0, "tougher than before"); run(&mut g, 0.5); assert!(ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains(&name)), "his card"); wf(g.me + 0xe8, 60.0); ops::text("adrenaline"); run(&mut g, 0.6); picture("fight"); press(&mut g, MENU); press(&mut g, E); press(&mut g, E); picture("menu_nemeses"); press(&mut g, MENU);
     // Rico shoots him
     wu(g.me + 0xa08, g.ms as usize); wf(id + 0xe8, 20.0); run(&mut g, 0.1); wf(id + 0xe8, 0.0); run(&mut g, 0.2); assert_eq!(ops::with(|o| o.foes.living()), 0);
     // and the file remembers
@@ -83,11 +88,97 @@ fn press(g: &mut Game, k: i32) { keys(&[k]); run(g, 0.1); keys(&[]); run(g, 0.05
 #[test] fn the_menu() {
     let (mut g, icons) = start(1); wu(icons[0] + 0x30, 0x10); run(&mut g, 2.0); press(&mut g, MENU); assert_eq!(ops::jc2mod_ui_open(), 1);
     let ok = |l: &[ui::Jc2Draw]| { assert!(!l.is_empty() && l.len() < 400, "{}", l.len()); for d in l { if d.anchor == ui::MIDDLE { assert!(d.x >= -640.0 && d.x + d.w <= 640.0, "{d:?}"); } assert!(d.y >= 0.0 && d.y < 1080.0); assert!(!d.text.contains(&b'?') || d.kind != ui::TEXT, "{}", String::from_utf8_lossy(&d.text)); } };
-    ok(&ops::shown()); picture("menu_rico"); press(&mut g, 9); assert!(ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains("PEKAN") || String::from_utf8_lossy(&d.text).contains("Pekan"))); press(&mut g, 13); assert_eq!(ops::with(|o| o.base.place), Some(11));
+    ok(&ops::shown()); picture("menu_rico"); press(&mut g, E); assert!(ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains("PEKAN") || String::from_utf8_lossy(&d.text).contains("Pekan"))); press(&mut g, 13); assert_eq!(ops::with(|o| o.base.place), Some(11));
     ops::with(|o| { for _ in 0..4 { o.base.join(&mut o.dice); } for v in &mut o.base.goods { *v = 5000.0; } }); for _ in 0..30 { press(&mut g, 0x28); ok(&ops::shown()); press(&mut g, 13); } assert!(ops::with(|o| o.base.level.iter().sum::<u32>()) > 0, "something was built"); for _ in 0..40 { press(&mut g, 0x26); } picture("menu_base");
     // the picture's settings, as JC2FX hands them over
     static mut SUN: f32 = 1.0; let v = [Vary { name: c"sun".as_ptr(), value: &raw mut SUN, lo: 0.0, hi: 2.0, what: c"sunlight".as_ptr(), key: std::ptr::null() }]; assert_eq!(std::mem::size_of::<Vary>(), std::mem::size_of::<menu::Var>()); unsafe { ops::jc2mod_set_vars(v.as_ptr() as *const menu::Var, 1, None); }
-    for i in 0..3 { press(&mut g, 9); run(&mut g, 0.1); ok(&ops::shown()); picture(&format!("menu_{i}")); } press(&mut g, 0x27); let s = unsafe { SUN }; assert!(s > 1.0 && s < 1.2, "{s}");
-    press(&mut g, 9); press(&mut g, 13); assert!(!ops::on(ops::Part::Cqc)); press(&mut g, 13); assert!(ops::on(ops::Part::Cqc)); press(&mut g, 27); assert_eq!(ops::jc2mod_ui_open(), 0);
+    for i in 0..4 { press(&mut g, E); run(&mut g, 0.1); ok(&ops::shown()); picture(&format!("menu_{i}")); } press(&mut g, 0x27); let s = unsafe { SUN }; assert!(s > 1.0 && s < 1.2, "{s}");
+    press(&mut g, E); press(&mut g, 13); assert!(!ops::on(ops::Part::Cqc)); press(&mut g, 13); assert!(ops::on(ops::Part::Cqc)); press(&mut g, 27); assert_eq!(ops::jc2mod_ui_open(), 0);
 }
 #[repr(C)] struct Vary { name: *const core::ffi::c_char, value: *mut f32, lo: f32, hi: f32, what: *const core::ffi::c_char, key: *const core::ffi::c_char }
+
+/// One tick the way the game does it (0x6aa540): the movement mode starts at 0, the controller makes it 2 while the game
+/// counts him as crouching (0x7ab1bf), the mod runs, then 0x707720 moves him: mode 0 by the animation and the push,
+/// mode 2 by the push alone.
+const GAME_CROUCH: [&str; 4] = ["S_CROUCH", "S_CROUCH_WALK", "S_DOWN_TO_CROUCH", "S_UP_FROM_CROUCH"];
+fn step_on_foot(g: &mut Game, animation: f32, other: Option<u32>, push: V3) {
+    let me = g.me; wu(me + 0xa74, 0); wv(me + 0x2b0, push); if GAME_CROUCH.contains(&state_name(me)) { wu(me + 0xa74, 2); } if let Some(m) = other { wu(me + 0xa74, m as usize); }
+    g.live([0.0; 3]); ops::tick(me, 0);
+    let mode = ru(me + 0xa74); let p = rv(me + 0x2b0); let z = rv(me + 0x17c); let v = match mode { 0 => [p[0] - z[0] * animation, 0.0, p[2] - z[2] * animation], 2 => [p[0], 0.0, p[2]], _ => [0.0; 3] };
+    let at = rv(me + 0x18c); wv(me + 0x18c, [at[0] + v[0] * DT, at[1], at[2] + v[2] * DT]);
+}
+fn stick(g: &mut Game) -> usize { let i = g.new_object(1, 0x600); wu(g.me + 0xa34, i); poke(i + 0x33b, 1u8); wf(i + 0x6c, 1.0); i }
+fn goes(g: &mut Game, state: &str, animation: f32, other: Option<u32>, push: V3) -> f32 {
+    native::force(g.me, names::hash(state)); assert_eq!(state_name(g.me), state); let from = rv(g.me + 0x18c); for _ in 0..60 { step_on_foot(g, animation, other, push); } flat(sub(rv(g.me + 0x18c), from)) / (60.0 * DT)
+}
+#[test] fn every_own_movement_covers_ground() {
+    let (mut g, _) = start(1); g.at(0, [80.0, 10.0, 0.0]); run(&mut g, 0.3); stick(&mut g);
+    for s in ["S_CROUCH_WALK", "S_CROUCH_STRAFE", "S_JM_CRAWL", "S_JM_PRONE_DOWN", "S_JM_PRONE_UP", "S_JM_HOLD_WALK", "S_JM_JAB", "S_JM_CROSS", "S_JM_ELBOW", "S_JM_THROW", "S_JM_SLAM", "S_JM_DIVE", "S_JM_ROLL_LEFT", "S_JM_ROLL_RIGHT", "S_JM_CARRY_WALK"] {
+        for other in [None, Some(2)] { let v = goes(&mut g, s, 1.5, other, [0.0; 3]); assert!((v - 1.5).abs() < 0.1, "{s} {other:?}: {v} m/s"); }
+    }
+    for s in ["S_JM_DIVE", "S_JM_CRAWL"] { assert_eq!(goes(&mut g, s, 1.5, Some(3), [0.0; 3]), 0.0, "a ragdoll is left alone"); }
+    assert_eq!(goes(&mut g, "S_CROUCH", 1.5, None, [0.0; 3]), 0.0, "the game's own states are left alone");
+    let v = goes(&mut g, "S_CROUCH_STRAFE", 1.5, Some(2), [0.0, 0.0, -2.0]); assert!((v - 2.0).abs() < 0.1, "where the game itself pushes him the animation is not added: {v}");
+}
+#[test] fn he_moves_even_if_the_animation_does_not() {
+    let (mut g, _) = start(1); g.at(0, [80.0, 10.0, 0.0]); run(&mut g, 0.3); let i = stick(&mut g); let v = goes(&mut g, "S_CROUCH_WALK", 0.0, None, [0.0; 3]); assert!(v > 0.6 && v < 1.6, "{v}"); assert!(LOG.lock().unwrap().iter().any(|l| l.contains("Movement:") && l.contains("stands still")));
+    wf(i + 0x6c, 0.0); let v = goes(&mut g, "S_CROUCH_WALK", 0.0, None, [0.0; 3]); assert_eq!(v, 0.0, "not without the stick");
+}
+/// The game's input: an action map with one record per action, brought up to date as 0x9854a0 does it.
+struct Input { map: usize, rec: Vec<usize>, seen: Vec<(usize, u32)> }
+const BOUND: [(usize, i32); 10] = [(0x0c, 2), (0x0f, 2), (0x09, C), (0x0d, LMB), (0x23, SPACE), (0x24, 17), (0x7c, Q), (0x81, 9), (0x20, 65), (0x21, 68)];
+impl Input {
+    fn new(g: &mut Game) -> Input { let v = g.new_object(0, 0x90 * 4); let rec: Vec<usize> = (0..0x90).map(|i| { let r = g.new_object(0x0100_0000, 0x20); wu(v + i * 4, r); r }).collect(); let map = g.new_object(1, 0x40); wu(map + 0x10, v); wu(map + 0x14, v + 0x90 * 4); wu(map + 0x20, 1); Input { map, rec, seen: vec![] } }
+    /// Frames of the game's update, then the mod's, then a tick; gives what the game sees pressed, with the state.
+    fn run(&mut self, g: &mut Game, k: &[i32], secs: f32) -> Vec<(usize, u32)> {
+        keys(k); let mut seen = vec![];
+        for _ in 0..(secs / DT).round() as usize {
+            for (i, r) in self.rec.iter().enumerate() { let on = BOUND.iter().any(|b| b.0 == i && k.contains(&b.1)); let s = match (ru(*r) as u32 >> 24 & 7, on) { (1 | 4, true) => 2, (2 | 3, true) => 3, (2 | 3, false) => 4, _ => 1u32 }; poke(*r, s << 24 | if on { 0xfff } else { 0 }); }
+            controls::frame(DT, true, controls::down); for (i, r) in self.rec.iter().enumerate() { let s = ru(*r) as u32 >> 24 & 7; if s == 2 || s == 3 { seen.push((i, s)); } }
+            g.live([0.0; 3]); ops::tick(g.me, self.map); ops::frame(DT);
+        }
+        seen
+    }
+}
+fn alone() -> (Game, Input, usize) { let (mut g, _) = start(1); g.at(0, [80.0, 10.0, 0.0]); run(&mut g, 0.4); let s = stick(&mut g); poke(s + 0x33b, 0u8); wf(s + 0x6c, 0.0); let mut i = Input::new(&mut g); i.run(&mut g, &[], 0.1); (g, i, s) }
+#[test] fn the_stance_key() {
+    let (mut g, mut i, _) = alone(); let me = g.me; let seen = i.run(&mut g, &[C], 0.1); assert!(!seen.iter().any(|s| s.0 == 9), "the shoulder camera stays: {seen:?}");
+    let seen = i.run(&mut g, &[], 0.3); assert_eq!(seen.first(), Some(&(0x24, 2)), "crouch goes down once"); assert!(seen.len() > 10 && seen[1..].iter().all(|s| *s == (0x24, 3)), "and stays down");
+    native::force(me, names::hash("S_CROUCH_WALK")); i.run(&mut g, &[], 0.3); assert_eq!(state_name(me), "S_CROUCH_WALK", "he goes on crouched"); i.run(&mut g, &[C], 0.1); i.run(&mut g, &[], 0.1); assert_eq!(state_name(me), "S_UPRIGHT_BASIC_NAVIGATION", "a second tap: up"); assert!(i.run(&mut g, &[], 0.2).is_empty());
+    i.run(&mut g, &[C], 0.4); assert_eq!(state_name(me), "S_JM_PRONE_DOWN", "held: down"); i.run(&mut g, &[C], 0.4); assert_eq!(state_name(me), "S_JM_PRONE_DOWN"); native::force(me, names::hash("S_JM_PRONE")); i.run(&mut g, &[], 0.1);
+    i.run(&mut g, &[C], 0.1); i.run(&mut g, &[], 0.1); assert_eq!(state_name(me), "S_JM_PRONE_UP"); assert!(i.run(&mut g, &[], 0.1).contains(&(0x24, 3)), "to a crouch");
+    // away from his feet everything is the game's again
+    keys(&[C]); let mut n = 0; for _ in 0..40 { let r = i.rec[9]; poke(r, 0x0300_0fffu32); controls::frame(DT, true, controls::down); n += (ru(r) as u32 == 0x0300_0fff) as u32; } assert!(n >= 18, "{n}"); 
+}
+#[test] fn the_menu_keeps_the_aim_and_takes_the_keys() {
+    let (mut g, mut i, _) = alone(); let me = g.me; let player = ru(ru(0x118fb24) + 0x3570); map(player + 0x300, 4); wu(player + 0x300, 0);
+    let aim = |i: &mut Input, g: &mut Game, k: &[i32], secs: f32| { for _ in 0..(secs / DT).round() as usize { if i.run(g, k, DT).contains(&(9, 2)) { wu(player + 0x300, 1 - ru(player + 0x300)); } } };
+    aim(&mut i, &mut g, &[2], 0.5); assert_eq!(ru(player + 0x300), 1); aim(&mut i, &mut g, &[2, 45], 0.1); assert_eq!(ops::jc2mod_ui_open(), 1); aim(&mut i, &mut g, &[], 1.0); assert_eq!(ru(player + 0x300), 1, "the button is let go, the aim stays");
+    let was = state_name(me); aim(&mut i, &mut g, &[C], 0.5); aim(&mut i, &mut g, &[SPACE], 0.1); aim(&mut i, &mut g, &[], 0.2); assert_eq!(state_name(me), was); aim(&mut i, &mut g, &[45], 0.1); assert_eq!(ops::jc2mod_ui_open(), 0); aim(&mut i, &mut g, &[], 1.0); assert_eq!(ru(player + 0x300), 0, "closed: the button counts again");
+}
+#[test] fn crouch_as_a_switch_in_the_games_options() {
+    let (mut g, mut i, s) = alone(); let o = g.new_object(1, 0x200); wu(0x1196074, o); wu(o + 0x8c + 0x28 * 4, 1); wu(0x1196838, names::hash("S_CROUCH") as usize); i.run(&mut g, &[C], 0.1); i.run(&mut g, &[], 0.1); assert_eq!(get::<u8>(s + 0x33b), Some(1)); native::force(g.me, names::hash("S_CROUCH")); i.run(&mut g, &[C], 0.1); i.run(&mut g, &[], 0.1); assert_eq!(get::<u8>(s + 0x33b), Some(0)); wu(0x1196074, 0);
+}
+#[test] fn diving() {
+    let (mut g, mut i, s) = alone(); let me = g.me; assert_eq!(i.run(&mut g, &[SPACE], 0.1)[0], (0x23, 2), "standing still he jumps at once"); i.run(&mut g, &[], 0.1); wf(s + 0x6c, 1.0); i.run(&mut g, &[], 0.05);
+    let seen = i.run(&mut g, &[SPACE], 0.1); assert!(seen.is_empty(), "{seen:?}"); i.run(&mut g, &[], 0.05); assert_eq!(state_name(me), "S_JM_DIVE"); assert_eq!(player::stance(me, false), stealth::Stance::Prone);
+    native::force(me, names::hash("S_JM_PRONE")); i.run(&mut g, &[65], 0.1); i.run(&mut g, &[65, SPACE], 0.1); i.run(&mut g, &[65], 0.1); assert_eq!(state_name(me), "S_JM_ROLL_LEFT"); native::force(me, names::hash("S_JM_PRONE")); i.run(&mut g, &[], 0.1); i.run(&mut g, &[68, SPACE], 0.1); i.run(&mut g, &[68], 0.1); assert_eq!(state_name(me), "S_JM_ROLL_RIGHT");
+    native::force(me, names::hash("S_UPRIGHT_BASIC_NAVIGATION")); i.run(&mut g, &[], 0.1); let seen = i.run(&mut g, &[SPACE], 0.4); assert_eq!(seen[0], (0x23, 2), "held: a jump"); assert!((12..16).contains(&seen.len()), "{}", seen.len());
+    // into a guard
+    native::force(me, names::hash("S_JM_PRONE")); i.run(&mut g, &[], 0.1); let at = rv(me + 0x18c); g.at(0, [at[0], at[1], at[2] - 0.8]); i.run(&mut g, &[], 0.6); native::force(me, names::hash("S_JM_DIVE")); i.run(&mut g, &[], 0.1); assert_eq!(ops::with(|o| o.down()), 1); assert_eq!(state_name(g.men[0].0), "S_DEAD");
+}
+#[test] fn the_mouse_in_close_combat() {
+    let (mut g, _) = start(1); run(&mut g, 0.4); let mut i = Input::new(&mut g); i.run(&mut g, &[], 0.1); let man = g.men[0].0; let seen = i.run(&mut g, &[LMB], 0.4); assert!(!seen.iter().any(|s| s.0 == 0x0d), "no shot"); let seen = i.run(&mut g, &[], 0.6); assert!(seen.is_empty()); assert_eq!(ops::with(|o| o.holds()), Some(man as u32));
+    i.run(&mut g, &[Q], 0.1); assert_eq!(state_name(man), "S_JM_TALK"); i.run(&mut g, &[], 2.0); i.run(&mut g, &[C], 0.1); i.run(&mut g, &[], 0.1); assert_eq!((ops::with(|o| o.holds()), state_name(g.me)), (None, "S_UPRIGHT_IDLE"), "the stance key lets go"); g.at(0, [50.0, 10.0, 0.0]); i.run(&mut g, &[], 1.0); assert_eq!(i.run(&mut g, &[LMB], 0.1)[0], (0x0d, 2), "far from anyone he shoots");
+}
+#[test] fn carrying_a_sleeping_man() {
+    let (mut g, _) = start(1); run(&mut g, 0.4); let mut i = Input::new(&mut g); let man = g.men[0].0; let me = g.me; stick(&mut g); keys(&[X]); run(&mut g, 0.4); keys(&[]); run(&mut g, 0.6); keys(&[X]); run(&mut g, 0.5); keys(&[]); run(&mut g, 2.6); assert_eq!(ops::with(|o| o.down()), 1);
+    let near = |g: &Game| flat(sub(rv(man + 0x18c), rv(g.me + 0x18c))); i.run(&mut g, &[Q], 0.1); i.run(&mut g, &[], 0.1); assert_eq!((ops::with(|o| o.carries()), state_name(me), state_name(man)), (Some(man as u32), "S_JM_CARRY", "S_JM_CARRIED"));
+    native::force(me, names::hash("S_JM_CARRY_WALK")); for _ in 0..60 { let p = rv(me + 0x18c); wv(me + 0x18c, [p[0] + 0.02, p[1], p[2]]); i.run(&mut g, &[], DT); assert!(near(&g) < 0.5); } i.run(&mut g, &[], 60.0); assert_eq!(state_name(man), "S_JM_CARRIED", "he does not wake up on the shoulder");
+    i.run(&mut g, &[Q], 0.1); i.run(&mut g, &[], 0.1); assert_eq!((ops::with(|o| (o.carries(), o.down())), state_name(me), state_name(man)), ((None, 1), "S_UPRIGHT_IDLE", "S_DEAD")); assert!((0.6..0.9).contains(&near(&g)), "{}", near(&g));
+    i.run(&mut g, &[], 1.0); i.run(&mut g, &[Q], 0.1); i.run(&mut g, &[], 0.7); native::force(me, names::hash("S_EVADE")); i.run(&mut g, &[], 0.1); assert_eq!((ops::with(|o| o.carries()), state_name(man)), (None, "S_DEAD"), "anything else drops him");
+}
+#[test] fn a_thrown_magazine() {
+    let (mut g, _) = start(2); g.at(0, [25.0, 10.0, -4.0]); g.face(0, [1.0, 0.0, 0.0]); g.at(1, [60.0, 10.0, -60.0]); g.face(1, [1.0, 0.0, 0.0]); run(&mut g, 0.5); wv(g.me + 0x17c, [-1.0, 0.0, 0.0]); run(&mut g, 0.1); let looks = |g: &Game, i: usize| -rv(g.men[i].0 + 0x17c)[0];
+    keys(&[H]); run(&mut g, 0.1); keys(&[]); run(&mut g, 0.3); assert!(looks(&g, 0) > 0.99, "not before it lands"); run(&mut g, 2.5); assert!(looks(&g, 0) < -0.5, "he looks where it fell: {}", looks(&g, 0)); assert!(looks(&g, 1) > 0.99, "too far to hear");
+}
