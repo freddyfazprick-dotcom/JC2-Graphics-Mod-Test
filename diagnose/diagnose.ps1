@@ -1,5 +1,5 @@
 # JC2 diagnosis: checks a modded Just Cause 2 install and packs the evidence into one zip. It only reads the game
-# folder; the only thing it writes is the zip (Desktop) and a temporary folder. Works in Windows PowerShell 5.1.
+# folder; the only thing it writes is the zip, in the game folder's JC2-Logs, and a temporary folder. Works in Windows PowerShell 5.1.
 param([string]$Game, [string]$Out)
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -26,7 +26,7 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) "JC2-diagnosis-$stamp"; New-Item -It
 $lines = New-Object System.Collections.Generic.List[string]; $problems = New-Object System.Collections.Generic.List[string]
 function Say($t, $col = 'Gray') { Write-Host $t -ForegroundColor $col; $lines.Add($t) }
 function Bad($t) { Say "  PROBLEM: $t" 'Yellow'; $problems.Add($t) }
-Say "JC2 diagnosis 1.0 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
+Say "JC2 diagnosis 1.1 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
 Say "game: $Game"
 
 # ---- which version of each mod file is installed
@@ -120,8 +120,21 @@ foreach ($s in $scan) {
   $p = Join-Path $Game $s[0]
   if (Test-Path -LiteralPath $p) { Say ("  {0} ({1:yyyy-MM-dd HH:mm})" -f $s[0], (Get-Item -LiteralPath $p).LastWriteTime); foreach ($m in @(Select-String -LiteralPath $p -Pattern $s[1] | Select-Object -Last 8)) { Say ("     " + $m.Line.Trim()) } }
 }
+# a real error box, not the start-up lines that merely mention one
 $j = Join-Path $Game 'JC2Mod.log'
-if ((Test-Path -LiteralPath $j) -and (Select-String -LiteralPath $j -Pattern 'Fatal DirectX error' -Quiet)) { Bad 'the last JC2Mod.log has the "Fatal DirectX error" crash: JC2Mod 1.1.1 (Update 80) names the bad texture and keeps the game running' }
+if (Test-Path -LiteralPath $j) { foreach ($m in @(Select-String -LiteralPath $j -Pattern 'the game shows a message box|TextureGuard: unreadable|FATAL:|FATAL fault|unhandled exception' | Select-Object -First 3)) { Bad ("last run, JC2Mod.log: " + $m.Line.Trim()) } }
+# how the last run ended
+$j = Join-Path $Game 'JC2Launch.log'
+if (Test-Path -LiteralPath $j) {
+  $m = Select-String -LiteralPath $j -Pattern 'game ended \(exit code (\d+)\) after (\d+) s' | Select-Object -Last 1
+  if ($m) {
+    $code = [uint32]$m.Matches[0].Groups[1].Value; $s = $m.Matches[0].Groups[2].Value
+    if ($code -eq [uint32]3489660927) { Bad "the last run FROZE: it stopped responding and was closed after $s s in all" }
+    elseif ($code -ge [uint32]2147483648) { Bad ("the last run CRASHED after {0} s (code 0x{1:X8})" -f $s, $code) }
+  } elseif (Select-String -LiteralPath $j -Pattern 'game started' -Quiet) { Say '  the last run has no end in JC2Launch.log (still running, or the launcher was closed too)' }
+}
+$j = Join-Path $Game 'JC2Launch_hang.txt'
+if (Test-Path -LiteralPath $j) { Say ("  freeze report JC2Launch_hang.txt from {0:yyyy-MM-dd HH:mm}" -f (Get-Item -LiteralPath $j).LastWriteTime) }
 
 # ---- the computer
 if ($isWin) {
@@ -134,7 +147,7 @@ if ($isWin) {
   Say "`nWindows' own record of JC2 crashes (last 14 days):" 'Cyan'
   $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001, 1002; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'JustCause2' } | Select-Object -First 15)
   if (-not $ev) { Say '  none' }
-  foreach ($e in $ev) { Say ("  {0:yyyy-MM-dd HH:mm:ss} id {1}: {2}" -f $e.TimeCreated, $e.Id, (($e.Message -split "`r?`n" | Where-Object { $_ -match 'module|code|offset|P\d+:' } | Select-Object -First 6) -join '; ')) }
+  foreach ($e in $ev) { Say ("  {0:yyyy-MM-dd HH:mm:ss} id {1}: {2}" -f $e.TimeCreated, $e.Id, (($e.Message -split "`r?`n" | Where-Object { $_ -match 'module|code|offset|P\d+:|stopped interacting|hang' } | Select-Object -First 8) -join '; ')) }
 }
 
 # ---- summary, then the zip (user name removed from every text file)
@@ -153,7 +166,8 @@ $list = foreach ($d in @($Game, $dz, $dzp, (P $Game 'JC2Mod' 'plugins'), (Join-P
 # newest crash dump, if it is a small one (they hold parts of the game's memory: keep the zip private)
 $dmp = Get-ChildItem -LiteralPath $Game -File -Filter '*.dmp' | Where-Object { $_.Length -lt 80MB } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if ($dmp) { Copy-Item -LiteralPath $dmp.FullName -Destination $tmp }
-if (-not $Out) { $Out = [Environment]::GetFolderPath('Desktop'); if (-not $Out) { $Out = $here } }
+if (-not $Out) { $Out = Join-Path $Game 'JC2-Logs' }
+New-Item -ItemType Directory -Force $Out | Out-Null
 $zip = Join-Path $Out "JC2-diagnosis-$stamp.zip"
 Compress-Archive -Path (Join-Path $tmp '*') -DestinationPath $zip -Force
-if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $tmp -Recurse -Force; Write-Host "`nSaved: $zip`nSend that one file." -ForegroundColor Green } else { Write-Host "`nCould not make the zip; the files are in $tmp" -ForegroundColor Yellow }
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $tmp -Recurse -Force; if ($isWin -and -not $PSBoundParameters.ContainsKey('Out')) { Start-Process explorer.exe "/select,`"$zip`"" }; Write-Host "`nSaved: $zip`nSend that one file." -ForegroundColor Green } else { Write-Host "`nCould not make the zip; the files are in $tmp" -ForegroundColor Yellow }

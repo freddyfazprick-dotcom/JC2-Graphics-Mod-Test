@@ -16,6 +16,7 @@
  * JC2Launch_failed.txt so JC2FX never tries again, and says so.
  *
  * 1.3: while the game runs, JC2Launch also watches for a freeze and writes a report from outside (see hangwatch.h).
+ * 1.4: when the game ends, the logs of that session are copied to JC2-Logs\<date and time>\ (see sessionlogs.h).
  *
  * Build: zig cc -target x86-windows-gnu -O2 -Wall -Wextra -Werror -municode -Wl,--subsystem,windows -o JC2Launch.exe jc2launch.c -lpsapi
  */
@@ -34,6 +35,7 @@ static void logf_(const char *fmt, ...)
 }
 
 #include "hangwatch.h"
+#include "sessionlogs.h"
 
 /* skip one command-line token (quoted or not) and the spaces after it */
 static const wchar_t *skip_token(const wchar_t *p)
@@ -84,7 +86,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     wcscpy(dir, me); { wchar_t *s = wcsrchr(dir, L'\\'); if (s) *s = 0; }
     swprintf(logp, MAX_PATH + 32, L"%ls\\JC2Launch.log", dir);
     g_log = _wfopen(logp, L"w");
-    logf_("JC2Launch 1.3");
+    logf_("JC2Launch 1.4");
 
     /* the command Steam gave = everything after our own path; without one, start the exe next to us */
     const wchar_t *rest = skip_token(GetCommandLineW());
@@ -162,10 +164,14 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     /* 2. start the game exactly as Steam asked, in its own folder */
     wchar_t gdir[MAX_PATH]; wcscpy(gdir, exe); { wchar_t *s = wcsrchr(gdir, L'\\'); if (s) *s = 0; else wcscpy(gdir, dir); }
     STARTUPINFOW si; PROCESS_INFORMATION pi; ZeroMemory(&si, sizeof si); si.cb = sizeof si; ZeroMemory(&pi, sizeof pi);
-    DWORD code = 1; DWORD t0 = GetTickCount();
+    DWORD code = 1; DWORD t0 = GetTickCount(); BOOL ran = FALSE;
+    SYSTEMTIME started; FILETIME since; GetLocalTime(&started); GetSystemTimeAsFileTime(&since);
+    {   /* JC2FX.log can start a few seconds before the relaunch: take 60 s of margin */
+        ULARGE_INTEGER u; u.LowPart = since.dwLowDateTime; u.HighPart = since.dwHighDateTime; u.QuadPart -= 600000000ULL; since.dwLowDateTime = u.LowPart; since.dwHighDateTime = u.HighPart;
+    }
     SetEnvironmentVariableW(L"JC2LAUNCH_WATCH", L"1");          /* JC2Mod 1.2.3 leaves hang dumps to us */
     if (CreateProcessW(NULL, cmd, NULL, NULL, FALSE, 0, NULL, gdir, &si, &pi)) {
-        logf_("game started (process %lu)", pi.dwProcessId);
+        ran = TRUE; logf_("game started (process %lu)", pi.dwProcessId);
         hang_wait(pi.hProcess, pi.dwProcessId, dir);
         WaitForSingleObject(pi.hProcess, INFINITE);
         GetExitCodeProcess(pi.hProcess, &code);
@@ -198,6 +204,15 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
             if (!ok) Sleep(100);
         }
         logf_(ok ? "exe header restored (Steam finds its own file next launch)" : "could not restore the exe header - Steam will simply replace the exe next launch");
+    }
+    if (ran) {                                  /* the launcher's own log goes last, when it is complete */
+        wchar_t to[MAX_PATH + 64], b[MAX_PATH * 2]; int n = collect_logs(dir, &started, &since, to, MAX_PATH + 64);
+        if (to[0]) {
+            logf_("session logs: %d files copied to %ls", n, to);
+            if (g_log) fclose(g_log);
+            g_log = NULL;
+            swprintf(b, MAX_PATH * 2, L"%ls\\JC2Launch.log", to); CopyFileW(logp, b, FALSE);
+        }
     }
     if (g_log) fclose(g_log);
     return (int)code;

@@ -124,7 +124,7 @@ static void hw_report(const wchar_t *dir, DWORD pid, int hung, DWORD upS)
     FILE *f = _wfopen(path, L"w");
     if (f) {
         SYSTEMTIME st; GetLocalTime(&st);
-        fprintf(f, "JC2Launch 1.3 hang report, %04d-%02d-%02d %02d:%02d:%02d\nThe game was not responding for %d s, %lu s after its start. %d threads, %d modules.\n"
+        fprintf(f, "JC2Launch hang report, %04d-%02d-%02d %02d:%02d:%02d\nThe game was not responding for %d s, %lu s after its start. %d threads, %d modules.\n"
                    "Under each thread: where it is, then the return addresses on its stack (newest first; some can be old).\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, hung, (unsigned long)upS, nb, nm);
         for (int i = 0; i < nb; i++) {

@@ -7,7 +7,7 @@ history. This repository keeps the rest:
 
 - **JC2Mod** (`jc2mod/`): a Rust hook framework with the gameplay mods. JC2FX asks it for the game's lights and time.
 - **JC2Launch** (`jc2launch/`): starts the game with 4 GB of address space, and writes a report from outside when the
-  game freezes (`hangwatch.h`).
+  game freezes (`hangwatch.h`). Copies each session's logs to `JC2-Logs\<date and time>\` (`sessionlogs.h`).
 - **Engine remaster tools** (`tools/`): Python tools that read and patch JC2's own data:
   - archives: `.tab/.arc`, SARC containers
   - property files, including the PCBB format
