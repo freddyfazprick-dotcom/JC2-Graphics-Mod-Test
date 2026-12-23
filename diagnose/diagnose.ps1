@@ -1,5 +1,5 @@
-# JC2 diagnosis: checks a modded Just Cause 2 install and packs the evidence into one zip. It only reads the game
-# folder; the only thing it writes is the zip, in the game folder's JC2-Logs, and a temporary folder. Works in Windows PowerShell 5.1.
+# JC2 diagnosis: checks a modded Just Cause 2 install and puts the evidence in one folder, JC2-Logs\diagnosis-<time> in the
+# game folder. That folder is the only thing it writes. Works in Windows PowerShell 5.1.
 param([string]$Game, [string]$Out)
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -21,12 +21,12 @@ if (-not $Game) {
   if (-not $Game) { $Game = (Read-Host 'Just Cause 2 was not found. Paste the game folder path').Trim('"') }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $Game 'JustCause2.exe'))) { Write-Host "No JustCause2.exe in $Game - stopping." -ForegroundColor Red; exit 1 }
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$tmp = Join-Path ([IO.Path]::GetTempPath()) "JC2-diagnosis-$stamp"; New-Item -ItemType Directory $tmp | Out-Null
+if (-not $Out) { $Out = Join-Path $Game 'JC2-Logs' }
+$tmp = Join-Path $Out "diagnosis-$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')"; New-Item -ItemType Directory -Force $tmp | Out-Null
 $lines = New-Object System.Collections.Generic.List[string]; $problems = New-Object System.Collections.Generic.List[string]
 function Say($t, $col = 'Gray') { Write-Host $t -ForegroundColor $col; $lines.Add($t) }
 function Bad($t) { Say "  PROBLEM: $t" 'Yellow'; $problems.Add($t) }
-Say "JC2 diagnosis 1.1 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
+Say "JC2 diagnosis 1.2 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
 Say "game: $Game"
 
 # ---- which version of each mod file is installed
@@ -150,9 +150,9 @@ if ($isWin) {
   foreach ($e in $ev) { Say ("  {0:yyyy-MM-dd HH:mm:ss} id {1}: {2}" -f $e.TimeCreated, $e.Id, (($e.Message -split "`r?`n" | Where-Object { $_ -match 'module|code|offset|P\d+:|stopped interacting|hang' } | Select-Object -First 8) -join '; ')) }
 }
 
-# ---- summary, then the zip (user name removed from every text file)
+# ---- summary, then the files (user name removed from every text file)
 Say "`n================ RESULT ================" 'Cyan'
-if ($problems.Count) { $k = 0; foreach ($x in $problems) { $k++; Say "  $k. $x" 'Yellow' } } else { Say '  nothing obviously wrong found; the logs in the zip will tell more' 'Green' }
+if ($problems.Count) { $k = 0; foreach ($x in $problems) { $k++; Say "  $k. $x" 'Yellow' } } else { Say '  nothing obviously wrong found; the logs will tell more' 'Green' }
 $user = [Environment]::UserName
 function Clean($t) { if ($user -and $user.Length -gt 2) { [regex]::Replace($t, [regex]::Escape($user), '<user>', 'IgnoreCase') } else { $t } }
 [IO.File]::WriteAllText((Join-Path $tmp 'DIAGNOSIS.txt'), (Clean ($lines -join "`r`n")))
@@ -163,11 +163,8 @@ foreach ($f in Get-ChildItem -LiteralPath $Game -File | Where-Object { $_.Extens
 foreach ($f in @($man, (P $Game 'JC2Pack' 'JC2Pack.log'))) { if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination (Join-Path $tmp ('JC2Pack_' + [IO.Path]::GetFileName($f))) } }
 $list = foreach ($d in @($Game, $dz, $dzp, (P $Game 'JC2Mod' 'plugins'), (Join-Path $Game 'JC2Remaster'))) { if (Test-Path -LiteralPath $d) { foreach ($f in Get-ChildItem -LiteralPath $d -File) { "{0}`t{1}`t{2:yyyy-MM-dd HH:mm:ss}" -f $f.FullName.Substring($Game.Length).TrimStart($sep), $f.Length, $f.LastWriteTime } } }
 [IO.File]::WriteAllLines((Join-Path $tmp 'files.txt'), [string[]]@($list))
-# newest crash dump, if it is a small one (they hold parts of the game's memory: keep the zip private)
+# newest crash dump, if it is a small one (they hold parts of the game's memory: keep it private)
 $dmp = Get-ChildItem -LiteralPath $Game -File -Filter '*.dmp' | Where-Object { $_.Length -lt 80MB } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if ($dmp) { Copy-Item -LiteralPath $dmp.FullName -Destination $tmp }
-if (-not $Out) { $Out = Join-Path $Game 'JC2-Logs' }
-New-Item -ItemType Directory -Force $Out | Out-Null
-$zip = Join-Path $Out "JC2-diagnosis-$stamp.zip"
-Compress-Archive -Path (Join-Path $tmp '*') -DestinationPath $zip -Force
-if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $tmp -Recurse -Force; if ($isWin -and -not $PSBoundParameters.ContainsKey('Out')) { Start-Process explorer.exe "/select,`"$zip`"" }; Write-Host "`nSaved: $zip`nSend that one file." -ForegroundColor Green } else { Write-Host "`nCould not make the zip; the files are in $tmp" -ForegroundColor Yellow }
+Write-Host "`nSaved in the folder: $tmp`nSend the files in it." -ForegroundColor Green
+if ($isWin) { Start-Process explorer.exe "`"$tmp`"" }
