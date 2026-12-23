@@ -1,5 +1,5 @@
 # JC2 diagnosis: checks a modded Just Cause 2 install and puts the evidence in one folder, JC2-Logs\diagnosis-<time> in the
-# game folder. That folder is the only thing it writes. Works in Windows PowerShell 5.1.
+# game folder. That folder is the only thing it writes; it erases its own older ones (and the zips it made before 1.2). Works in Windows PowerShell 5.1.
 param([string]$Game, [string]$Out)
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -23,10 +23,13 @@ if (-not $Game) {
 if (-not (Test-Path -LiteralPath (Join-Path $Game 'JustCause2.exe'))) { Write-Host "No JustCause2.exe in $Game - stopping." -ForegroundColor Red; exit 1 }
 if (-not $Out) { $Out = Join-Path $Game 'JC2-Logs' }
 $tmp = Join-Path $Out "diagnosis-$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')"; New-Item -ItemType Directory -Force $tmp | Out-Null
+foreach ($o in Get-ChildItem -LiteralPath $Out) {
+  if ($o.FullName -ne (Get-Item -LiteralPath $tmp).FullName -and (($o.PSIsContainer -and $o.Name -match '^diagnosis-\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$') -or (-not $o.PSIsContainer -and $o.Name -match '^JC2-diagnosis-.*\.zip$'))) { Remove-Item -LiteralPath $o.FullName -Recurse -Force }
+}
 $lines = New-Object System.Collections.Generic.List[string]; $problems = New-Object System.Collections.Generic.List[string]
 function Say($t, $col = 'Gray') { Write-Host $t -ForegroundColor $col; $lines.Add($t) }
 function Bad($t) { Say "  PROBLEM: $t" 'Yellow'; $problems.Add($t) }
-Say "JC2 diagnosis 1.2 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
+Say "JC2 diagnosis 1.3 - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
 Say "game: $Game"
 
 # ---- which version of each mod file is installed

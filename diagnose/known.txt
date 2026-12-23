@@ -117,3 +117,12 @@ jc2mod.dll|5358d0e6d93d7b3ab495bd64afa83ec74dce6998|Update 81
 dxgi.dll|56dad8ecd1d548c66b9b8b0ae3ec44bf061a7764|Update 81
 jc2mod.dll|983c203c0f8ff5065794a4ad6144e896c0e062a7|Update 82
 general.blz|24ed87a832a6109b3dfa03f536bb621b5867837b|Update 83
+dx10_shaders_f.shader_bundle|88a4636e453b6b42388f0213370de70e311b6c97|Update 84
+jc2mod.dll|50b5a358edab90b7e70b1d0ca0c8efdcaec4c7d9|Update 84
+dxgi.dll|893face99802899fe5eec015e0bf1a7a28ea4d56|Update 84
+dxgi.dll|47187c438a3ea5c208c5a1579375fd7573e44076|Update 85
+jc2mod.dll|7cd424d6d1b22a1a6dc2f2ba8a2eb87012a8acfa|Update 86
+jc2launch.exe|06d1702ae1ce237c9962df22bbad3818a78534d0|Update 86
+jc2launch.exe|485f1c905740615d44a78afe1e9deb8265e9dd56|Update 87
+dxgi.dll|4c0513511dae3b2c630d6bc79badefaedbad1551|Update 88
+jc2launch.exe|6db0e4ee432b1680b137bd715b5336e8d95113e6|Update 88

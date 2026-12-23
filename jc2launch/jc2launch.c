@@ -17,6 +17,7 @@
  *
  * 1.3: while the game runs, JC2Launch also watches for a freeze and writes a report from outside (see hangwatch.h).
  * 1.4: when the game ends, the logs of that session are copied to JC2-Logs\<date and time>\ (see sessionlogs.h).
+ * 1.5: old logs erase themselves: at every start, and in JC2-Logs.
  *
  * Build: zig cc -target x86-windows-gnu -O2 -Wall -Wextra -Werror -municode -Wl,--subsystem,windows -o JC2Launch.exe jc2launch.c -lpsapi
  */
@@ -85,15 +86,17 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     GetModuleFileNameW(NULL, me, MAX_PATH);
     wcscpy(dir, me); { wchar_t *s = wcsrchr(dir, L'\\'); if (s) *s = 0; }
     swprintf(logp, MAX_PATH + 32, L"%ls\\JC2Launch.log", dir);
-    g_log = _wfopen(logp, L"w");
-    logf_("JC2Launch 1.4");
-
     /* the command Steam gave = everything after our own path; without one, start the exe next to us */
     const wchar_t *rest = skip_token(GetCommandLineW());
+    int unpatch = wcsncmp(rest, L"--unpatch", 9) == 0;
+    int rescued = unpatch ? 0 : rescue_logs(dir, logp);        /* 1.5: before the old log is overwritten */
+    g_log = _wfopen(logp, unpatch ? L"a" : L"w");
+    logf_("JC2Launch 1.5");
+    if (rescued) logf_("the last session's logs had not been copied (PC or launcher went down?) - saved %d files in JC2-Logs", rescued);
     int relaunch = 0;
     /* 1.2: "--unpatch" / "--unpatch-after <pid>": clear a 4 GB bit left in Steam's exe (a game killed before JC2Launch
        could restore it). Steam starting an already-patched exe makes its copy protection check it slowly (90-100 s). */
-    if (wcsncmp(rest, L"--unpatch", 9) == 0) {
+    if (unpatch) {
         if (wcsncmp(rest, L"--unpatch-after ", 16) == 0) {
             DWORD pid = (DWORD)wcstoul(rest + 16, NULL, 10);
             HANDLE ph = OpenProcess(SYNCHRONIZE, FALSE, pid);
@@ -169,6 +172,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cl, int show)
     {   /* JC2FX.log can start a few seconds before the relaunch: take 60 s of margin */
         ULARGE_INTEGER u; u.LowPart = since.dwLowDateTime; u.HighPart = since.dwHighDateTime; u.QuadPart -= 600000000ULL; since.dwLowDateTime = u.LowPart; since.dwHighDateTime = u.HighPart;
     }
+    erase_old_logs(dir);
     SetEnvironmentVariableW(L"JC2LAUNCH_WATCH", L"1");          /* JC2Mod 1.2.3 leaves hang dumps to us */
     if (CreateProcessW(NULL, cmd, NULL, NULL, FALSE, 0, NULL, gdir, &si, &pi)) {
         ran = TRUE; logf_("game started (process %lu)", pi.dwProcessId);
