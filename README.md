@@ -1,6 +1,7 @@
 # JC2 Graphics Mod Test
 
-Source code for a personal Just Cause 2 remaster (Steam, DX10, 32-bit). 
+Source code for a personal Just Cause 2 remaster (Steam, DX10, 32-bit).
+
 **JC2FX moved.** The graphics renderer (`dxgi.dll`) now lives in the [path tracing project](https://github.com/freddyfazprick-dotcom/JC2PathTracing-NoRTX_RemixFork/tree/main/jc2fx), with its
 history. This repository keeps the rest:
 
