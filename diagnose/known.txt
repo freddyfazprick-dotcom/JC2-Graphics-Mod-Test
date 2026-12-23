@@ -139,3 +139,9 @@ animations.blz|4ef5a665973efc52fbab0b7bd7f7daead69e7f51|Update 92
 basestatemachine.afsm|ac73e6b63f3e7d860213696b7332175d8956da2f|Update 92
 kc001_base.asb|c02fb677af9951e35f4f32ce277e359e46deaae4|Update 92
 npc_combat_base.afsm|f1cefcea8711d9ed3a62036f6a3b97851f69a5e8|Update 92
+dxgi.dll|8f29c07a70bb1a996a649ce064a693bf728ec423|Update 93
+jc2mod.dll|1beeed905d022d103f7cda5497ae451f0c40d01c|Update 93
+animations.blz|dc6dc01742ffa306163e6f37fb3a3ba8c8e85734|Update 93
+basestatemachine.afsm|c9737a66ac7b4ce8e62a2df5a782f0c5a93cf4f6|Update 93
+kc001_base.asb|d9a42027d49c16e9d55784f0db2d5bb7205cdf99|Update 93
+npc_combat_base.afsm|70db967c6bf61cffdd997b369022cec665b47965|Update 93
