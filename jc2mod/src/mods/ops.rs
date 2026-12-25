@@ -7,6 +7,7 @@
 use crate::actor::Actor;
 use crate::adrenaline::{self, Rush};
 use crate::base::{Base, Job};
+use crate::climb::Kind as ClimbKind;
 use crate::config::Config;
 use crate::controls::{self, Cmd, Key};
 use crate::cqc::{Cqc, Do, Foe, In, Pose};
@@ -325,12 +326,12 @@ impl Ops {
         let phase = self.seen.heat.mode; if phase != self.phase { let was = std::mem::replace(&mut self.phase, phase);
             if phase == Phase::Pursuit as u32 && was == Phase::Calm as u32 { self.hear(Event::Spotted); } if phase == Phase::Hot as u32 && was != Phase::Calm as u32 { self.hear(Event::Escaped); if self.dice.chance(0.12 + 0.02 * self.fame.rank() as f32) { if let Some((id, f)) = self.seen.list.iter().find(|c| c.flags & F_THREAT != 0).map(|c| (c.id, c.faction)) { self.grudge(id, f, Grudge::LostHim); } } } }
         let front = super::aim::game_in_front() && !MENU_OPEN.load(Ordering::Relaxed); let now = TICK_KEYS.map(|k| front && controls::down(k)); let edge = |o: &Ops, i: usize| now[i] && !o.keys[i];
-        let ground = alive && !rides && matches!(self.stance, Stance::Stand | Stance::Crouch); let mut foes = self.around(); for f in &mut foes { f.down = self.down.contains_key(&f.id); }
+        let climbs = self.moves.climbs(); let ground = alive && !rides && !climbs && matches!(self.stance, Stance::Stand | Stance::Crouch) && body::grounded(me.0); let mut foes = self.around(); for f in &mut foes { f.down = self.down.contains_key(&f.id); }
         // the keys that share a meaning with the game's own
         let busy = self.cqc.busy() || self.carry.is_some(); let gave = foes.iter().filter(|f| self.cqc.gave_up(f.id) && f.dist < 4.0).min_by(|a, b| a.dist.total_cmp(&b.dist)).map(|f| f.id);
         let foe = on(Part::Cqc) && ground && foes.iter().any(|f| !f.down && f.dist < 1.7 && f.rise.abs() < 1.2 && f.ahead > 0.35 && self.seen.list.iter().any(|c| c.id == f.id && c.flags & (F_HOSTILE | F_THREAT) != 0));
-        let (mut cmds, fist) = controls::meet(input, controls::Now { foot: alive && !rides && front && (ground || self.stance == Stance::Prone), low: self.stance == Stance::Crouch, prone: self.stance == Stance::Prone, moving: moves::stick(me) > 0.3, aiming: police::aiming(), both: super::aim::both(), busy, foe,
-            ask: gave.is_some() || self.sleeper().is_some(), moves: on(Part::Movement) }, self.moves.low());
+        let (mut cmds, fist) = controls::meet(input, controls::Now { foot: alive && !rides && front && (ground || climbs || self.stance == Stance::Prone), low: self.stance == Stance::Crouch, prone: self.stance == Stance::Prone, moving: moves::stick(me) > 0.3, aiming: police::aiming(), both: super::aim::both(), busy, foe,
+            ask: gave.is_some() || self.sleeper().is_some(), moves: on(Part::Movement), edge: ground && !police::aiming() && self.moves.edge().is_some(), hangs: climbs }, self.moves.low());
         // one key, one meaning: with someone in his arms the stance keys let go
         if edge(self, 2) && on(Part::Movement) { cmds.push(Cmd::Lie); } let let_go = busy && cmds.iter().any(|c| matches!(c, Cmd::Stance | Cmd::Lie)); if busy { cmds.clear(); }
         if alive && on(Part::Adrenaline) { let (h, began) = self.rush.step(health, full, 0.25 * self.base.power(4), dt, &mut self.dice); if let Some(h) = h { me.set_health(h.min(full)); } if began { self.rushed(); } }
@@ -344,7 +345,7 @@ impl Ops {
         // someone who gave up can be asked without holding him; a sleeping man is picked up with the same key
         let mut pick = edge(self, 1) && !self.cqc.busy(); if let (true, Some(id), None) = (pick, gave, self.carry) { self.ask(id); pick = false; }
         if on(Part::Cqc) || self.carry.is_some() { let strike = (now[0] || fist) && self.carry.is_some_and(|c| c.1 > 0.5); self.carrying(me, pick && (ground || self.carry.is_some()), let_go || strike || !alive, dt); }
-        if on(Part::Movement) && alive && !rides { for c in cmds { if self.moves.obey(me, c, self.stance) { self.tell("Lying down and diving need the files of the dropzone folder"); } } self.moves.tick(me, input, moved, way, dt); self.tackle(me, &foes); } else { self.moves.stop(); }
+        if on(Part::Movement) && alive && !rides { for c in cmds { if self.moves.obey(me, c, self.stance) { self.tell("Lying down, diving and climbing need the files of the dropzone folder"); } } self.moves.tick(me, input, moved, way, dt); self.tackle(me, &foes); } else { self.moves.stop(me); }
         self.noise(edge(self, 4) && ground, dt);
         self.sleepers(me, dt, now[3]);
         self.keys = now;
@@ -374,6 +375,7 @@ impl Ops {
             let gave = self.seen.list.iter().any(|m| self.cqc.gave_up(m.id) && m.dist < 4.0);
             let foe = self.seen.list.iter().filter(|m| m.flags & (F_HOSTILE | F_THREAT) != 0 && m.dist < 1.9).min_by(|a, b| a.dist.total_cmp(&b.dist)).filter(|m| { let w = sub(m.pos, self.me); w[0] * self.dir[0] + w[2] * self.dir[2] > 0.0 });
             if self.sleeper().is_some() { format!("[{q}] pick up{}", if home { format!("   hold [{e}] send to Mother Base") } else { String::new() }) } else if gave { format!("[{q}] interrogate   hold [{x}] grab") } else if foe.is_some() && on(Part::Cqc) { format!("[{x}] strike   hold [{x}] grab") }
+            else if self.moves.hangs() { format!("[{}] or forward: climb up   [{c_}] let go", k(Key::Dive)) } else if let Some(e) = self.moves.edge() { format!("[{}] {}", k(Key::Dive), match e { ClimbKind::Vault => "vault", ClimbKind::Mount | ClimbKind::Climb => "climb", ClimbKind::Hang => "jump up to the edge" }) }
             else if self.stance == Stance::Prone { format!("[{c_}] get up   [{}] + left / right: roll", k(Key::Dive)) } else { String::new() } };
         if hints && !hint.is_empty() { c.label(MIDDLE, 0.0, 905.0, 20.0, WHITE, &hint); }
         if self.use_for > 0.05 { c.bar(MIDDLE, -110.0, 935.0, 220.0, 6.0, self.use_for / (2.2 - 1.4 * self.base.power(2)), GREEN); }

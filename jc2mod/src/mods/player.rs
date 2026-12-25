@@ -21,9 +21,28 @@ const STATES: [(usize, Stance); 18] = [
 ];
 
 /// The states this mod adds to the player's state machine (tools/jc2_moves.py).
-const OWN: [(u32, Stance); 9] = [(hash("S_CROUCH_WALK"), Stance::Crouch), (hash("S_CROUCH_STRAFE"), Stance::Crouch),
+const OWN: [(u32, Stance); 17] = [(hash("S_CROUCH_WALK"), Stance::Crouch), (hash("S_CROUCH_STRAFE"), Stance::Crouch),
     (hash("S_JM_PRONE_DOWN"), Stance::Prone), (hash("S_JM_PRONE"), Stance::Prone), (hash("S_JM_CRAWL"), Stance::Prone), (hash("S_JM_PRONE_UP"), Stance::Prone),
-    (hash("S_JM_DIVE"), Stance::Prone), (hash("S_JM_ROLL_LEFT"), Stance::Prone), (hash("S_JM_ROLL_RIGHT"), Stance::Prone)];
+    (hash("S_JM_DIVE"), Stance::Prone), (hash("S_JM_ROLL_LEFT"), Stance::Prone), (hash("S_JM_ROLL_RIGHT"), Stance::Prone),
+    (hash("S_JM_VAULT"), Stance::Hang), (hash("S_JM_MOUNT"), Stance::Hang), (hash("S_JM_CLIMB"), Stance::Hang), (hash("S_JM_REACH"), Stance::Hang), (hash("S_JM_HANG"), Stance::Hang), (hash("S_JM_HANG_LEFT"), Stance::Hang), (hash("S_JM_HANG_RIGHT"), Stance::Hang),
+    (hash("S_JM_PULL"), Stance::Hang)];
+/// The states in which he has the ground under his feet. In all others (ladders, vehicle roofs, the grapple, falling) the keys are the game's.
+const GROUND: [u32; 57] = [
+    hash("S_UPRIGHT_IDLE"), hash("S_UPRIGHT_BASIC_NAVIGATION"), hash("S_UPRIGHT_IDLE_VARIED"), hash("S_UPRIGHT_ROTATE_CCW"), hash("S_UPRIGHT_ROTATE_CCW_INTERUPT"), hash("S_UPRIGHT_ROTATE_CW"),
+    hash("S_UPRIGHT_ROTATE_CW_INTERUPT"), hash("S_UPRIGHT_START"), hash("S_UPRIGHT_STOP"), hash("S_UPRIGHT_STRAFE"), hash("S_UPRIGHT_TURN_180"), hash("S_CROUCH"), hash("S_DOWN_TO_CROUCH"),
+    hash("S_UP_FROM_CROUCH"), hash("S_CROUCH_WALK"), hash("S_CROUCH_STRAFE"), hash("S_CROUCHING"), hash("S_RUN_STRAFE_LEFT_TURN"), hash("S_RUN_STRAFE_LEFT_TURN_INTERRUPT"),
+    hash("S_RUN_STRAFE_RIGHT_TURN"), hash("S_RUN_STRAFE_RIGHT_TURN_INTERRUPT"), hash("S_STRAFE_STOP_CCW"), hash("S_STRAFE_STOP_CW"), hash("S_STEP_BACKWARD"), hash("S_DASH"), hash("S_DASH_STOP"),
+    hash("S_INSTANT_DASH"), hash("S_JUMP_LAND"), hash("S_JUMP_LAND_HEAVY"), hash("S_JUMP_LAND_INTERRUPT"), hash("S_JUMP_RUNNING_LAND"), hash("S_JUMP_RUNNING_LAND_INTERRUPT"), hash("S_LANDING_HARD"),
+    hash("S_LANDING_ROLL"), hash("S_EVADE"), hash("S_EVADE_INTERRUPT"), hash("S_CLOSE_COMBAT_KICK"), hash("S_CLOSE_COMBAT_RUNNING_KICK"), hash("S_HITREACT_STUMBLE_BACKWARD"),
+    hash("S_HITREACT_STUMBLE_FORWARD"), hash("S_HITREACT_STUMBLE_LEFT"), hash("S_HITREACT_STUMBLE_RIGHT"), hash("S_HITREACT_STUMBLE_HEAD"), hash("S_HITREACT_GET_UP"),
+    hash("S_HITREACT_GET_UP_BLENDIN"), hash("S_JM_JAB"), hash("S_JM_CROSS"), hash("S_JM_ELBOW"), hash("S_JM_GRAB"), hash("S_JM_HOLD"), hash("S_JM_HOLD_WALK"), hash("S_JM_CHOKE"), hash("S_JM_THROW"),
+    hash("S_JM_SLAM"), hash("S_JM_CARRY"), hash("S_JM_CARRY_WALK"), hash("S_JM_PRONE_UP"),];
+/// Falling without a parachute.
+const FALLS: [u32; 9] = [
+    hash("S_FALL"), hash("S_JUMP_FLIGHT_SPRINT_FORWARD"), hash("S_JUMP_FLIGHT_STANDING"), hash("S_JUMP_TO_FALL_TRANSITION"), hash("S_HANG_TO_FALL"), hash("S_REELED_RELEASE_TO_FALL"),
+    hash("S_REELED_IN_RELEASE_DROP"), hash("S_LADDER_DROP_TO_FALL"), hash("S_STUNT_FALL"),];
+pub fn grounded(person: usize) -> bool { state(person).is_some_and(|s| GROUND.contains(&s)) }
+pub fn falls(person: usize) -> bool { state(person).is_some_and(|s| FALLS.contains(&s)) }
 
 /// Id of the animation state that runs.
 pub fn state(person: usize) -> Option<u32> {
@@ -34,7 +53,7 @@ pub fn state(person: usize) -> Option<u32> {
 pub fn stance(person: usize, rides: bool) -> Stance {
     let now = state(person);
     let of = STATES.iter().find(|s| now.is_some() && u(s.0) == now).map(|s| s.1).or_else(|| OWN.iter().find(|s| now == Some(s.0)).map(|s| s.1));
-    match of { Some(Stance::Cover) if rides => Stance::Cover, _ if rides => Stance::Ride, Some(s) => s, None => Stance::Stand }
+    match of { Some(Stance::Cover) if rides => Stance::Cover, _ if rides => Stance::Ride, Some(s) => s, None if falls(person) => Stance::Air, None => Stance::Stand }
 }
 fn clock() -> Option<usize> { p(CLOCK).map(|c| c + 4).filter(|&c| f(c + 0x10).is_some_and(|v| v > 0.0 && v < 100_000.0)) }
 pub fn shot_lately(person: usize) -> bool {

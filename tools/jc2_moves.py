@@ -114,6 +114,9 @@ def player(m):
     # close combat; JC2Mod says when
     let_go = t('T_JM_RELEASE', 'ACT_JM_RELEASE', 'S_UPRIGHT_IDLE'); kick = m.list('S_CLOSE_COMBAT_KICK')
     for s in ('JAB', 'CROSS', 'ELBOW', 'GRAB', 'CHOKE', 'THROW', 'SLAM'): m.state('S_JM_' + s, 'S_CLOSE_COMBAT_KICK', kick)
+    # walls and edges: JC2Mod moves him and picks every next state, so only its own signal leads out
+    for s in ('VAULT', 'MOUNT', 'CLIMB', 'REACH', 'PULL'): m.state('S_JM_' + s, 'S_DOWN_TO_CROUCH', [let_go])
+    for s in ('HANG', 'HANG_LEFT', 'HANG_RIGHT'): m.state('S_JM_' + s, 'S_CROUCH', [let_go])
     m.state('S_JM_HOLD', 'S_CROUCH', [let_go, 'T_FALL', 'T_SWIM_ENTER_WATER_UPDATE', t('T_JM_HOLD_TO_WALK', 'ACT_UPDATE', 'S_JM_HOLD_WALK', MOVE)])
     m.state('S_JM_HOLD_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', [let_go, 'T_FALL', 'T_SWIM_ENTER_WATER_UPDATE', t('T_JM_HOLD_REST', 'ACT_UPDATE', 'S_JM_HOLD', STILL), t('T_JM_HOLD_NONE', 'ACT_NONE', 'S_JM_HOLD'), t('T_JM_HOLD_STOP', 'ACT_UPRIGHT_STOP', 'S_JM_HOLD'), t('T_JM_HOLD_ON', 'ACT_NAVIGATE', 'S_JM_HOLD_WALK')],
             SPEED=1.15, BASE_SPEED=.5, WALK_AT=.8, RUN_AT=1.13)
@@ -133,6 +136,8 @@ def clips(a):
     a.add('S_JM_CRAWL', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_prone_', 'jm_prone_idle'), blend=.25, out=.25, sound=False); a.add('S_JM_PRONE_UP', 'S_DOWN_TO_CROUCH', 'jm_prone_up', blend=.15, end=.1)
     a.add('S_JM_DIVE', 'S_DOWN_TO_CROUCH', 'jm_dive', blend=.08, end=.08)
     for s in ('left', 'right'): a.add('S_JM_ROLL_' + s.upper(), 'S_DOWN_TO_CROUCH', 'jm_roll_' + s, blend=.08, end=.08)
+    for s, b in (('vault', .08), ('mount', .08), ('climb', .10), ('reach', .10), ('pull', .10)): a.add('S_JM_' + s.upper(), 'S_DOWN_TO_CROUCH', 'jm_' + s, blend=b, end=0)
+    for s in ('hang', 'hang_left', 'hang_right'): a.add('S_JM_' + s.upper(), 'S_CROUCH', 'jm_' + s, blend=.15)
     a.add('S_JM_CARRY', 'S_CROUCH', 'jm_carry_idle', blend=.25); a.add('S_JM_CARRY_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_carry_', 'jm_carry_idle'), blend=.25, out=.25)
     for s, end in (('jab', .12), ('cross', .14), ('elbow', .15), ('grab', .05), ('choke', .3), ('throw', .2), ('slam', .2)): a.add('S_JM_' + s.upper(), 'S_CLOSE_COMBAT_KICK', 'jm_cqc_' + s, blend=.08 if s in ('jab', 'cross') else .12, end=end, sound=s in ('jab', 'cross', 'elbow'))
     a.add('S_JM_HOLD', 'S_CROUCH', 'jm_cqc_hold_idle', blend=.15); a.add('S_JM_HOLD_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_cqc_hold_', 'jm_cqc_hold_idle'), blend=.2, out=.2)

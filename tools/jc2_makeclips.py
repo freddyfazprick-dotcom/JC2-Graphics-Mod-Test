@@ -178,6 +178,29 @@ class Maker:
         L = dict(hips=(.17, 1.60, -.40), yaw=180, pitch=112, cpitch=26, hpitch=165, hyaw=8, fl=(.10, .82, -.05), fr=(.25, .80, -.03), fly=180, fry=180, flp=50, frp=55, kl=(0, .3, 1), kr=(0, .3, 1), hl=(.06, .72, -.78), hr=(.30, .70, -.80), el=(-.4, 0, -1), er=(.4, 0, -1))
         self.save('jm_carried', rig(sk, [(0, L), (.5, dict(hips=(.17, 1.592, -.40), hl=(.07, .71, -.76), hr=(.29, .69, -.82), hyaw=-6, fl=(.10, .81, -.03), fr=(.25, .79, -.05))), (1, L)], 1.0), like='cr_idle')
 
+    def climb(self):
+        """Over a wall, onto it, up to an edge and along it. No clip travels: JC2Mod draws the path (climb.rs, way()).
+        Heights and distances of the hands follow from that path: the edge is where the hands are."""
+        sk = self.sk; run = dict(hips=(0, .90, 0), pitch=8, fl=(.11, .10, .24), fr=(-.11, .16, -.30), frp=35, hl=(.24, 1.00, -.10), hr=(-.24, 1.10, .28)); one = 'crouch_dn'
+        stand = dict(hips=(0, .90, 0), yaw=0, pitch=4, roll=0, cpitch=2, croll=0, hpitch=0, fl=(.12, .10, .06), flp=0, fr=(-.12, .10, -.10), frp=5, kl=(.15, 0, 1), kr=(-.15, 0, 1), hl=(.25, .94, .10), hr=(-.25, .94, .08), el=(.5, -.2, -1), er=(-.5, -.2, -1))
+        def hands(up, ahead, w=.22): return dict(hl=(w, up, ahead), hr=(-w, up, ahead))
+        up = dict(hips=(0, .74, .02), pitch=38, cpitch=6, hpitch=5, fr=(-.14, .26, .20), frp=0, kr=(-.35, .3, 1), fl=(.12, .16, -.36), flp=55, **hands(.30, .42, .26))        # one foot on top, the other follows
+        self.save('jm_vault', rig(sk, [(0, run), (.30, dict(hips=(0, .84, .02), pitch=26, cpitch=6, fl=(.11, .13, -.28), flp=50, fr=(-.15, .42, .22), frp=0, hl=(.24, .65, .44), hr=(-.27, 1.06, .34))),
+                                       (.55, dict(hips=(-.05, .93, -.02), pitch=44, roll=-14, cpitch=0, fl=(-.02, .66, -.34), flp=50, fr=(-.24, .64, .14), frp=10, hl=(.25, .46, -.06), hr=(-.34, 1.12, .30))),
+                                       (.78, dict(hips=(-.02, .94, 0), pitch=18, roll=-4, fl=(.08, .46, -.08), flp=25, fr=(-.13, .24, .34), frp=-10, hl=(.30, .92, -.26), hr=(-.32, 1.10, .20))), (1, dict(hips=(0, .84, 0), pitch=12, roll=0, fl=(.11, .15, -.24), flp=35, fr=(-.12, .10, .20), frp=0, hl=(.27, .98, .14), hr=(-.27, 1.0, .02)))], .75), like=one)
+        self.save('jm_mount', rig(sk, [(0, run), (.35, dict(hips=(0, .88, .0), pitch=30, cpitch=6, fl=(.11, .16, -.26), flp=50, fr=(-.16, .46, .20), frp=0, kr=(-.35, .3, 1), **hands(.72, .42))), (.70, up), (1, stand)], .80), like=one)
+        press = dict(hips=(0, .92, -.06), pitch=24, cpitch=8, hpitch=0, fl=(.12, .12, .10), flp=35, fr=(-.17, .46, .17), frp=20, kr=(-.5, .4, 1), el=(.8, .2, -1), er=(-.8, .2, -1))
+        self.save('jm_climb', rig(sk, [(0, {**run, 'hips': (0, .80, 0), 'pitch': 14}), (.20, dict(hips=(0, .97, -.02), pitch=4, cpitch=0, hpitch=-16, fl=(.12, .13, .02), flp=45, fr=(-.13, .30, .20), frp=20, **hands(1.47, .42))), (.60, {**press, **hands(.82, .38)}), (.82, up), (1, stand)], 1.0), like=one)
+        hang = dict(hips=(0, 1.00, .02), pitch=-2, cpitch=0, hpitch=-14, fl=(.12, .24, .12), flp=40, kl=(.3, .1, 1), fr=(-.12, .19, .08), frp=45, kr=(-.3, .1, 1), el=(.7, -.5, .2), er=(-.7, -.5, .2), **hands(2.02, .39))
+        self.save('jm_reach', rig(sk, [(0, {**run, 'hips': (0, .76, 0), 'pitch': 14, 'fr': (-.11, .10, -.12)}), (.45, dict(hips=(0, .97, 0), pitch=0, cpitch=0, hpitch=-20, fl=(.11, .14, -.02), flp=55, fr=(-.12, .18, -.06), frp=55, hl=(.22, 1.86, .28), hr=(-.22, 1.86, .28), el=(.7, -.2, -.3), er=(-.7, -.2, -.3))), (1, hang)], .40), like=one)
+        self.save('jm_hang', rig(sk, [(0, hang), (.5, dict(hips=(0, .988, .015), hpitch=-11, fl=(.12, .225, .10), fr=(-.12, .18, .095))), (1, hang)], 2.4), like='cr_idle')
+        for side, sg in (('left', 1), ('right', -1)):            # hand over hand, 0.65 m a second as in climb.rs
+            r = .16; a, b = ('l', 'r') if sg > 0 else ('r', 'l'); x = lambda h, d: ((.22 if h == 'l' else -.22) + sg * d, 2.02, .39); lift = lambda h, d: ((.22 if h == 'l' else -.22) + sg * d, 2.09, .34)
+            leg = lambda d, z: dict(fl=(.12 - sg * d, .22, z), fr=(-.12 - sg * d, .20, z))
+            k = [(0, {**hang, 'h' + a: x(a, r), 'h' + b: x(b, -r), 'roll': -3 * sg, **leg(.06, .10)}), (.25, {'h' + a: x(a, 0), 'h' + b: lift(b, 0), 'roll': 0, **leg(.0, .12)}), (.5, {'h' + a: x(a, -r), 'h' + b: x(b, r), 'roll': 3 * sg, **leg(.03, .08)}), (.75, {'h' + a: lift(a, 0), 'h' + b: x(b, 0), 'roll': 0, **leg(.08, .12)})]
+            self.save('jm_hang_' + side, rig(sk, k + [(1, k[0][1])], 1.0, smooth=False), like='cr_idle')
+        self.save('jm_pull', rig(sk, [(0, hang), (.12, dict(hips=(0, .985, .0), fl=(.12, .20, .16), fr=(-.13, .34, .20), frp=25)), (.55, {**press, 'hips': (0, .96, -.06), **hands(1.07, .39)}), (.82, {**up, **hands(.32, .42, .26)}), (1, stand)], 1.2), like=one)
+
     HOLD = dict(hips=(0, .86, -.03), pitch=4, cpitch=6, cyaw=-10, hpitch=4, hyaw=-6, fl=(.14, .10, .16), fr=(-.17, .10, -.24), fry=-28, frp=8, kl=(.2, 0, 1), kr=(-.5, 0, 1),
                 hl=(-.13, 1.36, .30), el=(.9, -.25, .45), hr=(-.20, 1.10, .26), er=(-.8, -.5, -.6), hlr=60)
     HELD = dict(hips=(0, .84, .02), pitch=-7, cpitch=-5, hpitch=-14, fl=(.13, .10, .14), fr=(-.13, .10, .04), kl=(.2, 0, 1), kr=(-.2, 0, 1),
@@ -211,4 +234,4 @@ class Maker:
         self.save('jm_hands_up', rig(sk, [(0, up), (.5, dict(hyaw=8, hl=(.28, 1.76, .07), hips=(0, .915, 0))), (1, up)], 2.4), like='cr_idle')
 
 if __name__ == '__main__':
-    k = Maker(*sys.argv[1:5]); k.crouch(); k.prone(); k.dive(); k.carry(); k.cqc(); print(len(k.made), 'clips')
+    k = Maker(*sys.argv[1:5]); k.crouch(); k.prone(); k.dive(); k.carry(); k.climb(); k.cqc(); print(len(k.made), 'clips')

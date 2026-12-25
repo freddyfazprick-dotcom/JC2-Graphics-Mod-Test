@@ -104,8 +104,8 @@ const GAME_CROUCH: [&str; 4] = ["S_CROUCH", "S_CROUCH_WALK", "S_DOWN_TO_CROUCH",
 fn step_on_foot(g: &mut Game, animation: f32, other: Option<u32>, push: V3) {
     let me = g.me; wu(me + 0xa74, 0); wv(me + 0x2b0, push); if GAME_CROUCH.contains(&state_name(me)) { wu(me + 0xa74, 2); } if let Some(m) = other { wu(me + 0xa74, m as usize); }
     g.live([0.0; 3]); ops::tick(me, 0);
-    let mode = ru(me + 0xa74); let p = rv(me + 0x2b0); let z = rv(me + 0x17c); let v = match mode { 0 => [p[0] - z[0] * animation, 0.0, p[2] - z[2] * animation], 2 => [p[0], 0.0, p[2]], _ => [0.0; 3] };
-    let at = rv(me + 0x18c); wv(me + 0x18c, [at[0] + v[0] * DT, at[1], at[2] + v[2] * DT]);
+    let mode = ru(me + 0xa74); let p = rv(me + 0x2b0); let (x, z) = (rv(me + 0x15c), rv(me + 0x17c)); let p = [p[0] * x[0] + p[2] * z[0], 0.0, p[0] * x[2] + p[2] * z[2]]; let v = match mode { 0 => [p[0] - z[0] * animation, 0.0, p[2] - z[2] * animation], 2 => [p[0], 0.0, p[2]], _ => [0.0; 3] };
+    if ru(me + 0x590) & 0x100 != 0 { return; } let at = rv(me + 0x18c); wv(me + 0x18c, [at[0] + v[0] * DT, at[1], at[2] + v[2] * DT]);
 }
 fn stick(g: &mut Game) -> usize { let i = g.new_object(1, 0x600); wu(g.me + 0xa34, i); poke(i + 0x33b, 1u8); wf(i + 0x6c, 1.0); i }
 fn goes(g: &mut Game, state: &str, animation: f32, other: Option<u32>, push: V3) -> f32 {
@@ -126,7 +126,7 @@ fn goes(g: &mut Game, state: &str, animation: f32, other: Option<u32>, push: V3)
 }
 /// The game's input: an action map with one record per action, brought up to date as 0x9854a0 does it.
 struct Input { map: usize, rec: Vec<usize>, seen: Vec<(usize, u32)> }
-const BOUND: [(usize, i32); 10] = [(0x0c, 2), (0x0f, 2), (0x09, C), (0x0d, LMB), (0x23, SPACE), (0x24, 17), (0x7c, Q), (0x81, 9), (0x20, 65), (0x21, 68)];
+const BOUND: [(usize, i32); 12] = [(0x1e, 87), (0x1f, 83), (0x0c, 2), (0x0f, 2), (0x09, C), (0x0d, LMB), (0x23, SPACE), (0x24, 17), (0x7c, Q), (0x81, 9), (0x20, 65), (0x21, 68)];
 impl Input {
     fn new(g: &mut Game) -> Input { let v = g.new_object(0, 0x90 * 4); let rec: Vec<usize> = (0..0x90).map(|i| { let r = g.new_object(0x0100_0000, 0x20); wu(v + i * 4, r); r }).collect(); let map = g.new_object(1, 0x40); wu(map + 0x10, v); wu(map + 0x14, v + 0x90 * 4); wu(map + 0x20, 1); Input { map, rec, seen: vec![] } }
     /// Frames of the game's update, then the mod's, then a tick; gives what the game sees pressed, with the state.
@@ -182,3 +182,32 @@ fn alone() -> (Game, Input, usize) { let (mut g, _) = start(1); g.at(0, [80.0, 1
     let (mut g, _) = start(2); g.at(0, [25.0, 10.0, -4.0]); g.face(0, [1.0, 0.0, 0.0]); g.at(1, [60.0, 10.0, -60.0]); g.face(1, [1.0, 0.0, 0.0]); run(&mut g, 0.5); wv(g.me + 0x17c, [-1.0, 0.0, 0.0]); run(&mut g, 0.1); let looks = |g: &Game, i: usize| -rv(g.men[i].0 + 0x17c)[0];
     keys(&[H]); run(&mut g, 0.1); keys(&[]); run(&mut g, 0.3); assert!(looks(&g, 0) > 0.99, "not before it lands"); run(&mut g, 2.5); assert!(looks(&g, 0) < -0.5, "he looks where it fell: {}", looks(&g, 0)); assert!(looks(&g, 1) > 0.99, "too far to hear");
 }
+/// A block in the world whose near face stands `d` metres in front of him (he looks along -z), `h` high and `deep` deep, on the ground he stands on.
+fn block(g: &Game, d: f32, h: f32, deep: f32) { let p = rv(g.me + 0x18c); let mut w = native::WORLD.lock().unwrap(); w.push(([p[0] - 60.0, p[1] - 20.0, p[2] - 60.0], [p[0] + 60.0, p[1], p[2] + 60.0])); w.push(([p[0] - 5.0, p[1], p[2] - d - deep], [p[0] + 5.0, p[1] + h, p[2] - d])); }
+fn body_free(me: usize) -> bool { ru(me + 0x590) & 0x100 == 0 }
+#[test] fn over_a_wall_and_onto_one() {
+    for (h, deep, state, up) in [(1.0, 0.3, "S_JM_VAULT", 0.0), (1.0, 4.0, "S_JM_MOUNT", 1.0), (1.8, 4.0, "S_JM_CLIMB", 1.8)] {
+        let (mut g, mut i, _) = alone(); let me = g.me; let p = rv(me + 0x18c); wv(me + 0x17c, [0.0, 0.0, 1.0]); block(&g, 0.7, h, deep); i.run(&mut g, &[], 0.2);
+        let seen = i.run(&mut g, &[SPACE], 0.05); assert!(!seen.iter().any(|s| s.0 == 0x23), "the game does not jump as well: {seen:?}"); assert_eq!(state_name(me), state); assert!(!body_free(me)); assert_eq!(player::stance(me, false), stealth::Stance::Hang);
+        let seen = i.run(&mut g, &[], 1.4); assert!(seen.is_empty(), "{seen:?}"); assert!(body_free(me)); assert_eq!(state_name(me), "S_UPRIGHT_IDLE"); let q = rv(me + 0x18c); assert!((q[1] - p[1] - up).abs() < 0.05 && q[2] < p[2] - 0.9, "{state}: {q:?}");
+    }
+    // nothing there, or lying down: space is what it was
+    let (mut g, mut i, _) = alone(); assert_eq!(i.run(&mut g, &[SPACE], 0.1)[0], (0x23, 2)); assert!(body_free(g.me)); let _ = &mut g;
+}
+#[test] fn hanging_from_an_edge() {
+    let (mut g, mut i, s) = alone(); let me = g.me; let p = rv(me + 0x18c); wv(me + 0x17c, [0.0, 0.0, 1.0]); block(&g, 0.7, 2.6, 4.0); i.run(&mut g, &[], 0.2); i.run(&mut g, &[SPACE], 0.05); assert_eq!(state_name(me), "S_JM_REACH"); i.run(&mut g, &[], 0.6); assert_eq!(state_name(me), "S_JM_HANG");
+    let q = rv(me + 0x18c); assert!((q[1] - (p[1] + 2.6 - climb::HANG)).abs() < 0.02); wf(s + 0x6c, 1.0); i.run(&mut g, &[68], 1.0); assert_eq!(state_name(me), "S_JM_HANG_RIGHT"); let r = rv(me + 0x18c); assert!((r[0] - q[0]).abs() > 0.5, "{q:?} {r:?}"); assert!(r[0] > q[0], "to his right: he looks along -z");
+    i.run(&mut g, &[], 0.2); assert_eq!(state_name(me), "S_JM_HANG"); assert_eq!(i.run(&mut g, &[LMB], 0.3).iter().filter(|s| s.0 == 0x0d).count(), 0, "both hands are on the edge"); i.run(&mut g, &[C], 0.05); i.run(&mut g, &[], 0.1); assert!(body_free(me)); assert_eq!(state_name(me), "S_UPRIGHT_IDLE");
+    // up; and hit while he hangs: the game has him at once
+    wv(me + 0x18c, p); i.run(&mut g, &[], 1.2); i.run(&mut g, &[SPACE], 0.05); i.run(&mut g, &[], 0.7); i.run(&mut g, &[SPACE], 0.05); assert_eq!(state_name(me), "S_JM_PULL"); i.run(&mut g, &[], 1.4); assert!((rv(me + 0x18c)[1] - p[1] - 2.6).abs() < 0.05 && body_free(me));
+    wv(me + 0x18c, p); i.run(&mut g, &[], 1.2); i.run(&mut g, &[SPACE], 0.05); i.run(&mut g, &[], 0.7); assert!(!body_free(me)); native::force(me, names::hash("S_FALL")); i.run(&mut g, &[], 0.05); assert!(body_free(me)); assert_eq!(state_name(me), "S_FALL");
+}
+#[test] fn he_catches_an_edge() {
+    let (mut g, mut i, s) = alone(); let me = g.me; let p = rv(me + 0x18c); wv(me + 0x17c, [0.0, 0.0, 1.0]); block(&g, 0.4, 6.0, 4.0); wf(s + 0x6c, 1.0); let fall = |g: &mut Game, i: &mut Input, k: &[i32]| { native::force(me, names::hash("S_FALL")); let mut y = 7.0f32; while y > 0.0 && state_name(me) == "S_FALL" { wv(me + 0x18c, [p[0], p[1] + y, p[2]]); i.run(g, k, DT); y -= 0.08; } y };
+    assert!(fall(&mut g, &mut i, &[]) <= 0.0, "not unless he wants to"); let y = fall(&mut g, &mut i, &[87]); assert!(y > 3.0, "{y}"); assert_eq!(state_name(me), "S_JM_REACH"); i.run(&mut g, &[], 0.8); assert_eq!(state_name(me), "S_JM_HANG");
+}
+#[test] fn moved_gently_everyone_keeps_his_movement() {
+    let (g, _) = start(1); let (me, man) = (g.me, g.men[0].0); native::force(me, names::hash("S_CROUCH_WALK")); native::force(man, names::hash("S_JM_HELD")); let a = actor::Actor::of(man as u32).unwrap(); let b = actor::Actor::of(me as u32).unwrap(); let at = a.pos().unwrap();
+    a.place(at, [1.0, 0.0, 0.0], true); a.turn_to([0.0, 0.0, 0.0]); b.turn_to([0.0, 0.0, 0.0]); assert_eq!((state_name(man), state_name(me)), ("S_JM_HELD", "S_CROUCH_WALK")); a.place(at, [1.0, 0.0, 0.0], false); assert_eq!(state_name(man), "S_UPRIGHT_IDLE", "a real teleport starts him afresh, as in the game");
+}
+#[test] fn on_a_ladder_the_keys_are_the_games() { let (mut g, mut i, _) = alone(); native::force(g.me, names::hash("S_LADDER_IDLE")); i.run(&mut g, &[], 0.2); assert_eq!(i.run(&mut g, &[SPACE], 0.1)[0], (0x23, 2)); assert_eq!(state_name(g.me), "S_LADDER_IDLE"); }

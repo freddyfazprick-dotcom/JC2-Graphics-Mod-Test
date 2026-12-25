@@ -8,7 +8,7 @@ use crate::tactics::{flat, hearing, sight, sub, Phase, V3};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 #[repr(u32)]
-pub enum Stance { #[default] Stand = 0, Crouch = 1, Cover = 2, Swim = 3, Dive = 4, Air = 5, Ride = 6, Prone = 7 }
+pub enum Stance { #[default] Stand = 0, Crouch = 1, Cover = 2, Swim = 3, Dive = 4, Air = 5, Ride = 6, Prone = 7, Hang = 8 }
 
 /// The player, as others see and hear him.
 #[derive(Clone, Copy, Default, Debug)]
@@ -23,7 +23,7 @@ impl You {
     fn night(&self) -> f32 { self.dark * (1.0 - self.lit.clamp(0.0, 1.0)) }
     /// How far off you can be made out, against someone standing upright in the open.
     pub fn visibility(&self) -> f32 {
-        let base = match self.stance { Stance::Stand => 1.0, Stance::Crouch => 0.62, Stance::Cover => 0.35, Stance::Swim => 0.40, Stance::Dive => 0.04, Stance::Prone => 0.30, Stance::Air => 1.10, Stance::Ride => 1.40 };
+        let base = match self.stance { Stance::Stand => 1.0, Stance::Crouch => 0.62, Stance::Cover => 0.35, Stance::Swim => 0.40, Stance::Dive => 0.04, Stance::Prone => 0.30, Stance::Air => 1.10, Stance::Hang => 0.80, Stance::Ride => 1.40 };
         let moving = match self.stance {
             Stance::Stand | Stance::Crouch | Stance::Prone if self.speed < 2.0 => 0.80 + 0.10 * self.speed.max(0.0),
             Stance::Stand | Stance::Crouch => 1.0 + 0.0625 * (self.speed - 2.0).min(4.0),
@@ -38,7 +38,7 @@ impl You {
             _ if s < 0.3 && self.stance != Stance::Ride => 0.0,
             Stance::Stand if s < 2.2 => 3.0,
             Stance::Stand => (3.0 + (s - 2.2) * 2.4).min(15.0),
-            Stance::Crouch => (0.9 * s).min(6.0), Stance::Prone => (0.7 * s).min(2.0), Stance::Cover => 1.0, Stance::Swim => 3.0, Stance::Dive | Stance::Air => 0.0,
+            Stance::Crouch => (0.9 * s).min(6.0), Stance::Prone => (0.7 * s).min(2.0), Stance::Cover => 1.0, Stance::Hang => 2.0, Stance::Swim => 3.0, Stance::Dive | Stance::Air => 0.0,
             Stance::Ride => loud * if s > 1.0 { 0.6 } else { 0.3 },
         };
         if self.shot { own.max(loud) } else { own }

@@ -35,9 +35,9 @@ pub fn name(k: Key) -> String {
 
 /// How Rico stands to the keys right now; ops.rs says so on every tick.
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
-pub struct Now { pub foot: bool, pub low: bool, pub prone: bool, pub moving: bool, pub aiming: bool, pub both: bool, pub busy: bool, pub foe: bool, pub ask: bool, pub moves: bool }
+pub struct Now { pub foot: bool, pub low: bool, pub prone: bool, pub moving: bool, pub aiming: bool, pub both: bool, pub busy: bool, pub foe: bool, pub ask: bool, pub moves: bool, pub edge: bool, pub hangs: bool }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Cmd { Stance, Lie, Dive, Roll(bool) }
+pub enum Cmd { Stance, Lie, Dive, Roll(bool), Climb }
 /// Holding the stance key this long lies down.
 pub const LONG: f32 = 0.30;
 /// A tap on the dive key dives, holding it this long jumps.
@@ -54,10 +54,10 @@ impl Keys {
         let mut out = vec![]; let k = |k: Key| k as usize; if self.evade { self.evade = false; out.push(Do::Press(act::EVADE)); }
         // whose key it is, is settled when it goes down and stays so until it is let go
         let claim = |i: usize| match KEYS[i].0 {
-            Key::Stance => now.moves, Key::Dive => now.moves && !now.busy && (now.prone || now.low || now.moving), Key::Fist => now.busy || now.foe && !now.aiming, Key::Talk => now.busy || now.ask, Key::Menu => true, Key::Aim => !now.busy, _ => false };
+            Key::Stance => now.moves, Key::Dive => now.moves && !now.busy && (now.prone || now.low || now.moving || now.edge || now.hangs), Key::Fist => now.busy || now.hangs || now.foe && !now.aiming, Key::Talk => now.busy || now.ask, Key::Menu => true, Key::Aim => !now.busy && !now.hangs, _ => false };
         for i in 0..N {
             let (d, was) = (down[i], self.was[i]); self.was[i] = d;
-            if d && !was { self.time[i] = 0.0; self.done[i] = false; self.mine[i] = now.foot && claim(i); } else if d { self.time[i] += dt; }
+            if d && !was { self.time[i] = 0.0; self.done[i] = false; self.mine[i] = now.foot && claim(i); if KEYS[i].0 == Key::Dive && self.mine[i] && (now.hangs || now.edge && !now.prone && !now.aiming) { self.done[i] = true; self.out.push(Cmd::Climb); } } else if d { self.time[i] += dt; }
             if d || !was || !self.mine[i] || self.done[i] { continue; }
             match KEYS[i].0 {
                 Key::Stance if now.foot => self.out.push(Cmd::Stance),
@@ -66,7 +66,7 @@ impl Keys {
             }
         }
         let s = k(Key::Stance); if down[s] && self.mine[s] && !self.done[s] && self.time[s] >= LONG && now.foot { self.done[s] = true; self.out.push(Cmd::Lie); }
-        let j = k(Key::Dive); if down[j] && self.mine[j] && !now.prone && self.time[j] >= JUMP_AFTER { self.mine[j] = false; self.done[j] = true; }        // the game sees it go down now
+        let j = k(Key::Dive); if down[j] && self.mine[j] && !self.done[j] && !now.prone && self.time[j] >= JUMP_AFTER { self.mine[j] = false; self.done[j] = true; }        // the game sees it go down now
         // held, he aims; the game's own action is a switch, so it is pressed until the aim is as the button says
         let a = k(Key::Aim); let held = now.foot && down[a] && self.mine[a]; if held && now.prone && !self.wanted { self.out.push(Cmd::Stance); }
         if held != self.wanted { self.wanted = held; self.wait = self.wait.min(0.05); } self.wait -= dt;
@@ -82,7 +82,7 @@ impl Keys {
 }
 
 struct State { keys: Keys, now: Now, map: usize, age: u32, crouch: bool, pressing: u8, at: Option<std::time::Instant> }
-static ST: Mutex<State> = Mutex::new(State { keys: Keys { was: [false; N], time: [0.0; N], mine: [false; N], done: [false; N], out: Vec::new(), evade: false, aims: false, wait: 0.0, wanted: false }, now: Now { foot: false, low: false, prone: false, moving: false, aiming: false, both: false, busy: false, foe: false, ask: false, moves: false }, map: 0, age: 99, crouch: false, pressing: 0, at: None });
+static ST: Mutex<State> = Mutex::new(State { keys: Keys { was: [false; N], time: [0.0; N], mine: [false; N], done: [false; N], out: Vec::new(), evade: false, aims: false, wait: 0.0, wanted: false }, now: Now { foot: false, low: false, prone: false, moving: false, aiming: false, both: false, busy: false, foe: false, ask: false, moves: false, edge: false, hangs: false }, map: 0, age: 99, crouch: false, pressing: 0, at: None });
 /// From ops.rs, once per tick on foot: the action map, how he stands, and whether he is to stay crouched. Gives what the
 /// keys have asked for since, and whether the mouse strikes.
 pub fn meet(map: usize, now: Now, crouch: bool) -> (Vec<Cmd>, bool) { let mut s = ST.lock().unwrap_or_else(|p| p.into_inner()); s.map = map; s.now = now; s.crouch = crouch; s.age = 0; (std::mem::take(&mut s.keys.out), s.keys.fist()) }
@@ -94,6 +94,8 @@ fn records(map: usize, action: usize) -> Vec<usize> {
 }
 fn write(r: usize, state: u32, value: u32) { if let Some(w) = u(r) { crate::iat::poke(r, w & !0x0700_0fff | state << 24 | value); if state == 1 { crate::iat::poke(r + 4, 0.0f32); } } }
 fn value(r: usize) -> u32 { u(r).unwrap_or(0) & 0xfff }
+/// Which way the player steers: right and ahead, -1 to 1.
+pub fn steer(map: usize) -> [f32; 2] { let k = |a: usize| records(map, a).iter().map(|r| value(*r)).max().unwrap_or(0) as f32 / 4095.0; [k(0x21) - k(0x20), k(0x1e) - k(0x1f)] }
 /// After the game's update. `dt`: seconds since the last one.
 pub fn frame(dt: f32, front: bool, down: impl Fn(Key) -> bool) {
     let Ok(mut s) = ST.try_lock() else { return }; let s = &mut *s; s.age = s.age.saturating_add(1); if s.age > 20 { s.now = Now::default(); s.crouch = false; s.map = 0; s.keys.out.clear(); }
@@ -101,7 +103,7 @@ pub fn frame(dt: f32, front: bool, down: impl Fn(Key) -> bool) {
     // the mod's menu takes the keys; an aim that is up when it opens stays up, to be adjusted there
     let menu = crate::mods::ops::jc2mod_ui_open() != 0; let aims = s.keys.wanted;
     let keys = std::array::from_fn(|i| if menu { aims && KEYS[i].0 == Key::Aim } else { front && !alt_tab && down(KEYS[i].0) });
-    let steer = |a: usize| records(s.map, a).iter().map(|r| value(*r)).max().unwrap_or(0) as f32 / 4095.0; let side = steer(0x21) - steer(0x20);
+    let [side, _] = steer(s.map);
     let todo = s.keys.step(&s.now, keys, side, dt); if s.map == 0 { return; }
     let mut wanted = vec![];
     for d in todo { match d { Do::Rest(a) => for r in records(s.map, a) { if u(r).is_some_and(|w| w >> 24 & 7 != 1 || w & 0xfff != 0) { write(r, 1, 0); } }, Do::Press(a) => wanted.push(a) } }

@@ -1,6 +1,6 @@
 //! A person in the game world. Reading is always safe; everything that moves him belongs on the simulation thread.
 use crate::iat::poke;
-use crate::mem::{f, is, u, v3, weak};
+use crate::mem::{f, is, p, u, v3, weak};
 use crate::native;
 use crate::tactics::{dot, sub, V3};
 
@@ -32,9 +32,14 @@ impl Actor {
         let Some(m) = matrix(at, dir) else { return false };
         if gently { native::shift(self.0, &m) } else { native::teleport(self.0, &m) } true
     }
-    pub fn turn_to(self, p: V3) { if let Some(at) = self.pos() { self.place(at, sub(p, at), true); } }
+    /// The game's physics lets him be (on) or carries him again (off), as the game itself does it for its cutscenes (0x82f6fd, 0x563308).
+    pub fn ghost(self, on: bool) {
+        if let Some(body) = p(self.0 + 0x230).and_then(|b| p(b + 0x80)) { poke(body + 0xb0, on as u8); }
+        if let Some(v) = u(self.0 + 0x590) { poke(self.0 + 0x590, if on { v | 0x100 } else { v & !0x100 }); }
+    }
+    pub fn turn_to(self, to: V3) { if let Some(at) = self.pos() { self.place(at, sub(to, at), true); } }
     /// How far he is from where and how he should stand (metres; the turn counts too).
-    pub fn off(self, at: V3, dir: V3) -> f32 { let (Some(p), Some(d)) = (self.pos(), self.facing()) else { return 0.0 }; let w = sub(p, at); dot(w, w).sqrt() + (1.0 - dot(d, dir)).max(0.0) }
+    pub fn off(self, at: V3, dir: V3) -> f32 { let (Some(here), Some(d)) = (self.pos(), self.facing()) else { return 0.0 }; let w = sub(here, at); dot(w, w).sqrt() + (1.0 - dot(d, dir)).max(0.0) }
 
 }
 /// The game's kind of matrix: rows x, y, z, position; people look along -z.

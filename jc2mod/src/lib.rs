@@ -10,6 +10,7 @@ mod actor;
 mod adrenaline;
 mod aimtable;
 mod base;
+mod climb;
 mod blocks;
 mod config;
 mod console;

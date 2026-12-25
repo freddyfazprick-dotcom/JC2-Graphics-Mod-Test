@@ -29,6 +29,7 @@ mod aim { pub fn both() -> bool { false } pub fn gun() -> Option<crate::sight::G
 #[path = "../src/actor.rs"] mod actor;
 #[path = "../src/adrenaline.rs"] mod adrenaline;
 #[path = "../src/base.rs"] mod base;
+#[path = "../src/climb.rs"] mod climb;
 #[path = "../src/cqc.rs"] mod cqc;
 #[path = "../src/dice.rs"] mod dice;
 #[path = "../src/events.rs"] mod events;
@@ -55,13 +56,17 @@ fn module_dir() -> std::path::PathBuf { let d = std::env::temp_dir().join(format
 mod native {
     use super::iat::{get, poke};
     pub static OWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);        // the mod's own animations are installed
-    pub static NAMES: [&str; 39] = ["S_UPRIGHT_IDLE", "S_JM_JAB", "S_JM_CROSS", "S_JM_ELBOW", "S_CLOSE_COMBAT_KICK", "S_JM_GRAB", "S_JM_HOLD", "S_JM_CHOKE", "S_JM_THROW", "S_JM_SLAM", "S_HITREACT_STUMBLE_BACKWARD", "S_HITREACT_STUMBLE_FORWARD", "S_HITREACT_STUMBLE_HEAD",
-        "S_HITREACT_STUMBLE_SHAKE", "S_JM_HELD", "S_JM_HELD_WALK", "S_JM_TALK", "S_JM_CHOKED", "S_JM_THROWN", "S_JM_HANDS_UP", "S_DEAD", "S_HITREACT_GET_UP_BLENDIN", "S_HITREACT_GET_UP", "S_CROUCH_WALK", "S_CROUCH_STRAFE", "S_JM_PRONE_DOWN", "S_JM_PRONE", "S_JM_CRAWL", "S_JM_PRONE_UP", "S_UPRIGHT_BASIC_NAVIGATION", "S_JM_HOLD_WALK", "S_JM_DIVE", "S_JM_ROLL_LEFT", "S_JM_ROLL_RIGHT", "S_JM_CARRY", "S_JM_CARRY_WALK", "S_JM_CARRIED", "S_CROUCH", "S_EVADE"];
+    pub static NAMES: [&str; 49] = ["S_UPRIGHT_IDLE", "S_JM_JAB", "S_JM_CROSS", "S_JM_ELBOW", "S_CLOSE_COMBAT_KICK", "S_JM_GRAB", "S_JM_HOLD", "S_JM_CHOKE", "S_JM_THROW", "S_JM_SLAM", "S_HITREACT_STUMBLE_BACKWARD", "S_HITREACT_STUMBLE_FORWARD", "S_HITREACT_STUMBLE_HEAD",
+        "S_HITREACT_STUMBLE_SHAKE", "S_JM_HELD", "S_JM_HELD_WALK", "S_JM_TALK", "S_JM_CHOKED", "S_JM_THROWN", "S_JM_HANDS_UP", "S_DEAD", "S_HITREACT_GET_UP_BLENDIN", "S_HITREACT_GET_UP", "S_CROUCH_WALK", "S_CROUCH_STRAFE", "S_JM_PRONE_DOWN", "S_JM_PRONE", "S_JM_CRAWL", "S_JM_PRONE_UP", "S_UPRIGHT_BASIC_NAVIGATION", "S_JM_HOLD_WALK", "S_JM_DIVE", "S_JM_ROLL_LEFT", "S_JM_ROLL_RIGHT", "S_JM_CARRY", "S_JM_CARRY_WALK", "S_JM_CARRIED", "S_CROUCH", "S_EVADE", "S_JM_VAULT", "S_JM_MOUNT", "S_JM_CLIMB", "S_JM_REACH", "S_JM_HANG", "S_JM_HANG_LEFT", "S_JM_HANG_RIGHT", "S_JM_PULL", "S_FALL", "S_LADDER_IDLE"];
     pub fn state_name(person: usize) -> &'static str { let s = crate::player::state(person).unwrap_or(0); NAMES.iter().find(|n| crate::names::hash(n) == s).copied().unwrap_or("?") }
     fn set(person: usize, id: u32) { let r = get::<u32>(person + 0x48c).unwrap() as usize; if r == 0 { return; } let m = get::<u32>(r + 0x30).unwrap() as usize; let run = get::<u32>(m + 0xc).unwrap() as usize; assert!(poke(run + 0xc, id)); }
     pub fn force(person: usize, id: u32) { if let Some(n) = NAMES.iter().find(|n| crate::names::hash(n) == id) { if n.starts_with("S_JM") && !OWN.load(std::sync::atomic::Ordering::Relaxed) { return; } set(person, id); } }
     pub fn send(person: usize, id: u32) { let h = crate::names::hash; if id == h("ACT_JM_RELEASE") { set(person, h("S_UPRIGHT_IDLE")); } if id == h("ACT_JM_RISE") { set(person, h("S_JM_PRONE_UP")); } if id == h("ACT_JM_STAND") { set(person, h("S_UPRIGHT_BASIC_NAVIGATION")); } }
-    pub fn teleport(person: usize, m: &[f32; 16]) { shift(person, m); }
+    /// 0x6e0100 at its end puts the state machine back to its first state.
+    pub fn teleport(person: usize, m: &[f32; 16]) { shift(person, m); set(person, crate::names::hash("S_UPRIGHT_IDLE")); }
+    /// What stands in the world, for rays.
+    pub static WORLD: std::sync::Mutex<Vec<([f32; 3], [f32; 3])>> = std::sync::Mutex::new(Vec::new());
+    pub fn ray(from: [f32; 3], dir: [f32; 3], far: f32, _: usize) -> Option<crate::climb::Hit> { crate::climb::boxes(&WORLD.lock().unwrap(), from, dir, far) }
     pub fn shift(person: usize, m: &[f32; 16]) { assert!(m.iter().all(|v| v.is_finite())); assert!(poke(person + 0x15c, *m)); }
     pub fn put_away(person: usize) { let i = get::<u32>(person + 0x484).unwrap() as usize; if i != 0 { poke(i + 0x64, 0u32); } }
     pub fn pressed(_: usize, _: usize) -> bool { false }
@@ -84,7 +89,7 @@ impl Game {
     fn new_object(&mut self, class: usize, n: usize) -> usize { let a = self.next; self.next += (n + 0x3f) & !0x1f; map(a, n); for i in (0..n).step_by(4) { wu(a + i, 0); } wu(a, class); a }
     fn rand(&mut self) -> f32 { self.seed = self.seed.wrapping_mul(214013).wrapping_add(2531011); ((self.seed >> 16) & 0x7fff) as f32 / 32768.0 }
     fn start(men: usize) -> Game {
-        iat::MEM.lock().unwrap().clear(); LOG.lock().unwrap().clear();
+        iat::MEM.lock().unwrap().clear(); native::WORLD.lock().unwrap().clear(); LOG.lock().unwrap().clear();
         map(0x118f000, 0x9000);
         let mut g = Game { next: 0x1000_0000, seed: 1, men: vec![], me: 0, sys: 0, ai: 0, clock: 0, world: 0, wall: false, ms: 5000.0, head: 0 };
         let person = |g: &mut Game, at: V3, faction| { let c = g.new_object(0xeb881c, 0x800); wf(c + 0xe4, 100.0); wf(c + 0xe8, 100.0); wf(c + 0x184, 1.0); wv(c + 0x18c, at); wu(c + 0x480, faction); c };
