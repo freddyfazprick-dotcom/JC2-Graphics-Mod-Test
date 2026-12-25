@@ -36,7 +36,7 @@ def value(n, key): e = next((e for e in section(n, 5) if e[0] == key), None); re
 def put(n, key, new):
     l = section(n, 4); l[:] = sorted([e for e in l if e[0] != key] + [[key, new]], key=lambda e: e[0])
 def setv(n, key, v):
-    t = 3 if isinstance(v, str) else 2 if isinstance(v, float) else 1; v = v.encode() if t == 3 else v
+    t = 4 if isinstance(v, tuple) else 3 if isinstance(v, str) else 2 if isinstance(v, float) else 1; v = v.encode() if t == 3 else v
     l = section(n, 5); l[:] = sorted([e for e in l if e[0] != key] + [[key, t, v]], key=lambda e: e[0])
 def named(n, name, key=NAME): return next(e[1] for e in section(n, 4) if value(e[1], key) == name)
 
@@ -129,6 +129,8 @@ def npc(m):
     let_go = m.transition('T_JM_RELEASE', 'ACT_JM_RELEASE', 'S_UPRIGHT_IDLE')
     for s in ('HELD', 'HELD_WALK', 'TALK', 'HANDS_UP', 'CARRIED'): m.state('S_JM_' + s, 'S_HITREACT_STUMBLE_BACKWARD', [let_go])
     for s in ('CHOKED', 'THROWN'): m.state('S_JM_' + s, 'S_HITREACT_STUMBLE_BACKWARD', [let_go, 'T_IDLE_UPDATE'])
+    # a move the game has and never plays: getting up out of cover, in place of jumping straight to standing
+    l = m.list('S_COVER_HIDDEN'); m.set_list('S_COVER_HIDDEN', swap(l, {'T_COVER_TO_IDLE': 'T_LEAVE_COVER'}))
 def clips(a):
     eight = lambda p, idle: {k: idle if v == 'idle' else p + v for k, v in WALK8.items()}
     a.add('S_CROUCH_WALK', 'S_UPRIGHT_BASIC_NAVIGATION', eight('jm_cr_', 'cr_idle'), blend=.25, out=.25); a.add('S_CROUCH_STRAFE', 'S_UPRIGHT_STRAFE', {k: 'jm_cr_' + v for k, v in AIM10.items()}, blend=.2)
