@@ -71,7 +71,7 @@ fn press(g: &mut Game, k: i32) { keys(&[k]); run(g, 0.1); keys(&[]); run(g, 0.05
 }
 #[test] fn who_kills_you_comes_back() {
     let (mut g, _) = start(4); run(&mut g, 0.3); g.heat(3, 1, 80.0); for i in 0..4 { g.at(i, [6.0 + 9.0 * i as f32, 10.0, 4.0]); wu(g.men[i].2 + 0xc, g.me + 4); wu(g.men[i].2 + 0x24, 0); } run(&mut g, 1.0);
-    wf(g.me + 0xe8, 0.0); run(&mut g, 0.3); assert_eq!(ops::with(|o| o.foes.living()), 1); let name = ops::with(|o| o.foes.all[0].full_name()); println!("{name}");
+    wf(g.me + 0xe8, 0.0); run(&mut g, 0.3); assert_eq!(ops::with(|o| o.foes.living()), 1); let name = ops::with(|o| o.foes.all[0].name.clone()); println!("{name}");
     wf(g.me + 0xe8, 100.0); let mut there = false; for _ in 0..400 { wf(g.me + 0xe8, 100.0); run(&mut g, 2.0); if ops::with(|o| o.foes.here.is_some()) { there = true; break; } } assert!(there, "he turns up");
     let id = ops::with(|o| o.foes.here.unwrap().0) as usize; assert!(rf(id + 0xe4) > 100.0, "tougher than before"); run(&mut g, 0.5); assert!(ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains(&name)), "his card"); wf(g.me + 0xe8, 60.0); ops::text("adrenaline"); run(&mut g, 0.6); picture("fight"); press(&mut g, MENU); press(&mut g, E); press(&mut g, E); picture("menu_nemeses"); press(&mut g, MENU);
     // Rico shoots him
@@ -92,7 +92,7 @@ fn press(g: &mut Game, k: i32) { keys(&[k]); run(g, 0.1); keys(&[]); run(g, 0.05
     ops::with(|o| { for _ in 0..4 { o.base.join(&mut o.dice); } for v in &mut o.base.goods { *v = 5000.0; } }); for _ in 0..30 { press(&mut g, 0x28); ok(&ops::shown()); press(&mut g, 13); } assert!(ops::with(|o| o.base.level.iter().sum::<u32>()) > 0, "something was built"); for _ in 0..40 { press(&mut g, 0x26); } picture("menu_base");
     // the picture's settings, as JC2FX hands them over
     static mut SUN: f32 = 1.0; let v = [Vary { name: c"sun".as_ptr(), value: &raw mut SUN, lo: 0.0, hi: 2.0, what: c"sunlight".as_ptr(), key: std::ptr::null() }]; assert_eq!(std::mem::size_of::<Vary>(), std::mem::size_of::<menu::Var>()); unsafe { ops::jc2mod_set_vars(v.as_ptr() as *const menu::Var, 1, None); }
-    for i in 0..4 { press(&mut g, E); run(&mut g, 0.1); ok(&ops::shown()); picture(&format!("menu_{i}")); } press(&mut g, 0x27); let s = unsafe { SUN }; assert!(s > 1.0 && s < 1.2, "{s}");
+    for i in 0..5 { press(&mut g, E); run(&mut g, 0.1); ok(&ops::shown()); picture(&format!("menu_{i}")); } press(&mut g, 0x27); let s = unsafe { SUN }; assert!(s > 1.0 && s < 1.2, "{s}");
     press(&mut g, E); press(&mut g, 13); assert!(!ops::on(ops::Part::Cqc)); press(&mut g, 13); assert!(ops::on(ops::Part::Cqc)); press(&mut g, 27); assert_eq!(ops::jc2mod_ui_open(), 0);
 }
 #[repr(C)] struct Vary { name: *const core::ffi::c_char, value: *mut f32, lo: f32, hi: f32, what: *const core::ffi::c_char, key: *const core::ffi::c_char }
@@ -211,3 +211,44 @@ fn body_free(me: usize) -> bool { ru(me + 0x590) & 0x100 == 0 }
     a.place(at, [1.0, 0.0, 0.0], true); a.turn_to([0.0, 0.0, 0.0]); b.turn_to([0.0, 0.0, 0.0]); assert_eq!((state_name(man), state_name(me)), ("S_JM_HELD", "S_CROUCH_WALK")); a.place(at, [1.0, 0.0, 0.0], false); assert_eq!(state_name(man), "S_UPRIGHT_IDLE", "a real teleport starts him afresh, as in the game");
 }
 #[test] fn on_a_ladder_the_keys_are_the_games() { let (mut g, mut i, _) = alone(); native::force(g.me, names::hash("S_LADDER_IDLE")); i.run(&mut g, &[], 0.2); assert_eq!(i.run(&mut g, &[SPACE], 0.1)[0], (0x23, 2)); assert_eq!(state_name(g.me), "S_LADDER_IDLE"); }
+
+// ---- the living world and his bag (mods/life.rs)
+const J: i32 = 74;
+/// A gun of that kind in his hands.
+fn arm(g: &mut Game, kind: usize) { let inv = ru(g.me + 0x484); let w = g.new_object(0xe3830c, 0x300); let set = g.new_object(1, 0x40); wu(set, kind); wu(w + 0x224, set); wu(inv + 0x4c, w); wu(inv + 0x64, 3); }
+fn hidden_text() -> String { police::hidden() }
+#[test] fn a_silenced_shot_is_not_heard() {
+    let shoot = |on: bool| { let (mut g, _) = start(3); for i in 0..3 { g.at(i, [2.0 * i as f32, 10.0, -14.0]); g.face(i, [0.0, 0.0, -1.0]); } arm(&mut g, 11); run(&mut g, 0.5); if on { press(&mut g, J); assert!(ops::shown().iter().any(|d| d.text.starts_with(b"SILENCER  70"))); picture("silencer"); }
+        for _ in 0..4 { wu(g.me + 0xa08, g.ms as usize); run(&mut g, 0.3); } (ops::with(|o| o.life.gear.left(2).1), (0..3).filter(|&i| g.sees_me(i)).count(), hidden_text()) };
+    let (n, seen, t) = shoot(true); assert_eq!((n, seen), (66.0, 0), "{t}"); assert!(t.contains("silencer 19 m"), "{t}"); let (_, seen, t) = shoot(false); assert!(seen > 0, "a loud one is: {t}");
+    let (mut g, _) = start(1); arm(&mut g, 13); run(&mut g, 0.3); press(&mut g, J); assert!(ops::with(|o| o.told()).contains("takes no silencer"));
+}
+/// The game's grid of plants with one bush at `at`.
+fn bush(g: &mut Game, at: V3, solid: bool) {
+    map(0x1382000, 0x100); map(0x108b000, 0x1000); map(0x13c1000, 0x1000); poke(0x108b8fb, 7u8); wu(0x13c16f8, 1); let grid = g.new_object(0, 49 * 0x1a78); wu(0x1382034, grid); let sq = grid + 24 * 0x1a78; wu(sq + 0x1988, 1);
+    let shape = g.new_object(1, 0x40); for (i, v) in [-3.06f32, -0.26, -2.68, 2.79, 2.54, 2.67].iter().enumerate() { wf(shape + 4 + 4 * i, *v); } let m = g.new_object(1, 0x100); wv(m + 0x34 + 12, at); wf(m + 0x58 + 36, 1.0); wu(m + 0xc4, shape); poke(sq + 8 + 0xe, if solid { 3u8 } else { 0xff }); wu(sq + 8 + 0x10, m);
+}
+#[test] fn in_a_bush_they_do_not_find_him() {
+    let look = |plant: Option<bool>| { let (mut g, _) = start(2); for i in 0..2 { g.at(i, [3.0 * i as f32, 10.0, 16.0]); g.face(i, [0.0, 0.0, -1.0]); } let me = rv(g.me + 0x18c); if let Some(solid) = plant { bush(&mut g, me, solid); } g.stance(100); run(&mut g, 6.0); ((0..2).any(|i| g.sees_me(i)), hidden_text()) };
+    let (seen, t) = look(Some(false)); assert!(!seen && t.contains("1 bushes near") && !t.contains("in a bush 0%"), "{t}"); assert!(look(None).0, "in the open"); assert!(look(Some(true)).0, "a trunk is no bush");
+}
+#[test] fn through_a_wall_nobody_sees() {
+    let (mut g, _) = start(2); for i in 0..2 { g.at(i, [2.0 * i as f32, 10.0, 12.0]); g.face(i, [0.0, 0.0, -1.0]); } let p = rv(g.me + 0x18c); native::WORLD.lock().unwrap().push(([p[0] - 20.0, p[1] - 1.0, p[2] + 5.0], [p[0] + 20.0, p[1] + 4.0, p[2] + 5.5]));
+    run(&mut g, 4.0); assert_eq!(ops::with(|o| o.life.walls()), 2); assert!(ops::with(|o| o.told().len()) < 400); let t = hidden_text(); assert!(t.contains("2 men with a wall") && t.contains("noticed most: 0%"), "{t}");
+}
+#[test] fn an_officer_and_a_post_that_does_not_answer() {
+    let (mut g, _) = start(5); for i in 0..5 { g.at(i, [30.0 + 4.0 * i as f32, 10.0, 0.0]); g.face(i, [1.0, 0.0, 0.0]); } run(&mut g, 1.0); let (who, known) = ops::with(|o| o.life.officer()).expect("one of five"); assert!(!known); police::mark(who); run(&mut g, 0.6); assert!(ops::with(|o| o.life.officer()).unwrap().1); assert!(ops::shown().iter().any(|d| d.kind == ui::MARK && d.text.starts_with(b"Officer")));
+    let man = g.men.iter().position(|m| m.0 == who as usize).unwrap(); let at = rv(g.me + 0x18c); g.at(man, [at[0], at[1], at[2] - 1.0]); g.face(man, [0.0, 0.0, -1.0]); wv(g.me + 0x17c, [0.0, 0.0, 1.0]);
+    keys(&[X]); run(&mut g, 0.4); keys(&[]); run(&mut g, 1.0); assert!(ops::with(|o| o.told()).contains("Documents"), "{}", ops::with(|o| o.told())); assert!(ops::with(|o| !o.tips.is_empty() && o.life.gear.spare == 5));
+    // he answers for his post while he is held, and is missed once he lies there
+    ops::with(|o| o.life.soon()); run(&mut g, 13.0); assert!(ops::with(|o| o.told()).contains("All quiet"), "{}", ops::with(|o| o.told())); keys(&[X]); run(&mut g, 0.5); keys(&[]); run(&mut g, 2.8); assert_eq!(ops::with(|o| o.down()), 1);
+    ops::with(|o| o.life.soon()); run(&mut g, 13.0); assert!(ops::with(|o| o.told()).contains("not answering"), "{}", ops::with(|o| o.told())); run(&mut g, 0.2); assert_eq!(police::report().unwrap().heat.mode, 3, "they are on their guard"); picture("radio");
+}
+#[test] fn people_talk_and_time_passes() {
+    let (mut g, _) = start(1); g.at(0, [60.0, 10.0, 0.0]); let c = { let c = g.new_object(0xeb881c, 0x800); wf(c + 0xe4, 100.0); wf(c + 0xe8, 100.0); wf(c + 0x184, 1.0); wu(c + 0x480, 5); c }; machine(&mut g, c); let at = rv(g.me + 0x18c); wv(c + 0x18c, [at[0], at[1], at[2] - 1.5]); g.extra(c); wu(ru(g.me + 0x484) + 0x64, 0);
+    run(&mut g, 0.5); assert!(ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains("] talk"))); press(&mut g, Q); let t = ops::with(|o| o.told()); assert!(!t.is_empty()); println!("{t}"); run(&mut g, 0.3); assert!(!ops::shown().iter().any(|d| String::from_utf8_lossy(&d.text).contains("] talk")), "once is enough");
+    ops::with(|o| o.choose(menu::Act::Wait(3))); assert!(ops::with(|o| o.told()).contains("Not here")); g.heat(0, 0, 0.0); run(&mut g, 0.5); ops::with(|o| o.choose(menu::Act::Wait(3))); assert_eq!(rf(g.world + 0x20), 23.5);
+    ops::with(|o| { o.base.found(12, 1); o.base.level = [3; 5]; o.base.goods = [3000.0; 4]; for i in 0..8 { o.choose(menu::Act::Research(i)); } for _ in 0..6 { o.base.join(&mut o.dice); } o.base.raid = Some((60.0, 0.0)); }); wf(g.me + 0xe8, 60.0); run(&mut g, 0.5); assert!(ops::shown().iter().any(|d| d.text.starts_with(b"Mother Base is under attack"))); picture("raid");
+    run(&mut g, 46.0); assert!(ops::with(|o| o.base.raid.is_none() && o.life.news() == 1), "held, and on the radio soon"); assert!(rf(g.me + 0xe8) > 90.0, "his wounds have closed"); assert!(ops::with(|o| o.life.gear.spare) > 4);
+    wf(g.me + 0xe8, 60.0); run(&mut g, 0.05); assert!(rf(g.me + 0xe8) > 69.0, "the vest took a part");
+}

@@ -1,6 +1,6 @@
 //! The in-game menu: fame, Mother Base, nemeses, what you were told, JC2FX's picture settings and the mod's switches.
 //! Tab changes the page, the arrows move and change, Enter does it, Esc or the menu key closes.
-use crate::base::{Base, Job, GANGS, GOODS, SORTIES, UNITS};
+use crate::base::{Base, Job, GANGS, GOODS, RESEARCH, SORTIES, UNITS};
 use crate::mods::ops::{on, Ops, Part, PARTS};
 use crate::mods::police;
 use crate::nemesis::TRAITS;
@@ -14,12 +14,12 @@ use core::ffi::{c_char, CStr};
 pub struct Var { name: *const c_char, value: *mut f32, lo: f32, hi: f32, what: *const c_char, key: *const c_char }
 unsafe impl Send for Var {}
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Act { None, Switch(Part), Stealth, Tactics, Reflex, Found(u32, i32), Build(usize), Send(usize), Take(usize), Move(usize), Dismiss(usize), Forget(usize), Var(usize, f32), Gun(usize, f32), GunBack, Run(&'static CStr) }
+pub enum Act { None, Switch(Part), Stealth, Tactics, Reflex, Found(u32, i32), Build(usize), Send(usize), Take(usize), Move(usize), Dismiss(usize), Forget(usize), Research(usize), Wait(usize), Pay, Var(usize, f32), Gun(usize, f32), GunBack, Run(&'static CStr) }
 
 struct Row { left: String, right: String, hint: String, enter: Act, side: Option<(Act, Act)>, head: bool, bar: Option<f32> }
 fn row(left: impl Into<String>, right: impl Into<String>, hint: impl Into<String>, enter: Act) -> Row { Row { left: left.into(), right: right.into(), hint: hint.into(), enter, side: None, head: false, bar: None } }
 fn head(s: impl Into<String>) -> Row { Row { head: true, ..row(s, "", "", Act::None) } }
-const PAGES: [&str; 7] = ["RICO", "MOTHER BASE", "NEMESES", "INTEL", "GUNS", "PICTURE", "OPTIONS"];
+const PAGES: [&str; 8] = ["RICO", "MOTHER BASE", "NEMESES", "INTEL", "GEAR", "GUNS", "PICTURE", "OPTIONS"];
 const SHOWN: usize = 17;
 
 pub struct Menu { pub open: bool, page: usize, at: usize, top: usize, was: [bool; 9], hold: f32, vars: Vec<(String, String, Var)>, run: Option<unsafe extern "C" fn(*const c_char)>, gang: usize, sure: Option<Act> }
@@ -39,6 +39,8 @@ impl Menu {
                 l.push(row("Known as", f.known_as(), "A ghost is recognised sooner. Against a butcher they wear armour.", Act::None)); l.push(row("They recognise you", format!("{:.0}% faster", (f.recognised() - 1.0) * 100.0), "", Act::None)); l.push(row("They hunt you", format!("{:.0}% longer", (f.hunted() - 1.0) * 100.0), "", Act::None));
                 l.push(row("Soldiers withstand", format!("{:.0}% more", (f.armour() - 1.0) * 100.0), "", Act::None)); l.push(row("Men who give up or talk", format!("{:.0}%", f.fear() * 100.0), "Aim at the back of a man who has not noticed you.", Act::None));
                 l.push(head("Body")); l.push(row("Adrenaline burst", o.rush_text(), "A chance each time: health back to half, twice the damage, little of theirs, for 30 to 60 seconds.", Act::None));
+                l.push(head("Time and trouble")); let h = o.life.hour; for (i, (n, _)) in crate::mods::ops::life::HOURS.iter().enumerate() { l.push(row(format!("Wait until {n}"), if i == 0 { format!("it is {:02.0}:{:02.0}", h.floor(), (h.fract() * 60.0).floor()) } else { String::new() }, "Not in a restricted area, and not while they look for you. At night guards see less, and some of them doze.", Act::Wait(i))); }
+                l.push(row("Pay to have the search called off", if o.searched() { format!("{:.0} cash", o.bribe()) } else { "nobody looks for you".into() }, "The cash comes out of Mother Base's stores.", Act::Pay));
             }
             1 => match o.base.place {
                 None => {
@@ -51,8 +53,9 @@ impl Menu {
                     let b = &o.base; l.push(head(format!("{}  -  held by the {}", o.places.called(p), b.gang_name()))); l.push(row("Stores", Base::list(&b.goods), "Bases you take, cargo, jobs and your teams fill them.", Act::None)); l.push(row("People", format!("{} of {}", b.staff.len(), b.room()), "Put a soldier to sleep and send him here: hold the talk key next to him.", Act::None));
                     l.push(head("Units")); for (u, (n, what)) in UNITS.iter().enumerate() { let price = b.price(u); let max = b.level[u] >= 5; let r = if max { "complete".into() } else { format!("build: {}", (0..4).map(|i| format!("{:.0} {}", price[i], GOODS[i])).collect::<Vec<_>>().join(", ")) };
                         l.push(Row { bar: Some(b.power(u)), ..row(format!("{n}  level {}  ({}/{})", b.level[u], b.count(u), b.beds(u)), if !max && !b.affords(&price) { format!("{r}  (not enough)") } else { r }, format!("Gives {what}."), Act::Build(u)) }); }
+                    l.push(head("Research")); for (i, r) in RESEARCH.iter().enumerate() { let has = b.known & 1 << i != 0; l.push(row(r.0, if has { "done".into() } else { let p = Base::list(&r.4); b.lacks(i).map_or(p.clone(), |w| format!("{p}  ({w})")) }, format!("{}.", capital(r.1)), if has { Act::None } else { Act::Research(i) })); }
                     l.push(head("Jobs for you")); if b.jobs.is_empty() { l.push(row("Nothing right now", "", "New ones come in while you play.", Act::None)); }
-                    for (i, j) in b.jobs.iter().enumerate() { let t = match j.job { Job::Take(p) => format!("Take {}", o.places.called(p)), Job::Cargo(p) => format!("Bring in the cargo {}", o.places.find(p).map_or(String::new(), |p| format!("({})", far(p)))), Job::Extract(n) => format!("Extract {n} more soldiers"), Job::Talk(n) => format!("Make {n} more men talk"), Job::Quiet(n) => format!("Put {n} more men down unseen") };
+                    for (i, j) in b.jobs.iter().enumerate() { let t = match j.job { Job::Take(p) => format!("Take {}", o.places.called(p)), Job::Cargo(p) => format!("Bring in the cargo {}", o.places.find(p).map_or(String::new(), |p| format!("({})", far(p)))), Job::Extract(n) => format!("Extract {n} more soldiers"), Job::Talk(n) => format!("Make {n} more men talk"), Job::Papers(_) => "Bring in an officer's documents".into(), Job::Escape(n) => format!("Shake off {n} more pursuits"), Job::Quiet(n) => format!("Put {n} more men down unseen") };
                         l.push(row(format!("{}{t}", if j.taken { "* " } else { "" }), Base::list(&j.pay), if j.taken { "Yours. Enter gives it back." } else { "Enter takes the job." }, Act::Take(i))); }
                     l.push(head(format!("Teams  ({} fighters free)", b.idle()))); for t in &b.teams { l.push(row(SORTIES[t.kind].0, format!("back in {:.0} min", (t.left / 60.0).ceil()), "", Act::None)); }
                     for (k, s) in SORTIES.iter().enumerate() { l.push(row(format!("Send: {}", s.0), format!("{} men, {:.0} min, {:.0}%: {}", s.1, s.2 / 60.0, b.odds(k) * 100.0, Base::list(&s.4)), "Teams come from the Combat unit. A failed job can cost a life.", Act::Send(k))); }
@@ -69,7 +72,14 @@ impl Menu {
                 for (i, t) in o.tips.iter().enumerate() { if let Some(p) = o.places.find(t.place) { l.push(row(if p.kind == Kind::Crate { "Cargo".into() } else { o.places.called(p.id) }, format!("{}   {}", p.kind.word(), far(p)), "Shown in the world. Enter forgets it.", Act::Forget(i))); } }
                 l.push(head("Yours")); let mut n = 0; for p in o.places.all.iter().filter(|p| p.kind != Kind::Crate && (p.complete || o.taken.contains(&p.id))) { n += 1; if n <= 60 { l.push(row(o.places.called(p.id), format!("{}   {}", p.kind.word(), far(p)), "", Act::None)); } } if n == 0 { l.push(row("No base yet", "", "", Act::None)); }
             }
-            4 => match crate::mods::aim::gun() {
+            4 => {
+                use crate::gear::{kind, KINDS}; let (g, l_) = (&o.life.gear, &o.life); let key = crate::controls::name(crate::controls::Key::Silence);
+                l.push(head(format!("Silencers  -  {} spare", g.spare))); for (i, k) in KINDS.iter().enumerate() { let (left, n) = g.left(i); let mine = l_.guns.contains(&k.gun);
+                    l.push(Row { bar: Some(left), ..row(format!("{}{}", k.name, if l_.gun == k.gun { "  (in your hands)" } else if mine { "  (carried)" } else { "" }), if g.is_on(i) { format!("on, {n:.0} shots left") } else if left > 0.0 { format!("off, {n:.0} shots left") } else { "none fitted".into() }, format!("[{key}] with the gun in your hands puts it on and takes it off. A shot is then heard {:.0} metres away.", k.heard), Act::None) }); }
+                let other: Vec<String> = l_.guns.iter().filter(|g| kind(**g).is_none()).map(|&g| capital(&crate::sight::of(&crate::sight::defaults(), g).name)).collect(); l.push(row("Carried without one", if other.is_empty() { "-".into() } else { other.join(", ") }, "Revolvers, shotguns, machine guns and launchers take no silencer.", Act::None));
+                l.push(head("What Mother Base has made for you")); let have: Vec<_> = RESEARCH.iter().enumerate().filter(|r| o.base.known & 1 << r.0 != 0).collect(); if have.is_empty() { l.push(row("Nothing yet", "", "Research is on the page MOTHER BASE.", Act::None)); } for (_, r) in have { l.push(row(r.0, "in use", format!("{}.", capital(r.1)), Act::None)); }
+            }
+            5 => match crate::mods::aim::gun() {
                 None => l.push(row("Take a gun in your hands first", "", "This page then shows its own aiming numbers.", Act::None)),
                 Some(g) => {
                     use crate::sight::{FIELDS, ON_GUN, SIDE, TIME}; let name = capital(&g.name);
@@ -81,7 +91,7 @@ impl Menu {
                     l.push(row("Put this gun back to the way it came", "", "Only the gun in your hands.", Act::GunBack));
                 }
             },
-            5 => {
+            6 => {
                 l.push(head("Picture (JC2FX)")); if self.vars.is_empty() { l.push(row("JC2FX is not connected", "", "The menu needs JC2FX 4.52 or newer.", Act::None)); }
                 for (i, (n, what, v)) in self.vars.iter().enumerate() { let x = unsafe { *v.value }; let step = nice((v.hi - v.lo) / 40.0); l.push(Row { side: Some((Act::Var(i, -step), Act::Var(i, step))), bar: Some((x - v.lo) / (v.hi - v.lo).max(1e-6)), ..row(capital(what), format!("{x:.2}"), format!("Console name: {n}. Left and right change it at once."), Act::None) }); }
                 if !self.vars.is_empty() { l.push(row("Save these settings", "", "Writes them into JC2FX.ini. Without this they last until you quit.", Act::Run(c"save"))); l.push(row("All effects on / off", "", "", Act::Run(c"fx"))); l.push(row("Stars, radar and markers on / off", "", "", Act::Run(c"hud"))); }
@@ -91,7 +101,7 @@ impl Menu {
                 let s = police::states(); l.push(row("Stealth: guards need time to notice you", yes(s[1]), "", Act::Stealth)); l.push(row("Police and army tactics", yes(s[0]), "", Act::Tactics)); l.push(row("Slow motion when spotted", yes(s[2]), "", Act::Reflex));
                 l.push(head("Keys")); use crate::controls::{name, Key::*}; let (sp, lmb) = (name(Dive), name(Fist));
                 for (k, what) in [(name(Stance), "tap: crouch, stand up. Hold: lie down".to_string()), (sp.clone(), "moving, tap: dive. Hold: jump. Lying, with left or right: roll. Aiming: evade".into()), (lmb.clone(), "close to a man, not aiming: strike. Hold: grab, choke".into()), (name(Cqc), "the same, always".into()),
-                    (name(Talk), "interrogate; pick a sleeping man up, put him down".into()), (name(Use), "hold next to a sleeping man: send him to Mother Base".into()), (name(Throw), "throw an empty magazine: guards look there".into()), (name(Walk), "hold: walk slowly".into()), (name(Prone), "lie down, get up".into()), (format!("{} / {}", name(Menu), name(Menu2)), "this menu".into())] { l.push(row(what, k, "Change it in JC2Mod.ini.", Act::None)); }
+                    (name(Talk), "interrogate; pick a sleeping man up, put him down".into()), (name(Use), "hold next to a sleeping man: send him to Mother Base".into()), (name(Throw), "throw an empty magazine: guards look there".into()), (name(Silence), "silencer on, off".into()), (name(Walk), "hold: walk slowly".into()), (name(Prone), "lie down, get up".into()), (format!("{} / {}", name(Menu), name(Menu2)), "this menu".into())] { l.push(row(what, k, "Change it in JC2Mod.ini.", Act::None)); }
             }
         }
         l
@@ -123,7 +133,7 @@ impl Menu {
     pub fn draw(&self, c: &mut Canvas, o: &Ops) {
         if !self.open { return; }
         // what you change on these two pages is in the middle of the screen, so the panel stands beside it
-        let beside = self.page == 4 || self.page == 5; let (at, w0, x) = if beside { (LEFT, 800.0, 24.0) } else { (MIDDLE, 1240.0, -620.0) }; let (y, mid, k) = (130.0, x + w0 / 2.0, if beside { 0.86 } else { 1.0 }); let fits = ((w0 - 330.0) / (9.45 * 19.0 / 17.0 * k)) as usize; c.rect(at, x, y, w0, 820.0, PANEL); c.rect(at, x, y, w0, 3.0, BLUE);
+        let beside = self.page == 5 || self.page == 6; let (at, w0, x) = if beside { (LEFT, 800.0, 24.0) } else { (MIDDLE, 1240.0, -620.0) }; let (y, mid, k) = (130.0, x + w0 / 2.0, if beside { 0.86 } else { 1.0 }); let fits = ((w0 - 330.0) / (9.45 * 19.0 / 17.0 * k)) as usize; c.rect(at, x, y, w0, 820.0, PANEL); c.rect(at, x, y, w0, 3.0, BLUE);
         let mut px = x + 34.0; for (i, p) in PAGES.iter().enumerate() { let me = i == self.page; c.text(at, px, y + 22.0, 22.0 * if beside { 0.72 } else { 1.0 }, if me { WHITE } else { fade(DIM, 0.7) }, p); let w = p.len() as f32 * 12.4 * if beside { 0.72 } else { 1.0 }; if me { c.rect(at, px, y + 54.0, w, 3.0, BLUE); } px += w + if beside { 28.0 } else { 44.0 }; }
         let rows = self.rows(o); let mut ry = y + 80.0;
         for (i, r) in rows.iter().enumerate().skip(self.top).take(SHOWN) {

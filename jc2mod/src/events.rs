@@ -15,4 +15,8 @@ pub enum Event {
     Cargo { place: u32 },
     NemesisBeaten { rank: u32 },
     Rush,
+    /// An officer's documents are in his hands.
+    Papers,
+    /// Mother Base was attacked, and held or not.
+    Raid { held: bool },
 }

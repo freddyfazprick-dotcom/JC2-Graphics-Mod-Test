@@ -19,10 +19,10 @@ pub mod act { pub const SHOULDER_CAM: usize = 0x09; pub const FIRE_LEFT: usize =
 
 /// The keys, by what they do. The numbers are Windows key codes; 0 = none.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Key { Cqc, Talk, Prone, Menu, Use, Stance, Dive, Throw, Walk, Fist, Menu2, Aim, Grenade }
-pub const KEYS: [(Key, &str, u32); 13] = [(Key::Cqc, "CqcKey", 88), (Key::Talk, "TalkKey", 81), (Key::Prone, "ProneKey", 90), (Key::Menu, "MenuKey", 9), (Key::Use, "UseKey", 69), (Key::Stance, "StanceKey", 67),
+pub enum Key { Cqc, Talk, Prone, Menu, Use, Stance, Dive, Throw, Walk, Fist, Menu2, Aim, Grenade, Silence }
+pub const KEYS: [(Key, &str, u32); 14] = [(Key::Cqc, "CqcKey", 88), (Key::Talk, "TalkKey", 81), (Key::Prone, "ProneKey", 90), (Key::Menu, "MenuKey", 9), (Key::Use, "UseKey", 69), (Key::Stance, "StanceKey", 67),
     (Key::Dive, "DiveKey", 32), (Key::Throw, "ThrowKey", 72), (Key::Walk, "WalkKey", 18), (Key::Fist, "CqcMouseKey", 1), (Key::Menu2, "MenuKey2", 45),
-    (Key::Aim, "AimMouseKey", 2), (Key::Grenade, "GrenadeKey", 4)];
+    (Key::Aim, "AimMouseKey", 2), (Key::Grenade, "GrenadeKey", 4), (Key::Silence, "SilencerKey", 74)];
 const N: usize = KEYS.len();
 static CODES: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
 pub fn set(k: Key, code: u32) { CODES[k as usize].store(code, Ordering::Relaxed); }

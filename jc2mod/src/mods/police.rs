@@ -34,6 +34,7 @@
 use crate::config::Config;
 use crate::iat::{copy, get, poke};
 use crate::mem::{f, holds, is, p, shared, u, v3, weak};
+use crate::plants::{self, Plant};
 use crate::stealth::{self, Gate, Notice, Reflex, Stance, View, Warning, You};
 use crate::tactics::{self as tac, dot, sub, Known, Now, Phase, Roster, Scaled, V3};
 use super::player as body;
@@ -120,8 +121,11 @@ pub struct Orders {
     pub blind: Vec<usize>,              // held, reeling or with their hands up
     pub sharp: Vec<(usize, f32)>,       // who sees better than others (a nemesis)
     pub recognised: f32, pub hunted: f32, pub known: u32,       // the player's fame: speed, endurance, rank (0 = none told yet)
+    pub walls: Vec<usize>,              // who has something solid between himself and the player
+    pub plants: Vec<Plant>,             // the bushes near
+    pub hush: f32, pub soft: f32, pub camo: f32, pub rain: f32,         // stealth::You's fields of these names
 }
-static ORDERS: Mutex<Orders> = Mutex::new(Orders { asleep: vec![], blind: vec![], sharp: vec![], recognised: 1.0, hunted: 1.0, known: 0 });
+static ORDERS: Mutex<Orders> = Mutex::new(Orders { asleep: vec![], blind: vec![], sharp: vec![], recognised: 1.0, hunted: 1.0, known: 0, walls: vec![], plants: vec![], hush: 0.0, soft: 0.0, camo: 0.0, rain: 0.0 });
 fn orders() -> Orders { ORDERS.lock().unwrap_or_else(|p| p.into_inner()).clone() }
 pub fn order(o: Orders) { *ORDERS.lock().unwrap_or_else(|p| p.into_inner()) = o; }
 /// What the rest of the mod needs to know, copied out.
@@ -133,6 +137,11 @@ pub fn report() -> Option<Report> {
 }
 /// Marks a person for the display, as aiming at him does.
 pub fn mark(id: u32) { if let Ok(mut g) = ST.lock() { if let Some(s) = g.as_mut() { if !s.marks.iter().any(|m| m.0 == id) { s.marks.push((id, 0.0)); if s.marks.len() > 40 { s.marks.remove(0); } } } } }
+/// Something is wrong at that place (a post does not answer): they are on their guard there. Only out of the calm.
+pub fn alarm(at: V3, seconds: f32) -> bool {
+    let mut g = ST.lock().unwrap_or_else(|p| p.into_inner()); let Some(s) = g.as_mut().filter(|s| s.known.phase == Phase::Calm) else { return false };
+    s.known = Known { phase: Phase::Hot, stars: 1, last: at, hot: seconds, radius: 120.0, ..Known::default() }; true
+}
 static ON: AtomicBool = AtomicBool::new(false);
 static TACTICS: AtomicBool = AtomicBool::new(false);
 static STEALTH: AtomicBool = AtomicBool::new(false);
@@ -243,6 +252,8 @@ fn steer(s: &mut State) {
         }
     }
 }
+/// Squared metres: a man who is held is closer than one metre and must not notice who holds him.
+const NOTHING: f32 = 0.01;
 const EYES: [usize; 3] = [0x40, 0x4c, 0x50];
 /// Gives a man his own eyes and ears back, if he still exists.
 fn restore(sense: usize, v: [Scaled; 3]) {
@@ -283,16 +294,17 @@ fn senses(s: &mut State, my: i32, pos: V3, people: &[Person], enemies: &Relation
         let [Some(a), Some(b), Some(c)] = EYES.map(|o| f(m.sense + o)) else { continue };
         let mut v = s.senses.get(&m.sense).copied().unwrap_or([a, b, c].map(Scaled::new));
         let own = [0, 1, 2].map(|k| if [a, b, c][k] == v[k].wrote { v[k].own } else { [a, b, c][k] }.max(0.0).sqrt());
-        let (mut see, mut shut) = (see, false);
+        let (mut see, mut shut, mut none) = (see, false, false);
         if sneak {
             let mut n = s.notice.get(&m.person).copied().unwrap_or_default();
             let blind = s.orders.blind.contains(&m.person) || s.orders.asleep.contains(&m.person);
             let way = sub(pos, who.pos); let hit = s.health.get(&m.person).is_some_and(|h| who.health < h - 0.01);
-            if blind { n = Notice::default(); shut = true; }
+            if blind { n = Notice::default(); shut = true; none = true; }
             else if m.sees || m.hunts || phase == Phase::Pursuit { if m.sees || threats.on_sight(who.faction) { n.knows(); } }
             else {
                 let view = View { dist: who.dist.max(0.1), rise: way[1], ahead: dot(who.dir, way) / who.dist.max(0.1), range: own[0], loud: own[2].clamp(10.0, 150.0),
-                                  edge: f(m.sense + 0x48).unwrap_or(0.0).clamp(-0.5, 0.95), tall: f(m.sense + 0x44).unwrap_or(2500.0).clamp(1.0, 1.0e4).sqrt() };
+                                  edge: f(m.sense + 0x48).unwrap_or(0.0).clamp(-0.5, 0.95), tall: f(m.sense + 0x44).unwrap_or(2500.0).clamp(1.0, 1.0e4).sqrt(),
+                                  wall: s.orders.walls.contains(&m.person), leaves: if you.stance == Stance::Ride { 0.0 } else { plants::between(&s.orders.plants, [who.pos[0], who.pos[1] + 1.6, who.pos[2]], [pos[0], pos[1] + tall(you.stance) * 0.7, pos[2]]) } };
                 let what = if !threats.on_sight(who.faction) { (0.0, 0.0) } else if hit { (99.0, 1.0) } else {
                     let (r, sure) = stealth::rate(&you, &view, phase); let k = s.orders.recognised * s.orders.sharp.iter().find(|x| x.0 == m.person).map_or(1.0, |x| x.1);
                     (r * k, if s.gate.holds() { sure.min(0.5) } else { sure })
@@ -307,9 +319,9 @@ fn senses(s: &mut State, my: i32, pos: V3, people: &[Person], enemies: &Relation
             noticed.insert(m.person, n);
         }
         for (k, now) in [a, b, c].into_iter().enumerate() {
-            if !(1.0..=250_000.0).contains(&now) { continue; }                             // 1 m .. 500 m, squared
+            if !(NOTHING..=250_000.0).contains(&now) { continue; }                          // up to 500 m, squared
             let r = if k == 0 { see } else { hear };
-            if let Some(n) = v[k].set(now, |own| if shut { 1.0 } else { (own * r * r).clamp(1.0, 62_500.0) }) { poke(m.sense + EYES[k], n); }
+            if let Some(n) = v[k].set(now, |own| if none { NOTHING } else if shut { 1.0 } else { (own * r * r).clamp(1.0, 62_500.0) }) { poke(m.sense + EYES[k], n); }
         }
         kept.insert(m.sense, v);
     }
@@ -388,10 +400,12 @@ fn heat(s: &mut State, person: usize, pos: V3, dt: f32) {
     }
 }
 
+/// How high he stands up from the ground.
+fn tall(s: Stance) -> f32 { match s { Stance::Prone | Stance::Dive | Stance::Swim => 0.45, Stance::Crouch | Stance::Cover => 1.1, _ => 1.8 } }
 fn alive(person: usize) -> bool { is(person, CHARACTER) && f(person + 0xe8).is_some_and(|h| h > 0.0) }
 /// The moment they find you, and what becomes of the one who did.
 fn spotted(s: &mut State, before: Phase, seen: bool, dt: f32) {
-    let sneaking = !s.you.shot && !matches!(s.you.stance, Stance::Ride | Stance::Air);
+    let sneaking = !(s.you.shot && s.you.hush <= 0.0) && !matches!(s.you.stance, Stance::Ride | Stance::Air);
     // the game's flag is a little ahead of the list of men: read that again at once, and wait a moment for the one who sees
     if s.known.phase == Phase::Pursuit && before != Phase::Pursuit && before != Phase::Search && seen && sneaking && s.spot.is_none() { s.fresh = 0.3; s.since = ROSTER_EVERY; s.before = before; }
     else { s.fresh -= dt; }
@@ -429,7 +443,9 @@ fn look(s: &mut State, me: usize, pos: V3, dt: f32) {
     let (enemies, threats) = (Relations::read(), Threats::read());
     let dark = p(WORLD_TIME).and_then(|w| f(w + 0x20)).filter(|h| (0.0..=24.0).contains(h)).map(tac::darkness).unwrap_or(0.0);
     let gone = s.was_at.map(|w| tac::flat(sub(pos, w)) / dt.max(0.02)).filter(|v| *v < 150.0).unwrap_or(0.0); s.was_at = Some(pos);
-    s.you = You { stance: body::stance(me, ride(me) != 0), speed: s.you.speed + (gone - s.you.speed) * 0.6, shot: body::shot_lately(me), dark, lit: if dark > 0.05 { body::lit(pos) } else { 0.0 }, disguised: s.known.disguised, plain: false };
+    s.you = You { stance: body::stance(me, ride(me) != 0), speed: s.you.speed + (gone - s.you.speed) * 0.6, shot: body::shot_lately(me), dark, lit: if dark > 0.05 { body::lit(pos) } else { 0.0 }, disguised: s.known.disguised, plain: false,
+                  hush: s.orders.hush, leaves: 0.0, soft: s.orders.soft, camo: s.orders.camo, rain: s.orders.rain };
+    if s.you.stance != Stance::Ride { s.you.leaves = plants::cover(&s.orders.plants, pos, tall(s.you.stance)); }
     let armed = p(me + 0x484).and_then(|i| u(i + 0x64)).unwrap_or(0) != 0; let zone = threats.zone;
     s.you.plain = !armed && !zone && !s.you.shot && s.you.stance == Stance::Stand && s.you.speed < 2.6 && s.orders.known < 6;
     let nearest = people.iter().filter(|x| x.health > 0.0 && threats.on_sight(x.faction) && dot(x.dir, sub(pos, x.pos)) > 0.0).map(|x| x.dist).fold(f32::MAX, f32::min);
@@ -565,9 +581,9 @@ pub fn hidden() -> String {
     let g = ST.lock().unwrap_or_else(|p| p.into_inner());
     let Some(s) = g.as_ref().filter(|s| s.heat.valid != 0) else { return "no player in the world yet".into() };
     let most = s.list.iter().filter(|c| c.flags & F_THREAT != 0).map(|c| c.notice).fold(0.0, f32::max);
-    format!("{:?}, {:.1} m/s: visibility {:.0}%, heard up to {:.0} m{}\n{}, {} people near would attack you on sight; the one who has noticed most: {:.0}%", s.you.stance, s.you.speed, s.heat.visible * 100.0, s.heat.noise,
+    format!("{:?}, {:.1} m/s: visibility {:.0}%, heard up to {:.0} m{}\n{}, {} people near would attack you on sight; the one who has noticed most: {:.0}%\nin a bush {:.0}%, {} bushes near, {} men with a wall between, silencer {}, rain {}", s.you.stance, s.you.speed, s.heat.visible * 100.0, s.heat.noise,
             if s.you.dark > 0.05 { format!(", night {:.0}%, lamplight {:.0}%", s.you.dark * 100.0, s.you.lit * 100.0) } else { String::new() },
-            if s.heat.zone > 0 { "restricted zone" } else { "no restricted zone" }, s.heat.threats, most * 100.0)
+            if s.heat.zone > 0 { "restricted zone" } else { "no restricted zone" }, s.heat.threats, most * 100.0, s.you.leaves * 100.0, s.orders.plants.len(), s.orders.walls.len(), if s.you.hush > 0.0 { format!("{:.0} m", s.you.hush) } else { "off".into() }, if s.you.rain > 0.0 { "yes" } else { "no" })
 }
 pub fn toggle_god() -> bool { let mut g = ST.lock().unwrap_or_else(|p| p.into_inner()); let s = g.get_or_insert_with(State::default); s.god = !s.god; s.god }
 pub fn heal() -> Option<f32> { let c = player_character()?; let full = f(c + 0xe4)?; (full > 0.0 && full < 1e6 && poke(c + 0xe8, full)).then_some(full) }
@@ -580,6 +596,8 @@ pub fn cool() -> &'static str {
         None => "no heat system yet",
     }
 }
+/// Nobody looks for him any more (a bribe).
+pub fn forget() { if let Some(s) = ST.lock().unwrap_or_else(|p| p.into_inner()).as_mut() { if s.known.phase != Phase::Pursuit { s.known = Known::default(); } } }
 pub fn world_time(set: Option<(usize, f32)>) -> Option<(f32, f32)> {
     let w = p(WORLD_TIME)?;
     if let Some((o, v)) = set { poke(w + o, v); }

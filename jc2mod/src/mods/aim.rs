@@ -53,12 +53,7 @@ fn rd(a: usize) -> Option<u32> { if a & 3 != 0 { None } else { crate::iat::get(a
 fn ptr(a: usize) -> Option<usize> { rd(a).map(|v| v as usize).filter(|&v| v >= 0x10000) }
 
 fn hero() -> Option<(usize, usize)> { let player = ptr(ptr(CHAR_MGR.load(Ordering::Relaxed) as usize)? + 0x3570)?; Some((player, ptr(player + 0x48)?)) }
-/// The weapon in his hand and whether there is one in each.
-fn held(person: usize) -> Option<(usize, bool)> {
-    let inv = ptr(person + 0x484)?; let (st, has) = (rd(inv + 0x64)?, |o: usize| rd(inv + o).unwrap_or(0) != 0);
-    let slot = if has(0x4c) && st == 3 { 2 } else if has(0x44) && (st == 4 || st == 2) { 1 } else if has(0x3c) && st == 1 { 0 } else if has(0x5c) && st == 5 { 4 } else { return None };
-    Some((ptr(inv + slot * 8 + 0x3c)?, st == 4 && has(0x3c) && has(0x44)))
-}
+use super::player::held;
 pub fn both() -> bool { ON.load(Ordering::Relaxed) && hero().and_then(|h| held(h.1)).is_some_and(|w| w.1) }
 /// (aim state, weapon type) of the player, when there is one.
 fn player() -> Option<(u32, Option<u32>)> { let (player, person) = hero()?; Some((rd(player + 0x300)?, held(person).and_then(|w| rd(ptr(w.0 + 0x224)?)))) }
@@ -178,7 +173,17 @@ pub fn frame(dt: f32) {
 }
 
 /// Right after the game has worked out its camera (sim.rs): from the shoulder to the sights.
-pub fn camera(dt: f32) {
+pub fn camera(dt: f32) { down_the_sights(dt); let t = tube().unwrap_or_default(); if let Ok(mut o) = TUBE.lock() { *o = t; } }
+static TUBE: Mutex<crate::gear::Jc2Tube> = Mutex::new(crate::gear::Jc2Tube { on: 0, from: [0.0; 3], to: [0.0; 3], thick: 0.0 });
+/// The silencer on the gun in his hand, seen from this frame's camera.
+fn tube() -> Option<crate::gear::Jc2Tube> {
+    let kind = crate::hush::fitted()?; let w = held(hero()?.1).filter(|w| !w.1 && rd(w.0 + 4) == Some(0x00e3_830c))?.0; if super::player::kind_of(w) != Some(kind.gun) { return None; }
+    let cam = matrix(ptr(ptr(0x0119_19f4)? + 0x10)? + 0x264).filter(sight::sound)?; crate::gear::tube(&cam, &matrix(w + 0x54).filter(sight::sound)?, kind)
+}
+/// For JC2FX, which draws it.
+#[no_mangle]
+pub unsafe extern "C" fn jc2mod_get_silencer(out: *mut crate::gear::Jc2Tube) -> u32 { if out.is_null() { return 0; } let Ok(t) = TUBE.lock() else { return 0 }; *out = *t; t.on }
+fn down_the_sights(dt: f32) {
     if !ON.load(Ordering::Relaxed) { return; } let Ok(mut s) = ST.try_lock() else { return }; let s = &mut *s;
     let Some((player, person)) = hero() else { return }; let last = rd(person + 0xa08).unwrap_or(0); let fired = last != s.shot && s.shot != 0; s.shot = last;
     if s.up <= 0.0 || rd(player + 0x300) != Some(1) { s.hands = Hands::NEW; s.how = 9; return; }

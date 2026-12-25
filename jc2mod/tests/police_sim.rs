@@ -34,9 +34,12 @@ mod aim { pub fn both() -> bool { false } pub fn gun() -> Option<crate::sight::G
 #[path = "../src/dice.rs"] mod dice;
 #[path = "../src/events.rs"] mod events;
 #[path = "../src/fame.rs"] mod fame;
+#[path = "../src/gear.rs"] mod gear;
+#[path = "../src/hush.rs"] mod hush;
 #[path = "../src/menu.rs"] mod menu;
 #[path = "../src/nemesis.rs"] mod nemesis;
 #[path = "../src/places.rs"] mod places;
+#[path = "../src/plants.rs"] mod plants;
 #[path = "../src/save.rs"] mod save;
 #[path = "../src/ui.rs"] mod ui;
 #[path = "../src/controls.rs"] mod controls;
@@ -145,6 +148,8 @@ impl Game {
     fn face(&self, i: usize, d: V3) { wv(self.men[i].0 + 0x17c, [-d[0], -d[1], -d[2]]); }
     fn stance(&self, id: usize) { wu(ru(ru(ru(self.me + 0x48c) + 0x30) + 0xc) + 0xc, id); }
     fn at(&self, i: usize, v: V3) { wv(self.men[i].0 + 0x18c, v); }
+    /// Somebody who is no soldier, in the game's set of targets.
+    fn extra(&mut self, c: usize) { let n = self.new_object(self.head, 0x20); wu(n + 4, self.head); wu(n + 8, self.head); let b = self.new_object(1, 0x20); wu(b + 4, 1); let v = self.new_object(c + 4, 0x20); wu(v + 4, b); wu(v + 8, 1); wu(n + 0xc, v); wu(self.head + 4, n); }
     fn sees_me(&self, i: usize) -> bool { ru(self.men[i].2 + 0xc) == self.me + 4 && ru(self.men[i].2 + 0x24) == 0 }
     /// One frame of the men's senses, the alarm and the clock; `v`: the player's movement.
     fn live(&mut self, v: V3) {

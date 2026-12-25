@@ -18,6 +18,10 @@ pub struct You {
     pub dark: f32, pub lit: f32,        // the night, and how much of it the lamps nearby take away (both 0-1)
     pub disguised: bool,
     pub plain: bool,                    // in plain sight: upright, unhurried, empty hands, nowhere he should not be
+    pub hush: f32,                      // the gun is silenced: metres its shots carry (0 = it is not)
+    pub leaves: f32,                    // how much of him is inside a bush, 0-1
+    pub soft: f32, pub camo: f32,       // what his boots and his clothes take away, 0-1
+    pub rain: f32,                      // it drowns steps and blurs what is far away, 0-1
 }
 impl You {
     fn night(&self) -> f32 { self.dark * (1.0 - self.lit.clamp(0.0, 1.0)) }
@@ -29,7 +33,10 @@ impl You {
             Stance::Stand | Stance::Crouch => 1.0 + 0.0625 * (self.speed - 2.0).min(4.0),
             _ => 1.0,
         };
-        base * moving
+        // a bush hides who keeps low and still in it; pushing through shakes it, and a muzzle flash shows where he is
+        let low = match self.stance { Stance::Prone => 0.93, Stance::Crouch => 0.86, Stance::Cover => 0.60, Stance::Stand => 0.60, _ => 0.0 };
+        let still = 1.0 - ((self.speed - 1.0) / 4.0).clamp(0.0, 0.75); let dark = if self.shot { if self.hush > 0.0 { 0.7 } else { 0.25 } } else { 1.0 };
+        base * moving * (1.0 - self.leaves.clamp(0.0, 1.0) * low * still * dark) * (1.0 - if self.stance == Stance::Ride { 0.0 } else { self.camo.clamp(0.0, 0.5) })
     }
     /// How far your steps carry, in metres. Shots and engines go by what the man himself counts as loud (`loud`).
     pub fn noise(&self, loud: f32) -> f32 {
@@ -41,18 +48,20 @@ impl You {
             Stance::Crouch => (0.9 * s).min(6.0), Stance::Prone => (0.7 * s).min(2.0), Stance::Cover => 1.0, Stance::Hang => 2.0, Stance::Swim => 3.0, Stance::Dive | Stance::Air => 0.0,
             Stance::Ride => loud * if s > 1.0 { 0.6 } else { 0.3 },
         };
-        if self.shot { own.max(loud) } else { own }
+        let own = if self.stance == Stance::Ride { own } else { own * (1.0 - self.soft.clamp(0.0, 0.8)) + if self.leaves > 0.3 && s > 1.2 { 1.5 } else { 0.0 } };
+        if self.shot { own.max(if self.hush > 0.0 { self.hush.min(loud * 0.5) } else { loud }) } else { own }
     }
     /// For the display: 0 = invisible, 1 = standing upright in daylight.
     pub fn shown(&self, phase: Phase) -> f32 { (self.visibility() * sight(phase, self.night(), self.disguised) / sight(phase, 0.0, false)).clamp(0.0, 1.0) }
 }
 
 /// One man, and where you are from him. `ahead`: 1 = he looks straight at you, -1 = you are behind him.
-#[derive(Clone, Copy, Debug)]
-pub struct View { pub dist: f32, pub rise: f32, pub ahead: f32, pub range: f32, pub loud: f32, pub edge: f32, pub tall: f32 }
+/// `wall`: something solid is between you; `leaves`: how much of the way goes through plants (0-1).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct View { pub dist: f32, pub rise: f32, pub ahead: f32, pub range: f32, pub loud: f32, pub edge: f32, pub tall: f32, pub wall: bool, pub leaves: f32 }
 
 /// How far this man makes you out right now.
-pub fn reach(you: &You, v: &View, phase: Phase) -> f32 { v.range.clamp(20.0, 220.0) * sight(phase, you.night(), you.disguised) * you.visibility() }
+pub fn reach(you: &You, v: &View, phase: Phase) -> f32 { v.range.clamp(20.0, 220.0) * sight(phase, you.night(), you.disguised) * you.visibility() * (1.0 - 0.7 * v.leaves.clamp(0.0, 1.0)) * (1.0 - 0.2 * you.rain) }
 
 /// In plain sight nobody looks twice at a man who keeps this far away (metres).
 pub const BLEND: f32 = 12.0;
@@ -62,15 +71,15 @@ pub fn rate(you: &You, v: &View, phase: Phase) -> (f32, f32) {
     let alert = match phase { Phase::Calm => 1.0, Phase::Hot => 1.8, Phase::Search | Phase::Pursuit => 3.0 };
     let (mut r, mut sure) = (0.0f32, 0.0f32);
     let far = v.dist / reach(you, v, phase);
-    if far < 1.0 && v.rise.abs() < v.tall && v.ahead > v.edge {
+    if !v.wall && far < 1.0 && v.rise.abs() < v.tall && v.ahead > v.edge {
         let middle = ((v.ahead - v.edge) / (1.0 - v.edge).max(0.05)).clamp(0.0, 1.0);       // the corner of the eye is slower
         r = (0.3 + 0.7 * middle) / (0.3 + 3.7 * far * far.sqrt()); sure = 1.0;
         if you.plain && phase != Phase::Pursuit { let near = v.dist < BLEND; r *= if near { 0.5 } else { 0.12 }; if !near { sure = 0.6; } }        // one of many, until you come close
     }
-    let ear = you.noise(v.loud) * hearing(phase);
+    let ear = you.noise(v.loud) * hearing(phase) * (1.0 - 0.45 * you.rain) * if v.wall { 0.8 } else { 1.0 };
     if v.dist < ear {
-        let loud = you.shot || you.stance == Stance::Ride;                                   // steps make him turn his head, a shot tells him everything
-        r += (1.0 - v.dist / ear) * if you.shot { 5.0 } else { 1.5 } + if you.shot { 1.0 } else { 0.0 };
+        let bang = you.shot && you.hush <= 0.0; let loud = bang || you.stance == Stance::Ride;     // steps and a silenced shot make him turn his head, a bang tells him everything
+        r += (1.0 - v.dist / ear) * if bang { 5.0 } else if you.shot { 2.5 } else { 1.5 } + if bang { 1.0 } else { 0.0 };
         sure = sure.max(if loud { 1.0 } else { 0.75 });
     }
     (r * alert, sure)
@@ -179,7 +188,7 @@ pub fn lit(lamps: impl Iterator<Item = (f32, f32, f32)>) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn man(dist: f32) -> View { View { dist, rise: 0.0, ahead: 1.0, range: 150.0, loud: 60.0, edge: 0.3, tall: 50.0 } }
+    fn man(dist: f32) -> View { View { dist, rise: 0.0, ahead: 1.0, range: 150.0, loud: 60.0, edge: 0.3, tall: 50.0, ..View::default() } }
     fn you(stance: Stance, speed: f32) -> You { You { stance, speed, ..You::default() } }
     /// Seconds until he is sure, or None within a minute.
     fn time(y: &You, v: &View, phase: Phase) -> Option<f32> {
@@ -234,6 +243,15 @@ mod tests {
         assert!((4..=9).contains(&looks), "{looks}"); assert!(open < 80, "{open}"); assert!(n.blocked && n.shown() < 0.5);
         for _ in 0..80 { assert!(!n.step((0.0, 0.0), Phase::Calm, 0.125) || n.open > 0.0); } assert_eq!(n.level, 0.0); assert!(!n.blocked);
         n.knows(); assert!(!n.step((0.0, 0.0), Phase::Calm, 0.125));
+    }
+    #[test] fn a_bush_a_wall_and_a_silencer() {
+        let see = |y: &You, v: &View| rate(y, v, Phase::Calm).0; let low = you(Stance::Crouch, 0.0); let bush = You { leaves: 0.95, ..low };
+        assert!(reach(&bush, &man(30.0), Phase::Calm) < 0.25 * reach(&low, &man(30.0), Phase::Calm)); assert_eq!(see(&bush, &man(25.0)), 0.0); assert!(see(&bush, &man(4.0)) > 0.0, "not when he stands in front of it");
+        assert!(bush.visibility() < You { speed: 3.0, ..bush }.visibility() * 0.6, "a shaking bush"); assert!(You { shot: true, ..bush }.visibility() > 3.0 * bush.visibility());
+        assert_eq!(see(&you(Stance::Stand, 0.0), &View { wall: true, ..man(10.0) }), 0.0); assert!(see(&you(Stance::Stand, 5.0), &View { wall: true, ..man(5.0) }) > 0.0, "but he hears him"); assert!(see(&low, &View { leaves: 0.8, ..man(40.0) }) < 0.6 * see(&low, &man(40.0)));
+        let shot = You { shot: true, hush: 12.0, ..low }; let back = View { ahead: -1.0, ..man(30.0) }; assert_eq!(rate(&shot, &back, Phase::Calm), (0.0, 0.0)); assert!(rate(&You { hush: 0.0, ..shot }, &back, Phase::Calm).0 > 1.0);
+        let near = rate(&shot, &View { ahead: -1.0, ..man(8.0) }, Phase::Calm); assert!(near.0 > 0.5 && near.1 < 1.0, "he turns round, no more: {near:?}");
+        let run = you(Stance::Stand, 4.0); assert!(You { soft: 0.4, ..run }.noise(60.0) < 0.7 * run.noise(60.0)); assert_eq!(rate(&You { rain: 1.0, ..run }, &View { ahead: -1.0, ..man(5.0) }, Phase::Calm).0, 0.0);
     }
     #[test] fn slow_motion_ends_and_never_fights_the_game() {
         let mut r = Reflex::default(); let mut now = 1.0f32; assert_eq!(r.step(false, now, 0.016), None);

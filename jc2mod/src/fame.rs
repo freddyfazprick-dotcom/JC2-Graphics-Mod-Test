@@ -33,7 +33,7 @@ impl Fame {
             Event::Killed { quiet: true, .. } => (3.0, 1.0, 0.5), Event::Killed { quiet: false, .. } => (2.0, 0.0, 1.0),
             Event::Surrendered { .. } => (3.0, 1.0, 0.0), Event::Talked { told: true, .. } => (5.0, 1.0, 0.0), Event::Extracted { .. } => (6.0, 1.0, 0.0),
             Event::Spotted => (0.0, 0.0, 2.0), Event::Escaped => (12.0, 0.0, 0.0), Event::BaseTaken { .. } => (100.0, 0.0, 0.0), Event::Cargo { .. } => (15.0, 0.0, 0.0),
-            Event::NemesisBeaten { rank } => (40.0 + 20.0 * rank as f32, 0.0, 0.0), Event::Rush => (5.0, 0.0, 1.0), _ => (0.0, 0.0, 0.0),
+            Event::NemesisBeaten { rank } => (40.0 + 20.0 * rank as f32, 0.0, 0.0), Event::Rush => (5.0, 0.0, 1.0), Event::Papers => (20.0, 1.0, 0.0), Event::Raid { held: true } => (60.0, 0.0, 1.0), _ => (0.0, 0.0, 0.0),
         };
         self.points += p;
         // what he did lately counts most

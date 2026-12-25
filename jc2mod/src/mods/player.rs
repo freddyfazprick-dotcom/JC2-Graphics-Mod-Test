@@ -60,6 +60,20 @@ pub fn shot_lately(person: usize) -> bool {
     let (Some(now), Some(at)) = (clock().and_then(|c| u(c + 0x40)), u(person + 0xa08)) else { return false };
     at != 0 && now.wrapping_sub(at) < 2000
 }
+/// He has fired within the last tenth of a second or so: the sounds that start now are his.
+pub fn shot_now(person: usize) -> bool { let (Some(now), Some(at)) = (game_ms(), u(person + 0xa08)) else { return false }; at != 0 && now.wrapping_sub(at) < 150 }
+/// The clock's milliseconds at his last shot.
+pub fn shot_at(person: usize) -> u32 { u(person + 0xa08).unwrap_or(0) }
+/// The weapon in his hand and whether there is one in each, picked like 0x7b6f20 does.
+pub fn held(person: usize) -> Option<(usize, bool)> {
+    let inv = p(person + 0x484)?; let (st, has) = (u(inv + 0x64)?, |o: usize| u(inv + o).unwrap_or(0) != 0);
+    let slot = if has(0x4c) && st == 3 { 2 } else if has(0x44) && (st == 4 || st == 2) { 1 } else if has(0x3c) && st == 1 { 0 } else if has(0x5c) && st == 5 { 4 } else { return None };
+    Some((p(inv + slot * 8 + 0x3c)?, st == 4 && has(0x3c) && has(0x44)))
+}
+/// Its number in weapons.bin.
+pub fn kind_of(weapon: usize) -> Option<u32> { u(p(weapon + 0x224)?) }
+/// All the guns he carries.
+pub fn carried(person: usize) -> Vec<u32> { let Some(inv) = p(person + 0x484) else { return vec![] }; (0..5).filter_map(|i| kind_of(p(inv + i * 8 + 0x3c)?)).filter(|&k| k > 0 && k < 1000).collect() }
 /// The game's own milliseconds: they stand still in menus and run slowly in slow motion.
 pub fn game_ms() -> Option<u32> { u(clock()? + 0x40) }
 pub fn time_scale() -> Option<f32> { f(clock()? + 0x20) }

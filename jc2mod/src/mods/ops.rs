@@ -26,6 +26,7 @@ use super::moves::{self, Moves, HOLD_WALK};
 use super::player as body;
 use super::police::{self, Report, F_HOSTILE, F_SEES, F_THREAT};
 use std::collections::{HashMap, HashSet};
+#[path = "life.rs"] pub mod life;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 
@@ -47,9 +48,9 @@ const THROW: f32 = 14.0; const RATTLE: f32 = 17.0;
 
 /// What can be switched off, in JC2Mod.ini and in the menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Part { Cqc, Movement, Adrenaline, Fame, Nemesis, Base, Prompts }
-pub const PARTS: [(Part, &str, &str); 7] = [(Part::Cqc, "Cqc", "Close combat"), (Part::Movement, "Movement", "Crouch-walk, prone, diving"), (Part::Adrenaline, "Adrenaline", "Adrenaline burst"), (Part::Fame, "Fame", "Fame"),
-    (Part::Nemesis, "Nemesis", "Nemeses"), (Part::Base, "MotherBase", "Mother Base"), (Part::Prompts, "Prompts", "Key hints on screen")];
+pub enum Part { Cqc, Movement, Adrenaline, Fame, Nemesis, Base, Prompts, Silencers, World }
+pub const PARTS: [(Part, &str, &str); 9] = [(Part::Cqc, "Cqc", "Close combat"), (Part::Movement, "Movement", "Crouch-walk, prone, diving"), (Part::Adrenaline, "Adrenaline", "Adrenaline burst"), (Part::Fame, "Fame", "Fame"),
+    (Part::Nemesis, "Nemesis", "Nemeses"), (Part::Base, "MotherBase", "Mother Base"), (Part::Prompts, "Prompts", "Key hints on screen"), (Part::Silencers, "Silencers", "Silencers"), (Part::World, "LivingWorld", "Living world: radio, officers, locals")];
 static PARTS_ON: AtomicU32 = AtomicU32::new(0);
 pub fn on(p: Part) -> bool { PARTS_ON.load(Ordering::Relaxed) & 1 << p as u32 != 0 }
 pub fn switch(p: Part) { PARTS_ON.fetch_xor(1 << p as u32, Ordering::Relaxed); }
@@ -70,8 +71,8 @@ pub struct Ops {
     cqc: Cqc, rush: Rush, pub fame: Fame, pub foes: Foes, pub base: Base, pub places: Places, pub dice: Dice, pub tips: Vec<Tip>, pub taken: HashSet<u32>,
     seen: Report, down: HashMap<u32, Down>, blind: HashSet<u32>, health: HashMap<u32, f32>, wounded: HashMap<u32, i32>, armour: HashMap<u32, f32>, missing: HashMap<u32, f32>,
     said: Vec<Line>, news: Vec<(String, f32)>, card: Option<(usize, f32, &'static str)>,
-    moves: Moves, carry: Option<(u32, f32)>, looks: Vec<Look>, thrown: f32, dived: bool,
-    last_ms: u32, phase: u32, alive: bool, keys: [bool; 5], use_for: f32, me: V3, dir: V3, stance: Stance, armed: bool,
+    pub life: life::Life, moves: Moves, carry: Option<(u32, f32)>, looks: Vec<Look>, thrown: f32, dived: bool,
+    last_ms: u32, phase: u32, alive: bool, keys: [bool; 6], use_for: f32, me: V3, dir: V3, stance: Stance, armed: bool,
     slow: f32, rounds: u32, cleared: (u32, f32, u32), dirty: bool, since_save: f32, checked: bool, blow: f32, clock: f32,
 }
 static OPS: Mutex<Option<Ops>> = Mutex::new(None);
@@ -80,20 +81,20 @@ static DRAW: Mutex<Vec<Jc2Draw>> = Mutex::new(Vec::new());
 
 fn file() -> std::path::PathBuf { crate::module_dir().join("JC2Mod_save.txt") }
 /// The keys this file asks for on every tick.
-const TICK_KEYS: [Key; 5] = [Key::Cqc, Key::Talk, Key::Prone, Key::Use, Key::Throw];
+const TICK_KEYS: [Key; 6] = [Key::Cqc, Key::Talk, Key::Prone, Key::Use, Key::Throw, Key::Silence];
 
 impl Ops {
     fn load() -> Ops {
         let s = Save::load(&file());
         let mut o = Ops { fame: Fame { points: s.num("fame").max(0.0), quiet: s.num("quiet").max(0.0), loud: s.num("loud").max(0.0) }, foes: Foes::load(&s), base: Base::load(&s), ..Ops::default() };
-        o.taken = s.rows("taken").iter().filter_map(|r| r.first()?.parse().ok()).collect();
+        o.load_life(&s); o.taken = s.rows("taken").iter().filter_map(|r| r.first()?.parse().ok()).collect();
         o.tips = s.rows("tip").iter().filter_map(|r| Some(Tip { place: r.first()?.parse().ok()?, flags: r.get(1)?.parse().ok()?, near: 0.0 })).take(12).collect();
         let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos() ^ d.as_secs() as u32).unwrap_or(1); o.dice = Dice(t | 1);
         crate::log!("Core: fame {:.0} ({}), {} nemeses, {}", o.fame.points, o.fame.title(), o.foes.living(), if o.base.place.is_some() { format!("Mother Base with {} people", o.base.staff.len()) } else { "no Mother Base".into() });
         o
     }
     fn store(&mut self) {
-        let mut s = Save::default(); s.put("fame", self.fame.points); s.put("quiet", self.fame.quiet); s.put("loud", self.fame.loud); self.foes.store(&mut s); self.base.store(&mut s);
+        let mut s = Save::default(); s.put("fame", self.fame.points); s.put("quiet", self.fame.quiet); s.put("loud", self.fame.loud); self.foes.store(&mut s); self.base.store(&mut s); self.store_life(&mut s);
         for t in &self.taken { s.row("taken", &[t]); } for t in &self.tips { s.row("tip", &[&t.place, &t.flags]); }
         self.dirty = false; self.since_save = 0.0;
         if let Err(e) = s.store(&file()) { crate::log!("Core: could not save ({e})"); }
@@ -104,7 +105,9 @@ impl Ops {
         self.dirty = true;
         if on(Part::Fame) && self.fame.hear(&e) { let t = format!("Panau knows you as: {}", self.fame.title()); self.tell(t); self.since_save = 99.0; }
         if on(Part::Base) { for n in self.base.hear(&e) { self.tell(n); } }
+        self.broadcast(&e);
         match e {
+            Event::Cargo { .. } => { let n = self.life.gear.found(2); if n > 0 { self.tell(format!("{n} silencers were in it")); } }
             Event::KnockedOut { .. } | Event::Killed { .. } => self.cleared.2 += 1,
             Event::BaseTaken { place } => { self.taken.insert(place); let n = self.places.called(place); self.tell(format!("{n} is yours")); self.since_save = 99.0; }
             _ => {}
@@ -223,6 +226,7 @@ impl Ops {
         }
         for (id, _) in &dead { self.health.insert(*id, 0.0); }
         for (id, faction) in dead {
+            if let Some(p) = Actor::of(id).and_then(|a| a.pos()) { self.life.fallen.push((p, 0.0)); }
             self.hear(Event::Killed { who: id, faction, quiet }); self.wounded.remove(&id); self.down.remove(&id);
             if self.foes.here.is_some_and(|h| h.0 == id) { if let Some(i) = self.foes.gone(true) { let (n, rank) = (self.foes.all[i].full_name(), self.foes.all[i].level); self.hear(Event::NemesisBeaten { rank }); self.tell(format!("{n} is dead")); self.since_save = 99.0; } }
         }
@@ -274,6 +278,7 @@ impl Ops {
             let names: Vec<u32> = self.base.jobs.iter().filter_map(|j| if let Job::Take(p) = j.job { Some(p) } else { None }).collect(); for n in names { self.places.name(n); }
             let r = 25.0 + 60.0 * self.base.power(3); if self.base.power(3) > 0.1 { let l: Vec<u32> = self.seen.list.iter().filter(|c| c.flags & F_THREAT != 0 && c.dist < r).map(|c| c.id).collect(); for id in l { police::mark(id); } }
         }
+        self.live(dt);
         let _ = me; self.since_save += dt; if self.dirty && self.since_save > 60.0 { self.store(); }
     }
     /// Picking a sleeping man up, walking with him and putting him down.
@@ -299,7 +304,7 @@ impl Ops {
     fn noise(&mut self, throw: bool, dt: f32) {
         self.thrown -= dt;
         if throw && self.thrown <= 0.0 {
-            self.thrown = 1.5; let at = self.ahead(THROW); let mut men: Vec<(f32, u32)> = self.seen.list.iter().filter(|c| c.flags & (F_HOSTILE | F_THREAT) != 0 && c.flags & F_SEES == 0 && !self.down.contains_key(&c.id) && !self.blind.contains(&c.id)).map(|c| (flat(sub(c.pos, at)), c.id)).filter(|m| m.0 < RATTLE).collect();
+            self.thrown = 1.5; let at = self.ahead(THROW * self.toss()); let far = RATTLE * self.toss(); let mut men: Vec<(f32, u32)> = self.seen.list.iter().filter(|c| c.flags & (F_HOSTILE | F_THREAT) != 0 && c.flags & F_SEES == 0 && !self.down.contains_key(&c.id) && !self.blind.contains(&c.id)).map(|c| (flat(sub(c.pos, at)), c.id)).filter(|m| m.0 < far).collect();
             men.sort_by(|a, b| a.0.total_cmp(&b.0)); if self.phase == Phase::Pursuit as u32 { men.clear(); }
             for (k, (d, who)) in men.into_iter().enumerate() { self.looks.retain(|l| l.who != who); self.looks.push(Look { who, at, wait: 0.7 + 0.02 * d + 0.15 * k as f32, left: 5.0 }); }
         }
@@ -314,7 +319,7 @@ impl Ops {
         self.looks.retain(|l| l.left > 0.0); if heard && !self.said.iter().any(|l| l.who == "Soldier") { let l = *self.dice.pick(&["Huh? What was that?", "Did you hear something?", "Who's there?"]).unwrap(); self.say("Soldier", l); }
     }
     fn orders(&self) { let sharp = self.foes.here.and_then(|h| self.foes.all.get(h.1).map(|n| vec![(h.0 as usize, n.sight())])).unwrap_or_default(); let f = on(Part::Fame);
-        police::order(police::Orders { asleep: self.down.keys().map(|k| *k as usize).collect(), blind: self.blind.iter().map(|k| *k as usize).collect(), sharp, recognised: if f { self.fame.recognised() } else { 1.0 }, hunted: if f { self.fame.hunted() } else { 1.0 }, known: if f { self.fame.rank() as u32 } else { 0 } }); }
+        let mut o = police::Orders { asleep: self.down.keys().map(|k| *k as usize).collect(), blind: self.blind.iter().map(|k| *k as usize).collect(), sharp, recognised: if f { self.fame.recognised() } else { 1.0 }, hunted: if f { self.fame.hunted() } else { 1.0 }, known: if f { self.fame.rank() as u32 } else { 0 }, ..police::Orders::default() }; self.cover(&mut o); police::order(o); }
 
     fn tick(&mut self, me: Actor, input: usize) {
         let Some(ms) = body::game_ms() else { return }; let dt = ms.wrapping_sub(std::mem::replace(&mut self.last_ms, ms)) as f32 / 1000.0; if !(dt > 0.0) || dt > 1.0 { return; } let dt = dt.min(0.1);
@@ -331,11 +336,11 @@ impl Ops {
         let busy = self.cqc.busy() || self.carry.is_some(); let gave = foes.iter().filter(|f| self.cqc.gave_up(f.id) && f.dist < 4.0).min_by(|a, b| a.dist.total_cmp(&b.dist)).map(|f| f.id);
         let foe = on(Part::Cqc) && ground && foes.iter().any(|f| !f.down && f.dist < 1.7 && f.rise.abs() < 1.2 && f.ahead > 0.35 && self.seen.list.iter().any(|c| c.id == f.id && c.flags & (F_HOSTILE | F_THREAT) != 0));
         let (mut cmds, fist) = controls::meet(input, controls::Now { foot: alive && !rides && front && (ground || climbs || self.stance == Stance::Prone), low: self.stance == Stance::Crouch, prone: self.stance == Stance::Prone, moving: moves::stick(me) > 0.3, aiming: police::aiming(), both: super::aim::both(), busy, foe,
-            ask: gave.is_some() || self.sleeper().is_some(), moves: on(Part::Movement), edge: ground && !police::aiming() && self.moves.edge().is_some(), hangs: climbs }, self.moves.low());
+            ask: gave.is_some() || self.sleeper().is_some() || self.neighbour().is_some(), moves: on(Part::Movement), edge: ground && !police::aiming() && self.moves.edge().is_some(), hangs: climbs }, self.moves.low());
         // one key, one meaning: with someone in his arms the stance keys let go
         if edge(self, 2) && on(Part::Movement) { cmds.push(Cmd::Lie); } let let_go = busy && cmds.iter().any(|c| matches!(c, Cmd::Stance | Cmd::Lie)); if busy { cmds.clear(); }
         if alive && on(Part::Adrenaline) { let (h, began) = self.rush.step(health, full, 0.25 * self.base.power(4), dt, &mut self.dice); if let Some(h) = h { me.set_health(h.min(full)); } if began { self.rushed(); } }
-        self.wounds(me, dt);
+        self.carry_on(me, edge(self, 5) && alive, health, full, dt); self.wounds(me, dt);
         // close combat
         let aimed = if self.armed && self.phase != Phase::Pursuit as u32 { police::aimed() } else { 0 };
         if on(Part::Cqc) || self.cqc.busy() {
@@ -344,6 +349,7 @@ impl Ops {
         }
         // someone who gave up can be asked without holding him; a sleeping man is picked up with the same key
         let mut pick = edge(self, 1) && !self.cqc.busy(); if let (true, Some(id), None) = (pick, gave, self.carry) { self.ask(id); pick = false; }
+        if pick && self.sleeper().is_none() { if let Some((id, f)) = self.neighbour() { self.chat(me, id, f); pick = false; } }
         if on(Part::Cqc) || self.carry.is_some() { let strike = (now[0] || fist) && self.carry.is_some_and(|c| c.1 > 0.5); self.carrying(me, pick && (ground || self.carry.is_some()), let_go || strike || !alive, dt); }
         if on(Part::Movement) && alive && !rides { for c in cmds { if self.moves.obey(me, c, self.stance) { self.tell("Lying down, diving and climbing need the files of the dropzone folder"); } } self.moves.tick(me, input, moved, way, dt); self.tackle(me, &foes); } else { self.moves.stop(me); }
         self.noise(edge(self, 4) && ground, dt);
@@ -374,7 +380,7 @@ impl Ops {
         let hint = if self.cqc.held().is_some() { if self.cqc.holding() { format!("[{q}] interrogate   [{x}] throw   hold [{x}] choke   [{c_}] let go") } else { String::new() } } else if self.carry.is_some() { format!("[{q}] put down{}", if home { format!("   hold [{e}] send to Mother Base") } else { String::new() }) } else {
             let gave = self.seen.list.iter().any(|m| self.cqc.gave_up(m.id) && m.dist < 4.0);
             let foe = self.seen.list.iter().filter(|m| m.flags & (F_HOSTILE | F_THREAT) != 0 && m.dist < 1.9).min_by(|a, b| a.dist.total_cmp(&b.dist)).filter(|m| { let w = sub(m.pos, self.me); w[0] * self.dir[0] + w[2] * self.dir[2] > 0.0 });
-            if self.sleeper().is_some() { format!("[{q}] pick up{}", if home { format!("   hold [{e}] send to Mother Base") } else { String::new() }) } else if gave { format!("[{q}] interrogate   hold [{x}] grab") } else if foe.is_some() && on(Part::Cqc) { format!("[{x}] strike   hold [{x}] grab") }
+            if self.sleeper().is_some() { format!("[{q}] pick up{}", if home { format!("   hold [{e}] send to Mother Base") } else { String::new() }) } else if gave { format!("[{q}] interrogate   hold [{x}] grab") } else if self.neighbour().is_some() { format!("[{q}] talk") } else if foe.is_some() && on(Part::Cqc) { format!("[{x}] strike   hold [{x}] grab") }
             else if self.moves.hangs() { format!("[{}] or forward: climb up   [{c_}] let go", k(Key::Dive)) } else if let Some(e) = self.moves.edge() { format!("[{}] {}", k(Key::Dive), match e { ClimbKind::Vault => "vault", ClimbKind::Mount | ClimbKind::Climb => "climb", ClimbKind::Hang => "jump up to the edge" }) }
             else if self.stance == Stance::Prone { format!("[{c_}] get up   [{}] + left / right: roll", k(Key::Dive)) } else { String::new() } };
         if hints && !hint.is_empty() { c.label(MIDDLE, 0.0, 905.0, 20.0, WHITE, &hint); }
@@ -387,6 +393,7 @@ impl Ops {
         if self.rush.active() { let beat = 0.75 + 0.25 * (self.clock * 9.0).sin().abs(); c.label(MIDDLE, 0.0, 962.0, 22.0, ui::fade(RED, beat), "ADRENALINE"); c.bar(MIDDLE, -170.0, 994.0, 340.0, 8.0, self.rush.left / self.rush.whole.max(1.0), ui::fade(RED, beat)); }
         // news
         let mut y = 330.0; for (t, left) in &self.news { let a = left.min(1.0); let w = 26.0 + t.chars().count() as f32 * 9.45; c.rect(RIGHT, -w - 24.0, y, w, 30.0, ui::fade(PANEL, a)); c.rect(RIGHT, -w - 24.0, y, 3.0, 30.0, ui::fade(BLUE, a)); c.text(RIGHT, -w - 10.0, y + 5.0, 17.0, ui::fade(WHITE, a), t); y += 36.0; }
+        self.draw_life(c);
         // a nemesis introduces himself
         if let Some((i, left, line)) = self.card { if let Some(n) = self.foes.all.get(i) {
             let a = left.min(1.0).min((7.0 - left) * 2.5).max(0.0); c.rect(LEFT, 0.0, 420.0, 640.0, 150.0, ui::fade(PANEL, a)); c.rect(LEFT, 0.0, 420.0, 6.0, 150.0, ui::fade(RED, a)); c.text(LEFT, 40.0, 434.0, 34.0, ui::fade(WHITE, a), &n.full_name()); c.text(LEFT, 40.0, 474.0, 20.0, ui::fade(RED, a), n.title());
@@ -406,6 +413,7 @@ impl Ops {
             Act::Found(place, gang) => { self.base.found(place, gang); let n = self.places.called(place); self.tell(format!("Mother Base: {n}, held by the {}", self.base.gang_name())); }
             Act::Build(u) => if self.base.build(u) { self.tell(format!("{} is now level {}", crate::base::UNITS[u].0, self.base.level[u])); }, Act::Send(k) => { if self.base.send(k) { self.tell(format!("A team leaves: {}", crate::base::SORTIES[k].0)); } }
             Act::Take(i) => { if let Some(j) = self.base.jobs.get_mut(i) { j.taken = !j.taken; } } Act::Move(i) => { self.base.move_on(i); } Act::Dismiss(i) => { if i < self.base.staff.len() { self.base.staff.remove(i); } }
+            Act::Research(i) => if self.base.research(i) { self.life.gear.tough = self.base.knows(crate::base::Know::Hard); self.tell(format!("Research done: {}", crate::base::RESEARCH[i].0)); }, Act::Wait(i) => self.wait(i), Act::Pay => self.pay(),
             Act::Forget(i) => { if i < self.tips.len() { self.tips.remove(i); } } Act::None | Act::Var(..) | Act::Gun(..) | Act::GunBack | Act::Run(_) => return,
         }
         self.dirty = true; self.since_save = 99.0;
@@ -415,7 +423,7 @@ impl Ops {
 }
 
 /// Starts afresh without looking at the game's code (tests).
-#[cfg(test)] pub fn start_for_test() { ON.store(true, Ordering::Relaxed); PARTS_ON.store(127, Ordering::Relaxed); for (k, _, c) in controls::KEYS { controls::set(k, c); } let _ = std::fs::remove_file(file()); *OPS.lock().unwrap_or_else(|p| p.into_inner()) = None; *MENU.lock().unwrap_or_else(|p| p.into_inner()) = None; MENU_OPEN.store(false, Ordering::Relaxed); }
+#[cfg(test)] pub fn start_for_test() { ON.store(true, Ordering::Relaxed); PARTS_ON.store(511, Ordering::Relaxed); for (k, _, c) in controls::KEYS { controls::set(k, c); } let _ = std::fs::remove_file(file()); *OPS.lock().unwrap_or_else(|p| p.into_inner()) = None; *MENU.lock().unwrap_or_else(|p| p.into_inner()) = None; MENU_OPEN.store(false, Ordering::Relaxed); }
 #[cfg(test)] pub fn with<R>(f: impl FnOnce(&mut Ops) -> R) -> R { f(OPS.lock().unwrap().as_mut().expect("running")) }
 #[cfg(test)] pub fn shown() -> Vec<Jc2Draw> { DRAW.lock().unwrap().clone() }
 #[cfg(test)] impl Ops { pub fn down(&self) -> usize { self.down.len() } pub fn holds(&self) -> Option<u32> { self.cqc.held() } pub fn carries(&self) -> Option<u32> { self.carry.map(|c| c.0) } pub fn rushes(&self) -> bool { self.rush.active() } pub fn told(&self) -> String { self.said.iter().map(|l| l.text.clone()).chain(self.news.iter().map(|n| n.0.clone())).collect::<Vec<_>>().join(" | ") } }
@@ -464,6 +472,7 @@ pub fn text(what: &str) -> String {
         "nemesis" => if o.foes.all.is_empty() { "nobody holds a grudge yet".into() } else { o.foes.all.iter().map(|n| format!("{:28} {:26} level {}  met {}x{}", n.full_name(), n.title(), n.level, n.met, if n.alive { "" } else { "  dead" })).collect::<Vec<_>>().join("\n") },
         "base" => match o.base.place { None => "no Mother Base yet: take a base or stronghold, then open the menu".into(), Some(p) => format!("{} ({}), {} of {} people, {}", o.places.called(p), o.base.gang_name(), o.base.staff.len(), o.base.room(), Base::list(&o.base.goods)) },
         "adrenaline" => { match police::player_character().map(Actor) { Some(a) if a.health() > 0.0 => { let h = o.rush.start(a.health(), a.full(), &mut o.dice); a.set_health(h); o.rushed(); "go!".into() } _ => "no player".into() } }
+        "gear" => format!("in his hands: gun {}, silencer {}; {} spare; guns {:?}; {} shots turned down so far\nhour {:.1}, rain {}, {} plants near", o.life.gun, o.life.gear.heard(o.life.gun).map_or("off".into(), |m| format!("on, heard {m:.0} m")), o.life.gear.spare, o.life.guns, crate::hush::hushed(), o.life.hour, if crate::hush::rains() { "yes" } else { "no" }, o.life.plants.near(o.me, 60.0, 999).len()),
         "places" => format!("{} places known, {} taken, {} tips; {} ticks", o.places.all.len(), o.taken.len(), o.tips.len(), crate::sim::TICKS.load(Ordering::Relaxed)),
         _ => String::new(),
     }
@@ -474,6 +483,8 @@ pub fn install(cfg: &Config) {
     let mut bits = 0; for (p, key, _) in PARTS { if cfg.flag(key, true) { bits |= 1 << p as u32; } } PARTS_ON.store(bits, Ordering::Relaxed);
     for (k, ini, d) in controls::KEYS { controls::set(k, cfg.float(ini, d as f32) as u32); }
     if !crate::sim::install_input() { crate::log!("Controls: the game's input is not where this build's map says - the shared keys also do what the game does with them"); }
+    if !crate::plants::known_build() { life::BUSHES.store(false, Ordering::Relaxed); crate::log!("Stealth: the plants are not where this build's map says - no hiding in bushes"); }
+    if !crate::hush::install() { crate::log!("Silencer: the game's sound functions were not found - silenced shots stay loud for you, not for the guards"); }
     ON.store(true, Ordering::Relaxed);
     crate::log!("Core: ready ({}); keys: {}", PARTS.iter().filter(|p| on(p.0)).map(|p| p.1).collect::<Vec<_>>().join(", "), controls::KEYS.iter().map(|k| format!("{} [{}]", k.1.replace("Key", ""), controls::name(k.0))).collect::<Vec<_>>().join(" "));
 }

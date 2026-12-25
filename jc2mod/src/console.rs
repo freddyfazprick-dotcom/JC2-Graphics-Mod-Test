@@ -1,7 +1,7 @@
 //! Console commands that concern the game (JC2FX draws the console and handles the graphics commands itself).
 use crate::mods::police as aw;
 
-pub const HELP: &str = "fame               how well Panau knows you, and what that changes\nnemesis            who holds a grudge\nbase               Mother Base\nadrenaline         start an adrenaline burst now\nplaces             what the mod knows of the map\ntime [0-24]        show or set the time of day\ntimespeed [x]      how fast time passes (1 = normal)\nheat               police heat, stars and who is near\nheat clear         end a search (not while they see you)\npolice             the new police tactics on / off\nhidden             how well you are hidden\nstealth            guards need time to notice you, on / off\nreflex             slow motion when spotted, on / off\npeople             everyone around you\nfocus              keep Focus on / off\nunmark             forget marked enemies\nheal               full health\ngod                health stays full on / off\npos                where you are\nstatus             what JC2Mod is running";
+pub const HELP: &str = "fame               how well Panau knows you, and what that changes\nnemesis            who holds a grudge\nbase               Mother Base\ngear               silencers, rain, plants near\nadrenaline         start an adrenaline burst now\nplaces             what the mod knows of the map\ntime [0-24]        show or set the time of day\ntimespeed [x]      how fast time passes (1 = normal)\nheat               police heat, stars and who is near\nheat clear         end a search (not while they see you)\npolice             the new police tactics on / off\nhidden             how well you are hidden\nstealth            guards need time to notice you, on / off\nreflex             slow motion when spotted, on / off\npeople             everyone around you\nfocus              keep Focus on / off\nunmark             forget marked enemies\nheal               full health\ngod                health stays full on / off\npos                where you are\nstatus             what JC2Mod is running";
 
 fn num(s: Option<&str>) -> Option<f32> { s.and_then(|v| v.replace(',', ".").parse::<f32>().ok()).filter(|v| v.is_finite()) }
 
@@ -26,7 +26,7 @@ pub fn run(line: &str) -> Option<String> {
         "heal" => aw::heal().map(|_| "full health".to_string()).unwrap_or("no player yet".into()),
         "god" => format!("god mode {}", onoff(aw::toggle_god())),
         "pos" => aw::player_position().map(|p| format!("{:.1}  {:.1}  {:.1}", p[0], p[1], p[2])).unwrap_or("no player yet".into()),
-        w @ ("fame" | "nemesis" | "base" | "adrenaline" | "places") => crate::mods::ops::text(w),
+        w @ ("fame" | "nemesis" | "base" | "adrenaline" | "places" | "gear") => crate::mods::ops::text(w),
         "status" => crate::status::text().trim_end().to_string(),
         _ => return None,
     })

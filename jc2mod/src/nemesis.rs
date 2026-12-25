@@ -79,6 +79,11 @@ impl Foes {
         let his: Vec<u32> = men.iter().filter(|m| m.1 == n.faction).map(|m| m.0).collect(); let who = *d.pick(&his)?;
         n.met += 1; self.here = Some((who, i)); self.here
     }
+    /// Someone who remembers him has something to say over the radio, or has been promoted for hunting him.
+    pub fn away(&mut self, promote: bool, d: &mut Dice) -> Option<(usize, &'static str)> {
+        let l: Vec<usize> = (0..self.all.len()).filter(|&i| self.all[i].alive && self.here.is_none_or(|h| h.1 != i) && (!promote || self.all[i].level < 4)).collect(); let i = *d.pick(&l)?;
+        if promote { self.all[i].harder(d); } let l = self.all[i].line(d); Some((i, l))
+    }
     /// The man is gone: dead for good, or out of sight.
     pub fn gone(&mut self, dead: bool) -> Option<usize> {
         let (_, i) = self.here.take()?; self.gap = GAP;

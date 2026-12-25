@@ -72,6 +72,15 @@ nothing is changed.
 `src/mods/moves.rs` watches every state the mod adds. The game's controller marks crouching states as "no movement from
 the animation", which is why the crouched walk of 1.5 stood still; that mark is taken back for the mod's own states.
 
+## Silencers, plants, the radio and the locals (1.7)
+- `src/gear.rs`: which kinds of gun take a silencer, how far a silenced shot is heard, how long a silencer lasts. `src/hush.rs`
+  turns the gun's sound down in the game's sound library. `jc2mod_get_silencer` tells JC2FX where to draw it.
+- `src/plants.rs` reads the plants the game has placed around Rico: one without a trunk hides him while he crouches or lies in it.
+- `src/mods/life.rs`: posts that report over the radio, officers with papers, raids on Mother Base, Radio Panau, locals who
+  talk, waiting for another time of day, paying to have a search called off.
+
+`Silencers=0` and `LivingWorld=0` in JC2Mod.ini switch them off.
+
 ## Tests
 `tests/police_sim.rs` runs the mod against a stand-in for the game's memory on any computer:
 ```
@@ -92,6 +101,6 @@ cargo build --release      # -> target/i686-pc-windows-gnu/release/jc2mod.dll (s
 2. Live in-game panel, drawn by JC2FX (done: `menu.rs`, 1.5)
 3. Engine map: ammo, AI senses, heat (alert) timers
 4. Real infinite ammo; alert phases (done: 1.3/1.4)
-4b. Silencers, an equipment panel, hiding in plants, ledges and climbing
+4b. Silencers, an equipment panel, hiding in plants, ledges and climbing (done: 1.7)
 5. Lua script loader (the game's own Lua state)
 6. Wind and drag on projectiles
