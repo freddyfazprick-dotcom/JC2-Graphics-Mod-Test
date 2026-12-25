@@ -17,6 +17,8 @@ pub const SHOT: f32 = 0.16; pub const ECHO: f32 = 0.03;
 /// `quiet`: which of gear.rs's kinds is silenced in his hands.
 pub fn set(quiet: Option<usize>, at: V3) { KIND.store(quiet.unwrap_or(0), Ordering::Relaxed); let quiet = quiet.is_some(); QUIET.store(quiet, Ordering::Relaxed); if let Ok(mut a) = AT.lock() { *a = at; } }
 pub fn fitted() -> Option<&'static gear::Kind> { if QUIET.load(Ordering::Relaxed) { gear::KINDS.get(KIND.load(Ordering::Relaxed)) } else { None } }
+/// For JC2FX: 1 while it rains, so that it can wet the ground.
+#[no_mangle] pub extern "C" fn jc2mod_rain() -> u32 { rains() as u32 }
 pub fn rains() -> bool { RAIN.load(Ordering::Relaxed) != 0 }
 pub fn hushed() -> u32 { HUSHED.load(Ordering::Relaxed) }
 /// What a sound that starts now should be turned to. `at`: where it is, if it knows already; `shot`: he has just fired.
